@@ -27,6 +27,11 @@ const THONG_DIEP: Record<string, string> = {
   CHUA_KET_NOI_GMAIL: "Chưa kết nối hộp thư gửi Gmail.",
   CHUA_CO_BANG_LOI_LK: "Chưa có bảng lỗi linh kiện trong phiên bản tham số của kỳ.",
   CHUA_CO_DE_XUAT: "Kỳ này chưa chạy Máy đề xuất.",
+  LINK_HET_HAN: "Link đã hết hạn hoặc không đúng.",
+  QUA_HAN: "Đã quá hạn phản hồi.",
+  QUA_NHIEU: "Đã gửi quá nhiều lần.",
+  KHONG_DUOC: "Không thực hiện được.",
+  DA_CO: "Đã có.",
 };
 export const loiVN = (e: unknown) => {
   if (e instanceof ApiLoi) return (THONG_DIEP[e.ma] ?? e.ma) + (e.chiTiet ? ` (${String((e.chiTiet as any)?.chi_tiet ?? (e.chiTiet as any)?.ky ?? "")})` : "");

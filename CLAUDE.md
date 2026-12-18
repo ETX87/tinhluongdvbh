@@ -57,6 +57,9 @@ python scripts/nap_t10_luong.py   # file lương CTV/Trạm T10 ĐÃ CHỐT (.xl
 | **Gửi mail** (Gmail API, hàng đợi, cron mỗi phút, chế độ thử) · mẫu mail | `lib/gmail.ts` (`MAIL_CHE_DO`, `xuLyHangDoi`) · `lib/mauMail.ts` · `routes/mail.ts` |
 | **Tạm tính trạm** + chênh lệch N−1 (giá trị xuất hoá đơn) · bảng kê nhóm × km | `lib/tamTinh.ts` · `lib/bangKe.ts` · `routes/tamTinh.ts` |
 | Ai được đánh dấu mốc nào | `lib/ky.ts` `MOC[].vai_tro` (`duocDanhMoc`) |
+| **Khoá kỳ** (chặn mọi thao tác ghi sau "Chi · khoá kỳ") · chi trả | `routes/api.ts` (middleware, `KHOA_NGOAI_LE`) · `routes/chiTra.ts` |
+| Sửa tham số / đơn giá / phiên bản trên app | `routes/thamSoSua.ts` (`BANG_SUA`) |
+| **Cổng CTV / Trạm** (link ký HMAC, không đăng nhập) · phản hồi · thẻ phạt (KSNB) | `lib/congMa.ts` · `routes/cong.ts` · `routes/phanHoi.ts` · `routes/thePhat.ts` |
 | Cổng DVBH + bảng trường cần / có | `backend/src/lib/dvbh.ts` (`TRUONG_CAN`, `keoCaDvbh`) |
 | Khoá đơn giá trong bảng mã | `backend/src/lib/thamSo.ts` (`DON_GIA_NHAN`) = `scripts/nap_t10.py` (`DON_GIA`) |
 | Lược đồ | `migrations/` |

@@ -2,10 +2,12 @@ import { Hono } from "hono";
 import type { Env } from "./types";
 import authRoutes from "./routes/auth";
 import apiRoutes from "./routes/api";
+import congRoutes from "./routes/cong";
 import { xuLyHangDoi } from "./lib/gmail";
 
 const app = new Hono<{ Bindings: Env }>();
 app.route("/api/auth", authRoutes);
+app.route("/api/cong", congRoutes);   // cong CTV / Tram: khong dang nhap, ma link ky HMAC (dat TRUOC /api)
 app.route("/api", apiRoutes);
 app.onError((err, c) => { console.error(err); return c.json({ error: "INTERNAL_ERROR", chi_tiet: String(err?.message ?? err) }, 500); });
 app.get("*", (c) => c.env.ASSETS.fetch(c.req.raw));

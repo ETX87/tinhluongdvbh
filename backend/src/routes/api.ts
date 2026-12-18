@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 import type { Env } from "../types";
 import { verifySessionMiddleware, daDuyet, VAI_TRO } from "../middleware/session";
-import { MOC, duocDanhMoc, hanMoc, homNayVN, khoangKy, kyCong, kyHopLe, nowVN } from "../lib/ky";
+import { MOC, duocDanhMoc, kyKhoa, hanMoc, homNayVN, khoangKy, kyCong, kyHopLe, nowVN } from "../lib/ky";
 import { TRUONG_CAN, chuanCa, ghiCaKy, keoCaDvbh } from "../lib/dvbh";
 import { DON_GIA_NHAN } from "../lib/thamSo";
 import { dangKyLuong } from "./luong";
@@ -11,10 +11,32 @@ import { dangKyDoPha } from "./doPha";
 import { dangKyDsCa } from "./dsCa";
 import { dangKyMail } from "./mail";
 import { dangKyTamTinh } from "./tamTinh";
+import { dangKyChiTra } from "./chiTra";
+import { dangKyThamSoSua } from "./thamSoSua";
+import { dangKyPhanHoi } from "./phanHoi";
+import { dangKyThePhat } from "./thePhat";
 
 type C = Context<{ Bindings: Env }>;
 const r = new Hono<{ Bindings: Env }>();
 r.use("*", verifySessionMiddleware, daDuyet);
+
+/**
+ * KHOA KY (KE_HOACH_MAN_HINH_VAI_TRO.md M1): moc "Chi · khoa ky" xong -> moi thao tac GHI gan ky do (duong dan /ky/:ky/... hoac than JSON co "ky")
+ * bi chan 409 KY_DA_KHOA. Ngoai le: chi tra (ghi nhan da chi), tra loi phan hoi, bo / danh dau moc (bo khoa chi Quan tri - kiem trong route moc).
+ */
+const KHOA_NGOAI_LE = /^\/(chi-tra|phan-hoi)\/|^\/ky\/\d{6}\/moc\//;
+r.use("*", async (c, next) => {
+  if (c.req.method === "GET") return next();
+  const duong = new URL(c.req.url).pathname.replace(/^\/api/, "");
+  if (KHOA_NGOAI_LE.test(duong)) return next();
+  let ky = duong.match(/^\/ky\/(\d{6})\//)?.[1] ?? null;
+  if (!ky && (c.req.header("content-type") ?? "").includes("application/json")) {
+    const b = await c.req.json<any>().catch(() => null);   // Hono giu ban doc -> route doc lai duoc
+    if (b && typeof b.ky === "string") ky = b.ky;
+  }
+  if (ky && kyHopLe(ky) && (await kyKhoa(c.env.DB, ky))) return c.json({ error: "KY_DA_KHOA", ky }, 409);
+  return next();
+});
 
 const nguoi = (c: C) => c.get("user").email;
 async function ghiNhatKy(db: D1Database, x: { nguoi: string; hanh_dong: string; doi_tuong?: string | null; ky?: string | null; truoc?: unknown; sau?: unknown; ly_do?: string | null }) {
@@ -30,6 +52,10 @@ dangKyDoPha(r, ghiNhatKy);
 dangKyDsCa(r, ghiNhatKy);
 dangKyMail(r, ghiNhatKy);
 dangKyTamTinh(r);
+dangKyChiTra(r, ghiNhatKy);
+dangKyThamSoSua(r, ghiNhatKy);
+dangKyPhanHoi(r, ghiNhatKy);
+dangKyThePhat(r, ghiNhatKy);
 
 // ---------- Ky luong ----------
 r.get("/ky", async (c) => {
@@ -74,6 +100,9 @@ r.post("/ky/:ky/moc/:moc", async (c) => {
   if (!kyHopLe(ky) || !MOC.some((m) => m.k === moc)) return c.json({ error: "THAM_SO_SAI" }, 400);
   if (!duocDanhMoc(c.get("user").vai_tro, moc)) return c.json({ error: "KHONG_DU_QUYEN", can: "moc" }, 403);
   const b = await c.req.json<{ xong: boolean; ghi_chu?: string }>();
+  // bo khoa ky: chi Quan tri; ky da khoa thi khong doi moc nao khac
+  if (moc === "chi_khoa" && !b.xong && c.get("user").vai_tro !== "Admin") return c.json({ error: "KHONG_DU_QUYEN", can: "quan_tri" }, 403);
+  if (moc !== "chi_khoa" && (await kyKhoa(c.env.DB, ky))) return c.json({ error: "KY_DA_KHOA", ky }, 409);
   const db = c.env.DB;
   if (!(await db.prepare("SELECT 1 FROM ky_luong WHERE ky = ?").bind(ky).first())) return c.json({ error: "KY_CHUA_MO" }, 404);
   if (b.xong) await db.prepare("INSERT OR REPLACE INTO ky_moc (ky, moc, xong_luc, xong_boi, ghi_chu) VALUES (?, ?, ?, ?, ?)").bind(ky, moc, nowVN(), nguoi(c), b.ghi_chu ?? null).run();

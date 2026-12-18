@@ -14,7 +14,7 @@ const tienDau = (n: number) => `${n >= 0 ? "+ " : "− "}${Math.round(Math.abs(n
 const thang = (ky: string) => `${ky.slice(4)}/${ky.slice(0, 4)}`;
 const ngay = (s: string) => `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}`;
 
-function khung(tieuDe: string, chao: string, bang: [string, string, boolean?][], cuoi: string, them = "") {
+function khung(tieuDe: string, chao: string, bang: [string, string, boolean?][], cuoi: string, them = "", link?: string, nutLink = "Xem chi tiết & phản hồi") {
   const dong = bang.map(([a, b, dam]) =>
     `<tr><td style="padding:7px 0;color:#515154;border-bottom:1px solid #f0f0f3">${esc(a)}</td>` +
     `<td style="padding:7px 0;text-align:right;border-bottom:1px solid #f0f0f3;${dam ? "font-weight:700;color:#1d1d1f;font-size:16px" : "color:#1d1d1f"}">${esc(b)}</td></tr>`).join("");
@@ -25,13 +25,13 @@ function khung(tieuDe: string, chao: string, bang: [string, string, boolean?][],
 <h2 style="margin:6px 0 10px;font-size:20px;color:#1d1d1f">${esc(tieuDe)}</h2>
 <p style="margin:0 0 12px;color:#3a3a3c;font-size:14px;line-height:1.5">${chao}</p>
 <table style="width:100%;border-collapse:collapse;font-size:14px">${dong}</table>
-${them}<p style="margin:14px 0 6px;color:#3a3a3c;font-size:13.5px;line-height:1.55">${cuoi}</p>
+${link && /^https:\/\//.test(link) ? `<p style="margin:16px 0 4px;text-align:center"><a href="${esc(link)}" style="display:inline-block;background:#5856d6;color:#fff;text-decoration:none;font-weight:600;font-size:15px;padding:11px 22px;border-radius:999px">${esc(nutLink)}</a></p>` : ""}${them}<p style="margin:14px 0 6px;color:#3a3a3c;font-size:13.5px;line-height:1.55">${cuoi}</p>
 </div>
 <p style="text-align:center;color:#86868b;font-size:11.5px;margin:12px 0 0">Mail gửi tự động từ App Tính lương BO Bảo hành. Thắc mắc vui lòng trả lời trực tiếp mail này.</p>
 </div></body></html>`;
 }
 
-export interface NguoiMail { ktv_id: string; ten: string | null; loai: string | null; kq: Record<string, any>; tt?: DongTamTinh[]; bk?: BangKeNguoi }
+export interface NguoiMail { ktv_id: string; ten: string | null; loai: string | null; kq: Record<string, any>; tt?: DongTamTinh[]; bk?: BangKeNguoi; link?: string }
 
 /** Bang ke loc nuoc theo nhom cong viec x khoang km (lib/bangKe.ts) - chi cac o co ca. Tien = truoc KPI (di chuyen + cong + ho tro thoi tiet). */
 function bangKeHtml(bk?: BangKeNguoi) {
@@ -79,7 +79,7 @@ export function mauTamTinh(ky: string, n: NguoiMail) {
     tieu_de: `[3T] Tạm tính tháng ${thang(ky)} — đề nghị xuất hoá đơn ${tien(hoaDon)} · ${n.ten ?? n.ktv_id}`,
     html: khung(`Tạm tính tháng ${thang(ky)}`, `Kính gửi <b>${esc(n.ten ?? n.ktv_id)}</b> (${esc(n.ktv_id)}),<br>Trung tâm gửi bảng tạm tính tháng ${thang(ky)}. Đề nghị trạm xuất hoá đơn theo <b>giá trị xuất hoá đơn</b> dưới đây:`, bang,
       `Số liệu là <b>tạm tính</b>. Phần chênh lệch giữa số chuẩn và số tạm tính tháng này sẽ được cộng / trừ vào tạm tính tháng sau. ` +
-      `Nếu có sai lệch, vui lòng phản hồi trước ngày <b>${ngay(hanMoc(ky, 9))}</b>.`, bangKeHtml(n.bk)),
+      `Đồng ý hoặc phản hồi sai lệch bằng nút phía trên trước hết ngày <b>${ngay(hanMoc(ky, 9))}</b>; sau khi xuất hoá đơn, vui lòng khai số hoá đơn tại đó.`, bangKeHtml(n.bk), n.link, "Đồng ý / phản hồi · khai hoá đơn"),
   };
 }
 
@@ -101,8 +101,8 @@ export function mauPhieuLuong(ky: string, n: NguoiMail) {
   return {
     tieu_de: `[3T] Phiếu lương tháng ${thang(ky)} · ${n.ten ?? n.ktv_id}`,
     html: khung(`Phiếu lương tháng ${thang(ky)}`, `Kính gửi <b>${esc(n.ten ?? n.ktv_id)}</b> (${esc(n.ktv_id)}),<br>Trung tâm gửi phiếu lương tháng ${thang(ky)} đã được duyệt:`, bang,
-      `Nếu có thắc mắc, vui lòng trả lời mail này trước ngày <b>${ngay(hanMoc(ky, 14))}</b>. Quá hạn không phản hồi được coi như đồng ý với số liệu.` +
-      (tram ? " Trạm vui lòng gửi hoá đơn theo tổng trước thuế + VAT." : ""), bangKeHtml(n.bk)),
+      `Nếu có thắc mắc, vui lòng khiếu nại bằng nút phía trên trước hết ngày <b>${ngay(hanMoc(ky, 14))}</b>. Quá hạn không phản hồi được coi như đồng ý với số liệu.` +
+      (tram ? " Trạm vui lòng gửi hoá đơn theo tổng trước thuế + VAT." : ""), bangKeHtml(n.bk), n.link, "Xem chi tiết · khiếu nại"),
   };
 }
 

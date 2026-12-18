@@ -37,10 +37,10 @@ const moi = (): BangKeNguoi => ({
 });
 
 /** Bang ke loc nuoc ky (tat ca nguoi, khoa = ktv_id chu thuong) */
-export async function bangKeLN(db: D1Database, ky: string): Promise<Map<string, BangKeNguoi>> {
+export async function bangKeLN(db: D1Database, ky: string, ktv?: string): Promise<Map<string, BangKeNguoi>> {
   const rs = (await db.prepare(`SELECT l.ktv_id, l.tong_truoc_kpi, json_extract(l.giai_thich, '$.dai_km') AS dai, json_extract(l.giai_thich, '$.cho_may') AS cho,
       d.phan_loai, d.su_vu_1, d.mang_ve_bh FROM luong_ca l JOIN danh_gia_ca d ON d.ky = l.ky AND d.id = l.id
-      WHERE l.ky = ? AND json_extract(l.giai_thich, '$.dai_km') IS NOT NULL`).bind(ky).all()).results as any[];
+      WHERE l.ky = ? AND json_extract(l.giai_thich, '$.dai_km') IS NOT NULL${ktv ? " AND LOWER(l.ktv_id) = ?" : ""}`).bind(...(ktv ? [ky, ktv.toLowerCase()] : [ky])).all()).results as any[];
   const ra = new Map<string, BangKeNguoi>();
   for (const x of rs) {
     const id = low(x.ktv_id);

@@ -7,7 +7,7 @@
  */
 import type { Hono, Context } from "hono";
 import type { Env } from "../types";
-import { kyHopLe, nowVN } from "../lib/ky";
+import { kyHopLe, nowVN, kyKhoa } from "../lib/ky";
 
 type C = Context<{ Bindings: Env }>;
 export interface HangSoDoPha { muc_1: number; muc_2: number; duyet_muc_1: string[]; duyet_muc_2: string[]; duyet_muc_3: string[]; duyet_muc_3_email: string[] }
@@ -32,7 +32,6 @@ async function hangSo(db: D1Database, ky: string): Promise<HangSoDoPha> {
   for (const x of rs) h[x.khoa] = JSON.parse(x.gia_tri);
   return h;
 }
-const kyKhoa = async (db: D1Database, ky: string) => !!(await db.prepare("SELECT 1 FROM ky_moc WHERE ky = ? AND moc = 'chi_khoa' AND xong_luc IS NOT NULL").bind(ky).first());
 
 export function dangKyDoPha(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Database, x: any) => Promise<void>) {
   r.get("/do-pha", async (c: C) => {

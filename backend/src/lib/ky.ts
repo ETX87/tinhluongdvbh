@@ -37,6 +37,9 @@ export const MOC: readonly { k: string; l: string; han: number; vai_tro?: readon
   { k: "gui_khieu_nai", l: "Gửi · khiếu nại", han: 14 },
   { k: "chi_khoa", l: "Chi · khoá kỳ", han: 15 },
 ];
+/** Ky da khoa = moc "Chi · khoa ky" da xong. Moi thao tac ghi gan ky bi chan o routes/api.ts (chanKyKhoa). */
+export const kyKhoa = async (db: D1Database, ky: string) =>
+  !!(await db.prepare("SELECT 1 FROM ky_moc WHERE ky = ? AND moc = 'chi_khoa' AND xong_luc IS NOT NULL").bind(ky).first());
 export const duocDanhMoc = (vaiTro: string | null | undefined, moc: string) =>
   vaiTro === "Admin" || vaiTro === "Lam luong" || !!MOC.find((m) => m.k === moc)?.vai_tro?.includes(vaiTro ?? "");
 export const hanMoc = (ky: string, han: number) => { const n = kyCong(ky, 1); return `${n.slice(0, 4)}-${n.slice(4)}-${pad(han)}`; };

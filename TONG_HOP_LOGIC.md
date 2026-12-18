@@ -325,6 +325,28 @@ ca được cộng vận chuyển, tổng tiền trước KPI. Khớp 0 ô lệc
 
 **Ai đánh dấu xong mốc (v0.011, `lib/ky.ts` `MOC[].vai_tro`):** Quản trị + Làm lương mọi mốc; Rà công ca thêm mốc "Rà ngoại lệ"; HCNS thêm mốc "HCNS kiểm".
 
+**Khoá kỳ + chi trả (v0.012, `routes/api.ts` chặn chung, `routes/chiTra.ts`):** khi mốc "Chi · khoá kỳ" xong, mọi thao tác ghi của kỳ
+(đường dẫn `/ky/<kỳ>/…` hoặc thân có `ky`) bị chặn "Kỳ đã khoá" — trừ ghi nhận chi trả, trả lời phản hồi. Chỉ Quản trị bỏ khoá; kỳ khoá thì không đổi mốc khác.
+Chi trả: Làm lương / HCNS chọn người → "Ghi nhận đã chi" (ngày, chứng từ); số tiền = tổng thực lĩnh lúc ghi; lương tính lại sau đó → dòng báo "lệch".
+Bỏ ghi nhận cần lý do (kỳ khoá: chỉ Quản trị).
+
+**Sửa tham số trên app (v0.012, `routes/thamSoSua.ts`, màn Tham số › Hằng số & bảng nhỏ + bấm dòng ở Mã dịch vụ):** Làm lương sửa giá trị các bảng hằng số
+và bảng nhỏ (di chuyển, VAT trạm, miền núi, giờ thưởng, công ca theo phân loại…) và đơn giá mã DV. Giá trị mới phải cùng kiểu (số / chữ / có-không / cùng các trường),
+bắt buộc lý do, ghi nhật ký trước / sau; sửa xong phải Tính lại lương. Phiên bản đang dùng cho kỳ đã khoá → chỉ xem; muốn đổi số từ 1 kỳ → "Tạo phiên bản cho kỳ"
+(sao toàn bộ bảng tra + mã DV + mã tiêu chuẩn) rồi gán cho kỳ. Bảng lớn (đo km, địa điểm, lỗi linh kiện…) vẫn nạp bằng file.
+
+**Cổng CTV / Trạm (v0.012, `routes/cong.ts`, trang `/p/<mã>`):** mỗi mail tạm tính / phiếu lương có nút mở link riêng (mã ký HMAC, hết hạn 60 ngày, không đăng nhập,
+chỉ thấy số của chính người đó). Trạm thấy tạm tính sau mốc "Máy tính"; ai cũng thấy phiếu lương sau mốc "Trình EO"; kèm bảng kê theo nhóm.
+Đồng ý / báo sai lệch tạm tính đến **hết ngày 9**; đồng ý / khiếu nại phiếu lương đến **hết ngày 14** — quá hạn nút khoá, coi như đồng ý. Trạm khai hoá đơn đã xuất
+(số, ngày, số tiền) đến khi khoá kỳ. Giải trình thẻ phạt 1 lần. Tối đa 30 phản hồi / người / kỳ. Kỳ khoá → chỉ xem.
+
+**Phản hồi CTV / Trạm (v0.012, `routes/phanHoi.ts`):** mọi vai trò xem; Làm lương nhận xử lý / chấp nhận / từ chối (bắt buộc trả lời) / xong (hoá đơn).
+Chấp nhận KHÔNG tự sửa tiền — sửa ở Rà ngoại lệ / Các khoản rồi tính lại. Câu trả lời hiện trên cổng người gửi. Bấm 1 dòng = mở cổng của người đó.
+
+**Thẻ phạt (v0.012, `routes/thePhat.ts`, vai trò mới KSNB):** KSNB ghi nhận (người, mã ca, loại vi phạm, số tiền ≤ 5 triệu) → CTV / Trạm giải trình 1 lần trên cổng →
+KSNB chốt (giữ hoặc sửa mức, sửa cần lý do) hoặc huỷ (lý do). Thẻ chốt = 1 khoản "Phạt thẻ" của kỳ (nguồn `the_phat:<id>`); huỷ / chốt lại thì khoản đổi theo; khoản này
+không xoá được ở màn Các khoản. Với Trạm, phạt thẻ không trừ trong thực lĩnh (như file tay — trừ riêng).
+
 **Tiền đò phà (v0.006):**
 - **Khai:** theo mã ca. KTV và bảng lương (lọc nước / điều hoà) lấy theo ca. Bắt buộc có link ảnh vé / biên lai hoặc mô tả; số tiền > 0 và ≤ 5 triệu.
   Người khai: Quản trị, Làm lương, Rà công ca (nhập thay KTV).

@@ -59,7 +59,26 @@
 ## 3. Thứ tự triển khai
 M1 (nền khoá cho mọi màn sau) → M2 → M3 + M4 (đi cặp) → M5 (dùng cổng M3). Mỗi màn: migration → backend → giao diện → kiểm thử → ghi tài liệu.
 
-## 4. Tiêu chí đánh giá (sau triển khai)
+## 4. Kết quả triển khai và đánh giá (v0.012, 18/12/2026)
+
+| Màn | Trạng thái | Kiểm thử |
+|---|---|---|
+| M1 Khoá kỳ + Chi trả | Xong | 16/16: chi trả đúng vai trò; khoá chặn tính lương / rà / khoản / mail / mốc khác (409); chi trả vẫn ghi được; chỉ Quản trị bỏ khoá |
+| M2 Sửa tham số | Xong | Đổi 1 hằng số → 16 người / 38 ca lệch đúng cột; trả lại → T10 0đ. Sai kiểu / thiếu lý do / bảng lớn bị chặn; phiên bản mới sao 40.050 dòng; phiên bản của kỳ khoá chỉ xem |
+| M3 Cổng CTV / Trạm | Xong | Link sửa 1 ký tự / rác → 404; quá hạn → chặn; đồng ý / khiếu nại / hoá đơn ghi đúng; CTV không khai hoá đơn; mã ca lạ bị lọc; giao diện 375px |
+| M4 Phản hồi | Xong | Xem: mọi vai trò; xử lý: Làm lương; từ chối bắt buộc trả lời; trả lời hiện trên cổng |
+| M5 Thẻ phạt + KSNB | Xong | Ghi nhận → giải trình 1 lần (người khác không giải trình hộ) → chốt sửa mức → thực lĩnh −150.000đ đúng 4 cột; huỷ → T10 0đ; khoản từ thẻ không xoá được ở màn Khoản |
+
+**Đánh giá theo tiêu chí:**
+1. Đạt — Làm lương (khoá kỳ, tham số, phản hồi), HCNS (ghi nhận chi), CTV / Trạm (xem, đồng ý, khiếu nại, hoá đơn, giải trình), KSNB (thẻ phạt) làm được việc trên app.
+2. Đạt — ma trận 9 vai trò × màn mới: vai trò không có quyền bị máy chủ chặn 403; ma trận cũ không đổi.
+3. Đạt — đối chiếu T10 lệch 0đ sau mọi kiểm thử.
+4. Đạt — 5 màn mới không tràn ngang ở 390px; cổng thiết kế cho điện thoại.
+
+**Còn lại:** tờ trình EO (chờ mẫu Hằng), giải trình B2B / mã EO (chờ mẫu Khánh), tải ảnh hoá đơn / chứng từ (cần chỗ lưu file — hỏi chủ hệ thống),
+nhập thẻ phạt bằng Excel (API đã nhận nhiều dòng, chưa có nút tải file), KTV / Đào tạo / Q3 (đợt S4). Mail chưa gửi thật nên link cổng chưa tới tay CTV / Trạm.
+
+## 5. Tiêu chí đánh giá (đặt trước khi làm)
 1. Mỗi vai trò trong bảng mục 1 làm được việc "thiếu → làm ở đợt này" mà không cần file / Zalo.
 2. Ma trận quyền: vai trò không có quyền bị chặn ở máy chủ (không chỉ ẩn nút).
 3. Đối chiếu T10 vẫn lệch 0đ sau khi thêm M2, M5.

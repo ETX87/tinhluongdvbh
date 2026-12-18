@@ -21,19 +21,22 @@ Thay 52 bước tính lương làm tay bằng Excel / Zalo / mail của BO Bảo
 | CTV / Trạm | Xem phiếu lương, khiếu nại trong hạn, gửi hoá đơn |
 | Chỉ xem | Xem báo cáo |
 
-### Trạng thái triển khai vai trò (v0.011, đã kiểm thử bằng tài khoản thử từng vai trò)
+### Trạng thái triển khai vai trò (v0.012, đã kiểm thử bằng tài khoản thử từng vai trò)
 | Vai trò | Được thao tác |
 |---|---|
-| Quản trị | Mọi việc + tài khoản, kết nối Gmail |
-| Làm lương | Mở kỳ, lấy ca, tính lương, rà, khoản, đò phà, danh sách theo ca, gửi mail, mọi mốc |
+| Quản trị | Mọi việc + tài khoản, kết nối Gmail, bỏ khoá kỳ |
+| Làm lương | Mở kỳ, lấy ca, tính lương, rà, khoản, đò phà, danh sách theo ca, gửi mail, mọi mốc, sửa tham số, xử lý phản hồi, ghi nhận chi |
 | Rà công ca | Rà ngoại lệ (giữ / sửa / km), khai + duyệt đò phà trong mức, danh sách theo ca (loại được phép), mốc "Rà ngoại lệ" |
-| HCNS | Khoản loại HCNS (linh kiện, cọc, thu hộ…), mốc "HCNS kiểm" |
+| HCNS | Khoản loại HCNS (linh kiện, cọc, thu hộ…), mốc "HCNS kiểm", ghi nhận đã chi |
+| CSKH / KSNB | Thẻ phạt: ghi nhận, chốt / sửa mức, huỷ |
 | B2B | Danh sách theo ca loại B2B (BH019 / ATG…) |
 | Quản lý duyệt | Duyệt đò phà trong mức |
 | Đào tạo · Chỉ xem | Chỉ xem (Đào tạo chưa có màn nhập — chờ dữ liệu đào tạo) |
-Mọi vai trò đã duyệt đều xem được các màn (gồm bảng lương). CTV / Trạm / KTV chưa đăng nhập app — nhận mail.
+Mọi vai trò đã duyệt đều xem được các màn (gồm bảng lương). CTV / Trạm không đăng nhập — dùng link riêng trong mail (cổng `/p/…`). KTV: đợt S4.
 
 ## 3. Màn hình chính
+> v0.012 thêm: khoá kỳ thật + màn Chi trả; sửa tham số / đơn giá / tạo phiên bản trên app; **cổng CTV / Trạm** (link riêng: xem, đồng ý, khiếu nại trong hạn, khai hoá đơn,
+> giải trình thẻ phạt); màn Phản hồi CTV / Trạm; màn Thẻ phạt + vai trò **KSNB**. Kế hoạch / đánh giá: `KE_HOACH_MAN_HINH_VAI_TRO.md`.
 > v0.011 thêm: màn **Tạm tính trạm** (tạm tính N + chênh lệch N−1 = giá trị xuất hoá đơn, tự chốt khi gửi mail); mail tạm tính / phiếu lương kèm bảng kê theo nhóm × km;
 > Rà công ca / HCNS tự đánh dấu mốc của mình. App chạy thật tại `https://tinhluongdvbh.dichvu3t.workers.dev` (D1 còn trống).
 > v0.009 thêm: gửi mail tự động qua Gmail API — 1 nút lên lịch (gửi ngay / hẹn giờ) tạm tính trạm + phiếu lương, màn Hộp thư gửi; mặc định chế độ thử.

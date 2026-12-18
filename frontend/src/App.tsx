@@ -10,17 +10,27 @@ import Khoan from "./pages/Khoan";
 import DoPha from "./pages/DoPha";
 import DsCa from "./pages/DsCa";
 import TamTinhTram from "./pages/TamTinhTram";
+import ChiTra from "./pages/ChiTra";
+import PhanHoi from "./pages/PhanHoi";
+import ThePhat from "./pages/ThePhat";
 import HopThu from "./pages/HopThu";
-import { MaDichVu, MaTieuChuan } from "./pages/ThamSo";
+import { HangSo, MaDichVu, MaTieuChuan } from "./pages/ThamSo";
 import NhanSu from "./pages/NhanSu";
 import NguonDuLieu from "./pages/NguonDuLieu";
 import NhatKy from "./pages/NhatKy";
 import TaiKhoan from "./pages/TaiKhoan";
+import Cong from "./pages/Cong";
 import { MeCtx, VAI_TRO, TEN_TRANG_THAI, useQuyen } from "./lib/quyen";
 
 import type { Me } from "./lib/quyen";
 
+/** /p/<ma> = cong CTV / Tram (khong dang nhap, routes/cong.ts) - tach khoi luong dang nhap cua app */
 export default function App() {
+  const m = location.pathname.match(/^\/p\/([^/]+)$/);
+  return m ? <Cong ma={decodeURIComponent(m[1])} /> : <AppChinh />;
+}
+
+function AppChinh() {
   const me = useQuery({ queryKey: ["me"], queryFn: () => api.get<{ user: Me }>("/auth/me"), retry: false });
   if (me.isLoading) return <div className="dang-nhap"><div className="the">Đang tải…</div></div>;
   if (me.error instanceof ApiLoi && me.error.status === 401 || !me.data) {
@@ -49,12 +59,16 @@ export default function App() {
         <Route path="/ds-ca" element={<DsCa />} />
         <Route path="/mail" element={<HopThu />} />
         <Route path="/tam-tinh" element={<TamTinhTram />} />
+        <Route path="/chi-tra" element={<ChiTra />} />
+        <Route path="/phan-hoi" element={<PhanHoi />} />
+        <Route path="/the-phat" element={<ThePhat />} />
         <Route path="/luong" element={<BangLuong />} />
         <Route path="/doi-chieu" element={<DoiChieu />} />
         <Route path="/ca" element={<CaKy />} />
         <Route path="/nhat-ky" element={<NhatKy />} />
         <Route path="/tham-so" element={<MaDichVu />} />
         <Route path="/tham-so/tieu-chuan" element={<MaTieuChuan />} />
+        <Route path="/tham-so/hang-so" element={<HangSo />} />
         <Route path="/nhan-su" element={<NhanSu />} />
         <Route path="/nguon" element={<NguonDuLieu />} />
         <Route path="/tai-khoan" element={<ChiQuanTri><TaiKhoan /></ChiQuanTri>} />

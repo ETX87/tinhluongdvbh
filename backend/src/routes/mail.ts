@@ -8,6 +8,7 @@ import { SCOPE_GMAIL, cheDoThat, xuLyHangDoi } from "../lib/gmail";
 import { LOAI_MAIL, mauPhieuLuong, mauTamTinh, mauThu, type NguoiMail } from "../lib/mauMail";
 import { bangTamTinh, lenhChotTamTinh, type DongTamTinh } from "../lib/tamTinh";
 import { bangKeLN } from "../lib/bangKe";
+import { taoMaCong } from "../lib/congMa";
 
 type C = Context<{ Bindings: Env }>;
 const STATE = "tinhluong_gmail_state";
@@ -15,9 +16,12 @@ const STATE = "tinhluong_gmail_state";
 const MOC_CAN: Record<string, [string, string]> = { tam_tinh_tram: ["may_tinh", "Máy tính (đã tính lương)"], phieu_luong: ["trinh_eo", "Trình EO"] };
 
 type NguoiNhan = NguoiMail & { email: string };
-async function nguoiNhan(db: D1Database, ky: string, loai: string): Promise<NguoiNhan[]> {
-  const bk = await bangKeLN(db, ky);
-  return (await nguoiNhanGoc(db, ky, loai)).map((x) => ({ ...x, bk: bk.get(x.ktv_id.toLowerCase()) }));
+async function nguoiNhan(env: Env, ky: string, loai: string): Promise<NguoiNhan[]> {
+  const bk = await bangKeLN(env.DB, ky);
+  const ds = await nguoiNhanGoc(env.DB, ky, loai);
+  // link cong rieng tung nguoi (xem chi tiet, dong y / khieu nai, khai hoa don) - lib/congMa.ts
+  const goc = (env.FRONTEND_URL ?? "").replace(/\/$/, "");
+  return Promise.all(ds.map(async (x) => ({ ...x, bk: bk.get(x.ktv_id.toLowerCase()), link: `${goc}/p/${await taoMaCong(env.SESSION_SECRET, ky, x.ktv_id)}` })));
 }
 async function nguoiNhanGoc(db: D1Database, ky: string, loai: string): Promise<NguoiNhan[]> {
   if (loai === "tam_tinh_tram") {
@@ -86,7 +90,7 @@ export function dangKyMail(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Databas
     const b = await c.req.json<{ ky: string; loai: string }>();
     if (!kyHopLe(b.ky) || !MOC_CAN[b.loai]) return c.json({ error: "THAM_SO_SAI" }, 400);
     const db = c.env.DB;
-    const ds = await nguoiNhan(db, b.ky, b.loai);
+    const ds = await nguoiNhan(c.env, b.ky, b.loai);
     const daGui = new Set(((await db.prepare("SELECT ktv_id FROM mail_hang_doi WHERE ky = ? AND loai = ? AND trang_thai IN ('cho', 'da_gui')").bind(b.ky, b.loai).all()).results as any[]).map((x) => x.ktv_id));
     const coEmail = ds.filter((x) => emailHopLe(x.email));
     return c.json({ chan: await chan(db, b.ky, b.loai), so_nguoi: ds.length, co_email: coEmail.length, da_gui: coEmail.filter((x) => daGui.has(x.ktv_id)).length,
@@ -103,7 +107,7 @@ export function dangKyMail(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Databas
     if (ly) return c.json({ error: "MOC_CHUA_XONG", chi_tiet: ly }, 409);
     const hen = b.hen_gio && /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(b.hen_gio) ? b.hen_gio.replace("T", " ").slice(0, 16) + ":00" : luc;
     if (hen < luc.slice(0, 16)) return c.json({ error: "HEN_GIO_QUA_KHU" }, 400);
-    const ds = await nguoiNhan(db, b.ky, b.loai);
+    const ds = await nguoiNhan(c.env, b.ky, b.loai);
     const daGui = new Set(((await db.prepare("SELECT ktv_id FROM mail_hang_doi WHERE ky = ? AND loai = ? AND trang_thai IN ('cho', 'da_gui')").bind(b.ky, b.loai).all()).results as any[]).map((x) => x.ktv_id));
     const gui = ds.filter((x) => emailHopLe(x.email) && (b.gui_lai || !daGui.has(x.ktv_id)));
     const dot = `${b.ky}-${b.loai}-${luc.replace(/\D/g, "").slice(0, 14)}`;

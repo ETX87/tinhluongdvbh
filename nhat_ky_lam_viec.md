@@ -1,5 +1,21 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-18 – v0.012 · Màn sửa / cập nhật theo vai trò (khoá kỳ, chi trả, tham số, cổng CTV / Trạm, phản hồi, thẻ phạt)
+
+**Yêu cầu nguyên văn:** "lập kế hoạch các màn hình sửa chữa, cập nhật thông tin cho từng vai trò => phân tích chi tiết các tạo và xây dựn => triển khai lần lượt= > kiểm thử => đánh giá"
+
+**Đã làm:** kế hoạch + phân tích + đánh giá ở `KE_HOACH_MAN_HINH_VAI_TRO.md`. Migration 0010 (`chi_tra`, `phan_hoi`, `the_phat`).
+- M1: chặn chung kỳ khoá (`routes/api.ts`), `kyKhoa` gom về `lib/ky.ts`; `routes/chiTra.ts` + màn Chi trả; quyền `chi`.
+- M2: `routes/thamSoSua.ts` (sửa hằng số / bảng nhỏ / đơn giá, tạo + gán phiên bản); màn Hằng số & bảng nhỏ, sửa đơn giá ở Mã dịch vụ.
+- M3: `lib/congMa.ts` (mã HMAC), `routes/cong.ts` (không đăng nhập), trang `/p/<mã>`; mail có nút mở cổng.
+- M4: `routes/phanHoi.ts` + màn Phản hồi CTV / Trạm; quyền `phan_hoi`.
+- M5: vai trò KSNB, `routes/thePhat.ts` + màn Thẻ phạt; quyền `the_phat`; khoản từ thẻ không xoá được ở màn Khoản.
+
+**Kiểm thử:** M1 16/16 · M2 (đổi hằng số → 16 người lệch đúng cột, trả lại → 0đ; sao phiên bản 40.050 dòng; khoá phiên bản) · M3/M4 16/16 · M5 (chốt −150.000đ đúng
+4 cột, huỷ → 0đ) · ma trận 9 vai trò × màn mới đúng thiết kế, ma trận cũ không đổi · 5 màn mới không tràn ở 390px · đối chiếu T10 lệch 0đ. Đã xoá dữ liệu thử.
+
+**Còn lại:** tờ trình EO, giải trình B2B / mã EO (chờ mẫu), tải ảnh hoá đơn (cần chỗ lưu file), nút nhập thẻ phạt Excel, phần KTV / Đào tạo / Q3 (S4).
+
 ## 2026-12-18 – (quy trình) · Lưu khoá vào etx87-khoa, tạo repo GitHub công khai, gỡ dữ liệu thật khỏi file commit
 
 **Yêu cầu nguyên văn:** "dự án yêu cầu thực hiện đủ nguyên tắc lưu file md, commit lên githut, lưu key lên et87" → chọn "Công khai, gộp lịch sử"

@@ -7,7 +7,7 @@
  */
 import type { Hono, Context } from "hono";
 import type { Env } from "../types";
-import { kyHopLe, nowVN } from "../lib/ky";
+import { kyHopLe, nowVN, kyKhoa } from "../lib/ky";
 
 type C = Context<{ Bindings: Env }>;
 const CA_TRUNG = "9. Ca Trùng, lặp, loại trừ";
@@ -28,7 +28,6 @@ export const LOAI_CA: Record<string, { ten: string; cot: string[]; kieu: Kieu; g
 const GIA_KHONG = new Set(["", "0", "không", "khong", "bỏ", "bo", "x bỏ", "no", "false"]);
 const low = (v: unknown) => String(v ?? "").trim().toLowerCase();
 const duocSua = (vt: string | null, loai: string) => vt === "Admin" || (!!vt && (LOAI_CA[loai]?.quyen ?? []).includes(vt));
-const kyKhoa = async (db: D1Database, ky: string) => !!(await db.prepare("SELECT 1 FROM ky_moc WHERE ky = ? AND moc = 'chi_khoa' AND xong_luc IS NOT NULL").bind(ky).first());
 
 /** Doi gia tri nhap -> gia tri luu (null = bo) hoac loi */
 function chuan(loai: string, v: unknown): { ok: true; gia: unknown } | { ok: false; loi: string } {

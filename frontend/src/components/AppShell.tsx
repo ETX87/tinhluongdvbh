@@ -20,6 +20,9 @@ export const NAV: MucGoc[] = [
     { to: "/ds-ca", label: "Danh sách theo ca", icon: "tag" },
     { to: "/luong", label: "Bảng lương CTV / Trạm", icon: "users" },
     { to: "/tam-tinh", label: "Tạm tính trạm", icon: "send" },
+    { to: "/phan-hoi", label: "Phản hồi CTV / Trạm", icon: "clipboard" },
+    { to: "/the-phat", label: "Thẻ phạt", icon: "tag" },
+    { to: "/chi-tra", label: "Chi trả", icon: "check" },
     { to: "/doi-chieu", label: "Đối chiếu số chốt", icon: "check" },
     { to: "/ca", label: "Ca của kỳ", icon: "list" },
     { to: "/nhat-ky", label: "Nhật ký", icon: "clock" },
@@ -27,6 +30,7 @@ export const NAV: MucGoc[] = [
   { to: "/tham-so", label: "Tham số", icon: "gear", con: [
     { to: "/tham-so", label: "Mã dịch vụ & đơn giá", icon: "tag" },
     { to: "/tham-so/tieu-chuan", label: "Mã tiêu chuẩn", icon: "clipboard" },
+    { to: "/tham-so/hang-so", label: "Hằng số & bảng nhỏ", icon: "gear" },
     { to: "/nhan-su", label: "KTV / CTV / Trạm", icon: "users" },
   ] },
   { to: "/nguon", label: "Hệ thống", icon: "shield", con: [

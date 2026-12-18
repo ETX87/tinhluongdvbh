@@ -1,5 +1,17 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## v0.012 · Màn theo vai trò M1–M5 (18/12/2026) — chi tiết `KE_HOACH_MAN_HINH_VAI_TRO.md`
+- Migration 0010: `chi_tra` (PK ky, ktv_id) · `phan_hoi` (giai_doan tam_tinh|phieu_luong, loai dong_y|khieu_nai|hoa_don|giai_trinh, trang_thai moi|dang_xu_ly|chap_nhan|tu_choi|xong)
+  · `the_phat` (trang_thai ghi_nhan|da_giai_trinh|chot|huy, chot_tien).
+- Khoá kỳ: middleware trong `routes/api.ts` (`KHOA_NGOAI_LE` = /chi-tra/, /phan-hoi/, /ky/:ky/moc/) đọc ky từ đường dẫn hoặc thân JSON (Hono giữ bản đọc). `lib/ky.ts` `kyKhoa`.
+- Quyền mới (`session.ts` + FE `quyen.tsx`): `chi` (Lam luong, HCNS) `/chi-tra/` · `phan_hoi` (Lam luong) `/phan-hoi/` · `the_phat` (KSNB) `/the-phat/`. Vai trò thứ 9: `KSNB`.
+- `routes/thamSoSua.ts` `BANG_SUA` (bảng được sửa), `cungKieu` (kiểm kiểu), `pbKhoa`; POST `/tham-so/sua`, `/tham-so/ma-dich-vu/sua`, `/tham-so/phien-ban`, `/ky/:ky/tham-so`.
+- Cổng: `lib/congMa.ts` (`taoMaCong`/`docMaCong`, HMAC khoá `cong:v1:` + SESSION_SECRET, 60 ngày); `routes/cong.ts` gắn `/api/cong` TRƯỚC `/api` ở `index.ts`;
+  FE `App.tsx` tách `/p/<mã>` ra trước luồng đăng nhập → `pages/Cong.tsx`. Mail: `nguoiNhan(env, …)` gắn `link` (`FRONTEND_URL` + `/p/…`, nút chỉ hiện khi https).
+- Đổi `SESSION_SECRET` ⇒ mọi link cổng cũ hết hiệu lực (gửi lại mail / lấy link mới ở màn Phản hồi).
+- `routes/thePhat.ts` chốt → `khoan_ky` loại `phat_the` nguồn `the_phat:<id>`; `routes/khoan.ts` chặn xoá nguồn này và đổi `nguon` nhập tay có tiền tố `the_phat:`.
+- `lib/bangKe.ts` `bangKeLN(db, ky, ktv?)`.
+
 ## v0.011 · Tạm tính trạm + bảng kê + quyền mốc (18/12/2026)
 - Migration 0009: `tam_tinh_ky` (PK ky, ktv_id, loai LN|DH; 5 số + thue_suat, nguon app|excel) · `chenh_ky` (chênh N−1 nhập từ file khi kỳ N−1 không có trong app).
 - `lib/tamTinh.ts`: `tuKetQua` (LN: tong_truoc_thue / vat / sau_thue / tong_giam_tru / thuc_linh · ĐH: dh_truoc_thue / dh_vat / dh_sau_thue / dh_phi_dv / dh_thuc_linh),
