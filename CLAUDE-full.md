@@ -1,0 +1,183 @@
+# CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
+
+## v0.011 · Tạm tính trạm + bảng kê + quyền mốc (18/12/2026)
+- Migration 0009: `tam_tinh_ky` (PK ky, ktv_id, loai LN|DH; 5 số + thue_suat, nguon app|excel) · `chenh_ky` (chênh N−1 nhập từ file khi kỳ N−1 không có trong app).
+- `lib/tamTinh.ts`: `tuKetQua` (LN: tong_truoc_thue / vat / sau_thue / tong_giam_tru / thuc_linh · ĐH: dh_truoc_thue / dh_vat / dh_sau_thue / dh_phi_dv / dh_thuc_linh),
+  `tinhChenh` (VAT chênh = K × thuế suất), `deNghi` (cộng từng cột), `bangTamTinh(db, ky)`, `lenhChotTamTinh` (gọi trong `/mail/len-lich` loại tam_tinh_tram).
+  Kỳ N−1 có ít nhất 1 dòng tam_tinh_ky ⇒ trạm có lương N−1 mà thiếu dòng chốt được tính tạm tính = 0.
+- `lib/bangKe.ts` `bangKeLN` (join luong_ca.giai_thich.dai_km + danh_gia_ca.phan_loai / su_vu_1); `mauMail.ts` `bangKeHtml`; `routes/mail.ts` `nguoiNhan` gắn `bk` + `tt`.
+- Quyền mốc: `lib/ky.ts` `MOC[].vai_tro` + `duocDanhMoc`; `session.ts` `CAN_MOC` → quyền "moc"; FE `TienDoKy` `duocMoc`.
+- `auth.ts` `/dev-login?vai_tro=` → tài khoản `thu-<vai trò>@local.test` (chỉ khi LOCAL_DEV_BYPASS_AUTH). Ma trận thử: `.tmp/thu_quyen.sh` (không commit).
+- Seed: `python scripts/nap_tam_tinh.py` → `seed/t10_tam_tinh.sql` + `seed/202610_tam_tinh_doi_chieu.json` (cột U..Y + số thực trả).
+
+## v0.009 · Gửi mail Gmail API (18/12/2026)
+- Bảng `gmail_oauth` (id = 1, email, refresh_token_enc qua `lib/secretBox.ts` — AES-GCM, khoá từ `SESSION_SECRET` + tiền tố `secretBox:v1:`) · `mail_hang_doi`
+  (dot, ky, loai tam_tinh_tram | phieu_luong | thu, den, tieu_de, html chốt lúc lên lịch, hen_gio giờ VN, trang_thai cho | da_gui | loi | huy, so_lan, loi, gmail_id, che_do).
+- OAuth: scope `gmail.send openid email`; redirect `${origin}/api/gmail/callback` (phải thêm vào OAuth Client dùng chung); state cookie 10 phút; dùng chung `GOOGLE_CLIENT_ID/SECRET`.
+- `lib/gmail.ts`: `dungThu` (RFC 2047 cho From / Subject, thân base64 76 ký tự, loại `\r\n<>,;` khỏi To), `xuLyHangDoi(env, lo)`
+  (`GIOI_HAN_NGAY` 400, `SO_LAN_TOI_DA` 3; lỗi token = đánh dấu lỗi cả lô, không tăng số lần; `invalid_grant` → `GMAIL_HET_QUYEN`).
+- Gửi ngay: `/mail/len-lich` gọi `executionCtx.waitUntil(xuLyHangDoi)`; còn lại cron `* * * * *` (`index.ts` `scheduled`). Test local: `curl localhost:8787/cdn-cgi/handler/scheduled`.
+- Mốc chặn: `MOC_CAN` trong `routes/mail.ts` (tạm tính ← `may_tinh`, phiếu lương ← `trinh_eo`). Người nhận = `luong_nguoi` (tạm tính chỉ "3. Trạm") + `nhan_su.email`.
+- Địa chỉ app chốt 18/12/2026: `https://tinhluongdvbh.dichvu3t.workers.dev` (Worker `tinhluongdvbh`, D1 `tinhluongdvbh-db`). Redirect URI Google: `/api/auth/callback` (biến `GOOGLE_REDIRECT_URI`) + `/api/gmail/callback` (lấy theo origin yêu cầu). Local dùng dev-login, không cần redirect localhost.
+- Quyết định 18/12/2026: gửi từ **hộp thư lương riêng** (chủ hệ thống tạo; chưa có địa chỉ). Hộp thư gửi = tài khoản bấm Cho phép ở `/gmail/ket-noi`, độc lập với dự án Cloud.
+- Màn `pages/HopThu.tsx` (+ `TamLenLich` dùng ở `BangLuong.tsx`); xem mail bằng iframe `sandbox` (src `/api/mail/:id/xem` hoặc srcDoc).
+
+## v0.008 · Danh sách theo ca (18/12/2026)
+- `routes/dsCa.ts` `LOAI_CA`: khoá loại → {ten, cot[] (truong danh_gia_ca), kieu co|so|chu, gia_co, quyen[], theo_ktv}.
+  `ca_trung` ghi cả `loai_tru` + `loai_tru_goc` (thưởng dùng cờ gốc). `ty_le_svip` theo KTV → ghi mọi ca của KTV trong kỳ.
+- Giá trị số: "150.000" / "0,75" được hiểu đúng; số âm bị chặn; tỷ lệ SVIP 0–1. Kiểu "co": "Không" / "0" / trống = bỏ (null).
+- Quyền middleware `CAN_DS_CA` → `ds_ca` (Làm lương, Rà công ca, B2B + Admin); route kiểm theo `LOAI_CA[].quyen`. Khoá khi `ky_moc.chi_khoa` đã xong.
+- Màn `pages/DsCa.tsx` (khoá dòng = `loai|ma`).
+
+## v0.007 · Thưởng ca + mang về (18/12/2026)
+| Cột "0.0" | Trong app |
+|---|---|
+| CA giờ xử lý (V, X, BY/BZ 19h → 8h hôm sau, − ET − EV) | `gioXuLy` · đầu vào `tiep_nhan`, `hoan_thanh`, `gio_tru` |
+| CI tỷ lệ ĐMX ≤ 24h theo KTV · CE điều kiện thưởng | trong `tinhThuong` · `loai_tru_goc`, `loai_nguoi`, `dhkk`, `nhom_yeu_cau`, `vung`, `loai_yeu_cau`, `xep_hang`, `dinh_muc` |
+| CJ nạp gas nhanh · DD hệ số (Hệ số B2B O) · CQ VIP | `su_vu_tngs`, `ma_dv` (cuối), `km`, `phong_ban`, `thu_viec_xong` (từ `km_rieng_ktv.tu_ngay`) |
+| CF thưởng (INDEX/MATCH "Giờ thưởng", MATCH −1 trên ngưỡng giảm dần) | `tinhThuong` · `bang_tra gio_thuong` (`__nguong__` + hàng theo nhãn chữ thường) |
+| CH mang về | `mangVe` (nhóm lỗi từ `loi_lk.nhom_loi`, `ve_karofi`) — gọi trong `/ky/:ky/de-xuat` |
+- `capNhat()` (routes/raSoat.ts): mỗi dòng `UPDATE … WHERE ky = ? AND id = ?`, `db.batch` 500 câu. Đo: 17.756 dòng 5,4 giây local.
+
+## v0.006 · Tiền đò phà (17/12/2026)
+- Bảng `do_pha` (migration 0006): ky, ca_id, ktv_id, nhom LN/DH (theo `danh_gia_ca.dhkk`), so_tien, mo_ta, bang_chung (link), muc 1/2/3, trang_thai cho_duyet/da_duyet/tu_choi.
+- `routes/doPha.ts`: `mucCua(so, h)`, `duocDuyet(vaiTro, email, muc, h)`; hằng số `hang_so_do_pha` lưu trong `bang_tra` (tự ghi mặc định lần đầu).
+- `routes/luong.ts` đọc `do_pha` đã duyệt → `tinhNguoi(..., doPha)`: lọc nước cộng vào `q2` + `di_chuyen_sau_kpi`, ĐH cộng vào `dh_di_chuyen`; cột `do_pha`, `dh_do_pha` trong ket_qua.
+- Đò phà nằm trong Q2 → chịu TNCN / VAT: chủ hệ thống xác nhận 17/12/2026 "Giữ chịu thuế".
+- Quyền middleware `CAN_DO_PHA` → `do_pha` (Lam luong, Ra cong ca, Duyet + Admin); kiểm chi tiết theo mức trong route.
+
+## v0.005 · Đợt S2 tiếp (17/12/2026) — km / ĐMX / vùng / khu vực / mã DV + khoản theo người
+
+| Cột "0.0" (file Phí DV) | Bảng nguồn | `bang_tra` | Hàm |
+|---|---|---|---|
+| BX vùng / BM khu vực | `Nguồn PB, ĐC, TG` Z → AC / AB | `khu_vuc_huyen` {khu_vuc, vung} | `deXuatThem` |
+| BH → BN ĐMX / thay lõi | (hằng số) | `hang_so_dia_diem` | `deXuatThem` |
+| BJ điểm riêng | `7 tỉnh MN` C→D · `TÍNH KM RIÊNG` A→{C,D,F}, B→D | `mn7_diem`, `km_rieng_ktv`, `km_rieng_kv` | `deXuatThem` |
+| BI điểm đi | `TÍNH NƠI ĐI` A / B / C → F | `noi_di_xa`, `noi_di_huyen`, `noi_di_fix` | `deXuatThem` |
+| BL km | `Đo KM` C → D | `do_km` (khoá "điểm đi - xã, huyện, tỉnh", chữ thường) | `deXuatThem` |
+| DQ/DO/DN/DP → DS mã DV | `Phân Mã` Q → {H, I}; L → M | `phan_ma_sp`, `phan_ma_ghep` | `maDichVu` (gọi trong tinh-luong) |
+
+- `danh_gia_ca` thêm `xa`, `nhom_yeu_cau`, `diem_di`, `km_may`, `dmx_may`, `vung_may`, `khu_vuc_may` (migration 0005). Kết quả cuối (`km`, `dmx_thay_loi`, `vung`, `khu_vuc`) chỉ đè khi `nguon='may'` và chưa rà.
+- POST `/ra-soat/km` {ky, ids, km, ly_do?}: ghi km (nguon `nguoi`) + `INSERT OR REPLACE bang_tra do_km` cho cặp điểm.
+- `routes/khoan.ts`: GET `/khoan?ky=` (rows, ten_khoan, loai_duoc_nhap theo vai trò, khoa) · POST `/khoan/them` {ky, nguon, dong[]} · POST `/khoan/xoa` {ky, ids, ly_do}.
+  Lỗi `DU_LIEU_LOI` trả `loi[{dong, loi}]` (dòng = thứ tự dòng dữ liệu). Khoá = `ky_moc.chi_khoa` đã xong.
+- Màn `pages/Khoan.tsx` dùng `docFile` / `taiMau` (`lib/docExcel.ts`).
+
+## v0.004 · Đợt S2 (17/12/2026) — máy đề xuất + rà ngoại lệ
+
+| Nguồn (file Phí DV T10 `0.0 (TỔNG)...10.2026 - 2 chốt CTV.xlsb`) | Trong app |
+|---|---|
+| `0.0`!BR / BS (dịch vụ / sự vụ từ hệ thống) | `lib/deXuat.ts` `deXuat()` |
+| `Nhóm, Công ca,ĐM` X:AB (lỗi LK → nhóm lỗi, dịch vụ, sự vụ, vận chuyển) | `bang_tra` bang=`loi_lk` (khoá = chữ thường) |
+| `0.0`!BT/BU ← `10. GS rà soát` (TNGS) → BV/BW cuối | `danh_gia_ca.phan_loai / su_vu_1` (nguon `nguoi`, trang_thai_ra) |
+
+- `danh_gia_ca` thêm: đầu vào CRM (`luu_y_lk`, `cach_xu_ly`, `hinh_thuc_bh`, `ly_do_qua_han`, `dt_sp`, `dt_lk`, `ve_karofi`),
+  kết quả máy (`phan_loai_may`, `su_vu_may`), `diem_rui_ro`, `can_ra`, `trang_thai_ra` (giu_may | da_sua), `ra_boi`, `ra_luc`.
+- POST `/ky/:ky/de-xuat`: ghi kết quả máy cho mọi ca. Chỉ đè kết quả cuối khi `nguon='may'` và chưa rà, nên kỳ nạp từ file chốt giữ nguyên.
+  Tính điểm rủi ro theo mô hình mới nhất < kỳ (không có thì dùng mô hình = kỳ, cờ `mo_hinh_trong_ky`). Chọn `can_ra` theo `hang_so_de_xuat`
+  (`ra_ty_le` 0,33 · `ra_km_nguong` 100 · `ra_su_vu`). Cập nhật hàng loạt: UPDATE … `(SELECT json_extract … FROM json_each(?1) WHERE id = …)`, lô 200.
+- POST `/ky/:ky/hoc-mo-hinh` → `mo_hinh_ra` (phien_ban = kỳ; dòng `__tong__` = đếm nhãn). T10: 9.107 ca, 1.075 đổi, 30.312 đặc trưng.
+- GET `/ra-soat?ky=&tat_ca=1` · POST `/ra-soat/giu` {ky, ids} · POST `/ra-soat/sua` {ky, ids, phan_loai, su_vu_1, ly_do bắt buộc} — quyền `ra_soat`.
+- POST `/ky/:ky/khoa-kpi` · GET `/ky/:ky/kpi-dau-vao`.
+- Tokenizer điểm rủi ro: `/[\p{L}\p{M}\p{N}_]+/gu` (giống `\w+` Python) + cặp từ.
+- Bẫy test: khung trình duyệt ẩn thì rAF và CSS transition đứng → tấm trượt nằm ngoài màn hình (không phải lỗi app).
+
+## v0.003 · Đợt S1 tiếp (17/12/2026) — lương điều hoà + KPI tự tính
+
+| Sheet | Vai trò | Trong app |
+|---|---|---|
+| `10.Data ĐH` (73 ca) | Từng ca ĐH, cột AK..BM. Thứ tự dòng = giờ hoàn thành giảm dần (quan trọng cho đếm nhóm BQ) | `tinhCaDH()` |
+| `10.Lương ĐH` | Theo người, 1 bộ công thức (CTV / Trạm qua cột A) | phần `dh_*` của `tinhNguoi()` |
+| `Di chuyển ĐH` F:G, AR→AX | Dải km ĐH; sản phẩm → loại máy | `bang_tra` dh_di_chuyen, dh_loai_may |
+| `Hệ số B2B` A→M | Ghép "loại máy + dịch vụ + sự vụ" (chữ thường) → công ca | `bang_tra` cong_ca_ghep |
+| `CS Thưởng điều hòa` J2:K4 / J7:K10 | Thưởng theo giờ sửa: thành phố / tỉnh | dh_thuong_tp / dh_thuong_tinh |
+| `10.Gas Thủ công`, `Không thưởng ĐH thủ công` | Nhập tay theo ca | `danh_gia_ca.tien_gas`, `khong_thuong` |
+| `10.Truy thu ĐH` | Truy lĩnh / truy thu ĐH | `khoan_ky` dh_truy_linh / dh_truy_thu |
+| `10. KPI LN` / `10. KPI ĐH` (file lương) | Đầu vào KPI đã dùng để trả (cùng bố cục cột với file chấm công) | `kpi_dau_vao` → `lib/kpi.ts` |
+
+- Ngưỡng thuế chéo: LN `S` xét `Q + Lương ĐH!O` (≥); ĐH `Q` xét `O + Lương LN!Q` (>, không ROUND). Không vòng lặp vì cả hai dùng số trước thuế.
+- KPI: người có `kpi_dau_vao` → tính; không có → `kpi_ky` (KPI tổng nhập). KPI ĐH thiếu đầu vào: < 10 ca ĐH → 100%.
+- `luong_nguoi.ket_qua.kpi_chi_tieu` = % đạt từng chỉ tiêu (hiện thẻ KPI trên màn).
+- Đối chiếu trên app: 8.832 ca + 142 người = 0đ.
+
+## v0.002 · Đợt S1 (17/12/2026) — lõi tính lương CTV / Trạm lọc nước
+
+### Nguồn công thức
+File `2026.10 - C. Bảng lương, KPI cho CTV Trạm - LN, ĐH - 2CTV - (chốt).xlsb` (52 sheet). `scripts/chuyen_xlsb.ps1` dùng Excel COM để lưu ra .xlsx (mở chỉ đọc, không tính lại).
+| Sheet | Vai trò | Trong app |
+|---|---|---|
+| `0.0` (17.756 ca × 175 cột) | Tầng A: đánh giá ca (BV dịch vụ cuối = hệ thống BR + TNGS sửa BT, BW sự vụ, BL km, BN ĐMX, DS mã DV, CF thưởng, BG phí DV, BP loại trừ, DG loại người) | `danh_gia_ca` |
+| `10.Data LN` (8.759 ca) | Tầng B từng ca, cột AQ..CN | `tinhCa()` |
+| `Sort` | Ca "duy nhất" ĐMX / nhiều máy (FILTER + SORTBY + COUNTIFS) | trong `tinhCa()` |
+| `10.Lương LN` | Theo người, 2 bộ công thức: CTV (dòng 9–129) / Trạm (35 dòng) + 1 trạm tính riêng (`10.Thu Ngọc-XT`) | `tinhNguoi()` |
+| `Tính thưởng` | Thưởng hoàn thành sớm = SUMIFS `0.0`!CF theo độ ưu tiên | `tinhNguoi()` |
+| `ĐG di chuyển,Q1` / `Hệ số B2B` / `7 tỉnh miền núi` | Dải km, VAT trạm, công ca theo phân loại / mã, tỉnh miền núi | `bang_tra` |
+| `10. KPI LN` cột AP | KPI tổng | `kpi_ky` |
+
+### Bảng mới (`migrations/0002_tinh_luong_ctv_tram.sql`)
+`danh_gia_ca` (tầng A, có `nguon` excel/may/nguoi + `ly_do`) · `kpi_ky` · `khoan_ky` (loại: `KHOAN` trong tinhLuong.ts) ·
+`bang_tra` (ky_hieu_luc, bang ∈ di_chuyen | cong_ca_phan_loai | cong_ca_ma | mien_nui | vat_tram | tinh_rieng | hang_so) ·
+`luong_ca`, `luong_nguoi` (kết quả, ghi đè mỗi lần tính) · `chot_nguoi`, `chot_ca` (số đã chốt để đối chiếu).
+`hang_so` chưa có trong phiên bản → lần tính đầu tự ghi `HANG_SO_MAC_DINH` vào `bang_tra` (có nhật ký).
+
+### API (`backend/src/routes/luong.ts`)
+POST `/ky/:ky/tinh-luong` (quyền nhập; đánh dấu mốc `may_tinh`) · GET `/luong?ky=` (+ cờ lệch từng cột so với chốt) · GET `/luong/:ktv?ky=` (ca + khoản + chốt) ·
+GET `/doi-chieu?ky=` (tổng theo cột, người lệch, ca lệch / thiếu / thừa). Dung sai so sánh 0,5đ.
+
+### Quy tắc dễ sai (đã gặp khi đối chiếu)
+- So sánh chuỗi không phân biệt hoa thường (Excel `=`): "XLSC quầy kệ" = "XLSC Quầy kệ".
+- `ROUND` Excel: `rnd()` = 15 chữ số có nghĩa + làm tròn xa 0 (Python `round` là banker's — sai 1đ).
+- Trạm: `U = Q + T` (VAT), không TNCN; `AF = SUM(X:AE)` — **không** gồm W (phạt thẻ).
+- Cột P "Bỏ" vẫn bị trừ trong Q → khoản `tru_truoc_thue`.
+- Tập ca theo số đã trả: 3 ca `0.0` ghi loại trừ nhưng có trong Data LN → script nạp bỏ cờ loại trừ, ghi `ly_do`.
+- 2 người (2 người) chỉ có ca ĐH: dòng chốt LN toàn 0 — đối chiếu coi "không có dòng" = 0.
+
+### Màn hình
+Kỳ lương › **Bảng lương CTV / Trạm** (`pages/BangLuong.tsx`, tấm chi tiết 3 thẻ Thu nhập / Thuế / Giảm trừ → Thực lĩnh + khoản + từng ca) · **Đối chiếu số chốt**.
+Tiến độ kỳ: mốc 2 → nút "Tính lương".
+
+
+## v0.001 · Đợt S0 (17/12/2026) — khung app
+
+### Nguồn gốc mã
+Chép khung từ app `muadoanhthudvbh` (repo `ETX87/muadoanhthudvbh`, v0.005): đăng nhập Google + JWT cookie, middleware `daDuyet`,
+bộ kit giao diện `frontend/src/gd/*`, `components/*`, `AppShell`. Bỏ toàn bộ trang nghiệp vụ mua linh kiện.
+Đổi: cookie `tinhluong_session` / `tinhluong_oauth_state`, 8 vai trò, menu 3 nhóm, màu chàm, logo "₫" (`frontend/public/icon-*.png`).
+Kit sửa thêm: `LuongMoc` nhận `nhanLoi` (thay chữ "N lỗi", vd "Quá hạn 45 ngày") — `frontend/src/gd/Khoi.tsx`.
+
+### Bảng D1 (`migrations/0001_init.sql`)
+| Bảng | Nội dung |
+|---|---|
+| `users`, `login_log`, `nhat_ky` | Tài khoản / đăng nhập / nhật ký thao tác (truoc → sau, lý do) |
+| `ky_luong`, `ky_moc` | Kỳ 'YYYYMM' (tháng ca hoàn thành) + phiên bản tham số dùng; mốc đã xong (lúc, người, ghi chú) |
+| `nhan_su` | Danh bạ KTV / CTV / Trạm (sheet DS KTV). Không lưu ngày sinh / SĐT / CCCD |
+| `tham_so_phien_ban` | Phiên bản tham số theo kỳ hiệu lực |
+| `ma_dich_vu` | Bảng mã gốc: mã → thiết bị / dịch vụ / sự vụ + `don_gia` JSON (25 khoá, `lib/thamSo.ts`) |
+| `ma_tieu_chuan` | Tên gốc SP + Dịch vụ + Nhóm sự vụ cấp 1 → mã DV, hệ số thưởng, công ca CTV |
+| `ca_ky` | Bản chụp ca của kỳ (nguồn `dvbh` hoặc `excel`); `phan_loai_cong_ca` = cột file tay để đối chứng |
+| `dong_bo_log` | Lịch sử lấy dữ liệu |
+
+### API (`backend/src/routes/api.ts`, mọi route cần đăng nhập + đã duyệt)
+GET `/ky` (kỳ + 8 mốc + hạn + quá hạn + số ca) · POST `/ky` (mở kỳ, tự chọn phiên bản tham số mới nhất ≤ kỳ) ·
+POST `/ky/:ky/moc/:moc` {xong, ghi_chu} · POST `/ky/:ky/dong-bo-dvbh` · GET `/ca?ky=` · GET `/tham-so`, `/tham-so/ma-dich-vu?ky=`, `/tham-so/ma-tieu-chuan?ky=` ·
+GET `/nhan-su` · GET `/nguon-du-lieu` · GET `/nhat-ky?ky=` · GET `/tim-nhanh?q=` (Nhân sự / Ca / Mã DV, LIKE ESCAPE '!') · `/tai-khoan` (Admin).
+Quyền: GET = xem; POST/PUT = `nhap` (Admin, Làm lương); `/tai-khoan` = Admin.
+
+### Cổng DVBH đề xuất (phía DVBH chưa làm)
+`GET /api/partner/tinh-luong/ca?tu&den&page&pageSize` header `X-API-Key` (khoá `TINH_LUONG_API_KEY` bên DVBH = `DVBH_TINH_LUONG_API_KEY` bên app lương),
+mount trước router `/api/partner` như `routes/muaLk.ts`. Trả cột gốc `case_dvbh` (danh sách trong `lib/dvbh.ts` `CaDvbh`) + `nhom_ca` + `xuat_hoa_don`;
+khác cổng mua-lk: **trả cả ca đã lưu trữ** (archived) vì kỳ lương cần ca tháng trước. Gọi qua Service Binding `DVBH_SERVICE`.
+
+### Dữ liệu đối chứng T10 (`scripts/nap_t10.py`)
+- Tham số: 491 mã (bảng mã gốc 2026.07.10), 2.779 dòng mã tiêu chuẩn → phiên bản `202610`.
+- Nhân sự: 851 dòng sheet DS KTV.
+- Ca: 17.746 ca sheet "Dữ liệu SLA" (file Chấm công T10 – 1CTV), tất cả hoàn thành 10/2026; 205 người có ca; 4 ca không khớp danh bạ.
+- `phan_loai_cong_ca` chỉ có ở ~3.900 ca (Bảo hành tại nhà 2.046 · Khảo sát 1.529 · Lắp đặt 305 …) → S1 cần lấy phân loại công ca từ bảng lương chốt.
+
+### Màn hình
+Kỳ lương › Tiến độ kỳ (luồng 8 mốc + ▾ Xem chi tiết + KPI + bảng các kỳ; thanh việc: Mở kỳ / Lấy ca từ DVBH / Xong mốc) · Ca của kỳ · Nhật ký ·
+Tham số › Mã dịch vụ & đơn giá · Mã tiêu chuẩn · KTV / CTV / Trạm · Hệ thống › Nguồn dữ liệu (bảng trường cần ↔ cột DVBH) · Tài khoản.
+
+### Kiểm thử S0
+typecheck backend + frontend, `npm run build` xanh; chạy local, xem 8 màn ở 1440px và 390px (không tràn ngang, bảng → thẻ);
+API: mở kỳ 202611 tự nhận tham số 202610 · đồng bộ DVBH trả `CHUA_CO_KHOA_DVBH` · mốc sai tên → 400.

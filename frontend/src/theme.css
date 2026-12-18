@@ -1,0 +1,39 @@
+/* Mau thuong hieu app "Tinh luong BO" = cham (indigo iOS #5856d6) - khac xanh Mua doanh thu / vang EO Mua hang. Nap SAU demo.css + bo-sung.css. */
+:root{--brand:#5856d6;--brand-h:#4b49c4;--brand-dk:#3f3db0;--brand-soft:#eeeefc;--brand-ink:#ffffff;--brand-ring:rgba(88,86,214,.35)}
+.gd .nav{background:linear-gradient(180deg,#7d7bf0 0%,#5f5ddc 55%,#4a48c6 100%);border-right:1px solid rgba(40,30,120,.18)}
+.gd .nav a{color:#fff}
+.gd .nav a svg{stroke:#fff}
+.gd .nav a:hover{background:rgba(255,255,255,.18)}
+.gd .nav a.on{background:#fff;color:#1d1d1f}
+.gd .nav a.on svg{stroke:#5856d6}
+.gd .nav .bd{box-shadow:0 0 0 2px #5f5ddc}
+.gd .mbar{background:linear-gradient(90deg,#7d7bf0,#4a48c6);color:#fff}
+.gd .nav .logo,.gd .mbar .logo{background:#fff}
+/* o chon ky + ngay chot tren thanh tren */
+.gd-p .kychon{display:flex;align-items:center;gap:6px;flex:none}
+.gd-p .kychon select,.gd-p .kychon input{height:30px;border-radius:9px;border:1px solid var(--line2);background:#fff;padding:0 8px;font-size:13px}
+.gd-p .kychon .tt{font-size:11.5px;font-weight:650;border-radius:99px;padding:2px 8px}
+.gd-p .kychon .tt.mo{background:var(--amber-100);color:var(--amber-700)}
+.gd-p .kychon .tt.chot{background:var(--teal-100);color:var(--teal-600)}
+.gd-p .g5{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.gd-p .kpi{padding:9px 14px}
+.gd-p .kpi b{font-size:21px}
+.gd-p .so-am{color:var(--teal-600)}
+.gd-p .so-duong{color:var(--coral-600)}
+.gd-p .form-luoi{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.gd-p .form-luoi label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--ink5)}
+.gd-p .form-luoi input,.gd-p .form-luoi select,.gd-p .form-luoi textarea{height:34px;border-radius:10px;border:1px solid var(--line2);padding:0 10px;font-size:14px;color:var(--ink)}
+.gd-p .form-luoi textarea{height:64px;padding:8px 10px}
+.gd-p .ghichu{font-size:12.5px;color:var(--ink5);line-height:1.55}
+.gd-p .kq{font-size:13px;background:var(--s100);border-radius:12px;padding:10px 12px;white-space:pre-wrap}
+.dang-nhap{min-height:100vh;display:grid;place-items:center;background:#f5f5f7;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.dang-nhap .the{background:#fff;border-radius:22px;box-shadow:0 18px 44px rgba(0,0,0,.1);padding:34px 36px;text-align:center;max-width:380px}
+.dang-nhap a{display:inline-block;margin-top:18px;background:#5856d6;color:#fff;border-radius:99px;padding:10px 22px;text-decoration:none;font-weight:600}
+
+/* Tien do ky: danh sach moc doc khi "Xem chi tiet" */
+.gd-p .moc-ds{display:grid;gap:6px;margin-top:8px}
+.gd-p .moc-ds .d{display:grid;grid-template-columns:26px minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.4fr) auto;gap:10px;align-items:center;background:var(--s100,#f5f5f7);border-radius:12px;padding:7px 10px;font-size:13px}
+.gd-p .moc-ds .so{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:700;background:#fff;color:var(--ink5,#6e6e73);box-shadow:0 0 0 1.5px #d1d1d6}
+.gd-p .moc-ds .so.ok{background:var(--teal-500,#2fb350);color:#fff;box-shadow:none}
+.gd-p .moc-ds .so.cur{background:var(--amber-500,#ff9500);color:#fff;box-shadow:none}
+@media (max-width:979px){.gd-p .moc-ds .d{grid-template-columns:26px 1fr auto}.gd-p .moc-ds .d .an{display:none}}

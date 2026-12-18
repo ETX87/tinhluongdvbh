@@ -1,0 +1,140 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { api, loiVN } from "../api/client";
+import { BangDemo } from "../gd/Bang";
+import { Kpi, LuongMoc, type MocLuong } from "../gd/Khoi";
+import { TamTruot, useThanhTren, useToast } from "../gd/ThanhTren";
+import { ThanhViec } from "../components/ThanhViec";
+import { useQuyen, VaiTroToi } from "../lib/quyen";
+import { gioDu, kyCong, kyNhan, ngayDu, ngayNgan, tien, useKy, type KyRow } from "../lib/ky";
+
+/** Man chinh: tien do ky luong dang chon (luong 8 moc + Xem chi tiet) + danh sach cac ky. */
+export default function TienDoKy() {
+  const { ky, ds, row, dat, homNay, tai } = useKy();
+  const { nhap, me } = useQuyen();
+  /** duoc danh dau moc: Admin / Lam luong, hoac vai tro rieng cua moc (backend lib/ky.ts MOC[].vai_tro) */
+  const duocMoc = (m: { vai_tro?: string[] } | null) => nhap || !!(m && me?.vai_tro && m.vai_tro?.includes(me.vai_tro));
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [mo, setMo] = useState(false);
+  const [tam, setTam] = useState<null | "mo_ky" | "moc">(null);
+  useThanhTren({ tieuDe: "Tiến độ kỳ lương" }, []);
+
+  const dang = row?.moc.find((m) => m.k === row.moc_dang) ?? null;
+  const mocLuong: MocLuong[] = (row?.moc ?? []).map((m, i) => ({
+    k: `M${i + 1}`, l: m.l,
+    tt: m.xong_luc ? "done" : m.k === row?.moc_dang ? "cur" : "",
+    ngay: m.xong_luc ? ngayNgan(m.xong_luc) : ngayNgan(m.han),
+    loi: m.qua_han ? 1 : 0,
+    nhanLoi: m.qua_han && homNay ? `Quá hạn ${Math.round((Date.parse(homNay) - Date.parse(m.han)) / 86_400_000)} ngày` : undefined,
+    tip: `${m.l} · hạn ${ngayDu(m.han)}${m.xong_luc ? ` · xong ${gioDu(m.xong_luc)} · ${m.xong_boi}` : m.qua_han ? " · QUÁ HẠN" : ""}`,
+  }));
+  const dongBo = async () => {
+    try { const k = await api.post<{ so_ca: number }>(`/ky/${ky}/dong-bo-dvbh`); toast(`Đã lấy ${k.so_ca} ca từ DVBH`); qc.invalidateQueries(); }
+    catch (e) { toast(loiVN(e)); }
+  };
+  return (
+    <div className="gd-p">
+      {!row ? (
+        <div className="card ghichu" style={{ marginBottom: 12 }}>
+          {tai ? "Đang tải…" : <>{ky ? <><b>{kyNhan(ky)}</b> chưa mở. </> : null}Bấm <b>Mở kỳ lương</b> ở thanh dưới để bắt đầu kỳ mới (chọn phiên bản tham số, rồi lấy ca từ DVBH).</>}
+        </div>
+      ) : <>
+        <div className="card" style={{ marginBottom: 10 }}>
+          <LuongMoc ds={mocLuong} />
+          <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 4 }}>
+            <span className="muted" style={{ fontSize: 12.5 }}>
+              {dang ? <>Đang ở <b>{dang.l}</b> · hạn {ngayDu(dang.han)}{dang.qua_han && <b className="so-duong"> · quá hạn</b>}</> : "Kỳ đã khoá"}
+            </span>
+            <span style={{ flex: 1 }} /><button className="lnk" onClick={() => setMo(!mo)}>{mo ? "▴ Thu gọn" : "▾ Xem chi tiết"}</button>
+          </div>
+          {mo && <div className="moc-ds">{row.moc.map((m, i) => (
+            <div className="d" key={m.k}>
+              <span className={`so ${m.xong_luc ? "ok" : m.k === row.moc_dang ? "cur" : ""}`}>{m.xong_luc ? "✓" : i + 1}</span>
+              <b>{m.l}</b>
+              <span className={m.qua_han ? "so-duong" : "muted"}>Hạn {ngayDu(m.han)}{m.qua_han ? " · quá hạn" : ""}</span>
+              <span className="an muted">{m.xong_luc ? `Xong ${gioDu(m.xong_luc)} · ${m.xong_boi}${m.ghi_chu ? ` · ${m.ghi_chu}` : ""}` : "—"}</span>
+              {duocMoc(m) && (m.xong_luc
+                ? <button className="btn sm" onClick={() => api.post(`/ky/${row.ky}/moc/${m.k}`, { xong: false }).then(() => qc.invalidateQueries({ queryKey: ["ky"] })).catch((e) => toast(loiVN(e)))}>Bỏ đánh dấu</button>
+                : <span />)}
+            </div>))}</div>}
+        </div>
+        <div className="g5" style={{ marginBottom: 10 }}>
+          <Kpi l="Ca trong kỳ" v={tien(row.so_ca)} s={row.so_ca ? `nguồn: ${row.nguon === "excel" ? "file Excel (đối chứng)" : "DVBH"}` : "chưa có dữ liệu"} onClick={() => nav(`/ca?ky=${row.ky}`)} />
+          <Kpi l="KTV / CTV / Trạm có ca" v={tien(row.so_nguoi)} />
+          <Kpi l="Phiên bản tham số" v={row.tham_so_ky ? kyNhan(row.tham_so_ky).replace("Kỳ ", "") : "—"} s="bảng mã + đơn giá" cls={row.tham_so_ky ? "" : "red"} onClick={() => nav(`/tham-so?ky=${row.ky}`)} />
+          <Kpi l="Lấy dữ liệu lúc" v={row.dong_bo_luc ? ngayNgan(row.dong_bo_luc) : "—"} s={row.dong_bo_luc ? row.dong_bo_luc.slice(11, 16) : ""} />
+        </div>
+      </>}
+      <BangDemo<KyRow> id="ds-ky" dong={ds} tieuDe="Các kỳ lương" khoa={(r) => r.ky} bam={(r) => dat(r.ky)}
+        cot={[
+          { k: "ky", l: "Kỳ", t: "set", v: (r) => kyNhan(r.ky), m: "title", r: (r) => <b>{kyNhan(r.ky)}</b> },
+          { k: "moc_dang", l: "Đang ở mốc", t: "set", m: "badge", v: (r) => r.moc.find((m) => m.k === r.moc_dang)?.l ?? "Đã khoá",
+            r: (r) => { const m = r.moc.find((x) => x.k === r.moc_dang); return <span className={`badge ${!m ? "b-ok" : m.qua_han ? "b-err" : "b-warn"}`}>{m?.l ?? "Đã khoá"}{m?.qua_han ? " · quá hạn" : ""}</span>; } },
+          { k: "so_ca", l: "Số ca", t: "num", al: "r", m: "amt", r: (r) => tien(r.so_ca) },
+          { k: "so_nguoi", l: "Số người", t: "num", al: "r", r: (r) => tien(r.so_nguoi) },
+          { k: "nguon", l: "Nguồn ca", t: "set", v: (r) => (r.nguon === "excel" ? "Excel (đối chứng)" : r.nguon === "dvbh" ? "DVBH" : "Chưa có") },
+          { k: "tham_so_ky", l: "Tham số", t: "set", v: (r) => (r.tham_so_ky ? kyNhan(r.tham_so_ky) : "—") },
+          { k: "mo_luc", l: "Mở lúc", t: "date", v: (r) => r.mo_luc.slice(0, 10), r: (r) => gioDu(r.mo_luc) },
+          { k: "mo_boi", l: "Mở bởi", t: "set", m: "meta" },
+          { k: "ghi_chu", l: "Ghi chú", t: "text", r: (r) => <span className="o-gon" title={r.ghi_chu ?? ""}>{r.ghi_chu ?? ""}</span> },
+        ]}
+        trong={tai ? "Đang tải…" : "Chưa có kỳ nào"} />
+      {!nhap && row && dang && duocMoc(dang) && <ThanhViec buoc={`Mốc ${row.moc.indexOf(dang) + 1} · ${dang.l}`} vaiTro={<VaiTroToi />}
+        moTa="Mốc này thuộc vai trò của bạn — đánh dấu xong khi đã làm xong"
+        chinh={{ label: `Xong: ${dang.l}`, onClick: () => setTam("moc") }}
+        phu={dang.k === "ra_ngoai_le" ? [{ label: "Rà ngoại lệ", onClick: () => nav(`/ra-soat?ky=${row.ky}`) }] : []} />}
+      {nhap && <ThanhViec buoc={row ? (dang ? `Mốc ${row.moc.indexOf(dang) + 1} · ${dang.l}` : "Đã khoá") : "Chưa mở kỳ"} vaiTro={<VaiTroToi />}
+        moTa={!row ? "Mở kỳ lương mới để bắt đầu" : dang?.k === "nhan_du_lieu" ? "Lấy ca hoàn thành trong tháng từ DVBH" : "Đánh dấu xong mốc khi bước đã hoàn tất"}
+        chinh={!row ? { label: "Mở kỳ lương", onClick: () => setTam("mo_ky") }
+          : dang?.k === "nhan_du_lieu" ? { label: "Lấy ca từ DVBH", onClick: dongBo }
+          : dang?.k === "may_tinh" ? { label: "Tính lương", onClick: () => nav(`/luong?ky=${row.ky}`) }
+          : dang?.k === "ra_ngoai_le" ? { label: "Rà ngoại lệ", onClick: () => nav(`/ra-soat?ky=${row.ky}`) }
+          : dang ? { label: `Xong: ${dang.l}`, onClick: () => setTam("moc") } : null}
+        phu={[
+          ...(row && (dang?.k === "nhan_du_lieu" || dang?.k === "ra_ngoai_le") ? [{ label: `Xong: ${dang.l}`, onClick: () => setTam("moc") }] : []),
+          ...(row ? [{ label: "Mở kỳ lương mới…", onClick: () => setTam("mo_ky") }] : []),
+          { label: "Xem ca của kỳ", onClick: () => nav(`/ca${ky ? `?ky=${ky}` : ""}`) },
+        ]} />}
+      {tam === "mo_ky" && <TamMoKy goiY={ds.length ? kyCong(ds[0].ky, 1) : kyCong(`${homNay?.slice(0, 4)}${homNay?.slice(5, 7)}`, -1)} daCo={ds.map((x) => x.ky)}
+        onClose={() => setTam(null)} onXong={(k) => { setTam(null); dat(k); qc.invalidateQueries({ queryKey: ["ky"] }); }} />}
+      {tam === "moc" && row && dang && <TamMoc ky={row.ky} moc={dang.k} ten={dang.l} onClose={() => setTam(null)}
+        onXong={() => { setTam(null); qc.invalidateQueries({ queryKey: ["ky"] }); }} />}
+    </div>
+  );
+}
+
+function TamMoKy({ goiY, daCo, onClose, onXong }: { goiY: string; daCo: string[]; onClose: () => void; onXong: (k: string) => void }) {
+  const toast = useToast();
+  const [ky, setKy] = useState(goiY);
+  const [ghi, setGhi] = useState("");
+  const ok = async () => {
+    if (daCo.includes(ky)) return toast("Kỳ này đã mở");
+    try { await api.post("/ky", { ky, ghi_chu: ghi || undefined }); toast(`Đã mở ${kyNhan(ky)}`); onXong(ky); } catch (e) { toast(loiVN(e)); }
+  };
+  return (
+    <TamTruot tieuDe="Mở kỳ lương" onClose={onClose} nutOk="Mở kỳ" onOk={ok}>
+      <div className="form-luoi">
+        <label>Tháng ca hoàn thành<input type="month" value={`${ky.slice(0, 4)}-${ky.slice(4)}`} onChange={(e) => setKy(e.target.value.replace("-", ""))} /></label>
+        <label>Ghi chú<input value={ghi} onChange={(e) => setGhi(e.target.value)} /></label>
+      </div>
+      <p className="ghichu">Kỳ dùng phiên bản tham số mới nhất có hiệu lực từ tháng này trở về trước. Sau khi mở: lấy ca từ DVBH (mốc 1), hạn ngày 1 tháng sau.</p>
+    </TamTruot>
+  );
+}
+
+function TamMoc({ ky, moc, ten, onClose, onXong }: { ky: string; moc: string; ten: string; onClose: () => void; onXong: () => void }) {
+  const toast = useToast();
+  const [ghi, setGhi] = useState("");
+  const ok = async () => {
+    try { await api.post(`/ky/${ky}/moc/${moc}`, { xong: true, ghi_chu: ghi || undefined }); toast(`Đã xong: ${ten}`); onXong(); } catch (e) { toast(loiVN(e)); }
+  };
+  return (
+    <TamTruot tieuDe={`Xong mốc: ${ten}`} onClose={onClose} nutOk="Xác nhận xong" onOk={ok}>
+      <div className="form-luoi"><label>Ghi chú (không bắt buộc)<input value={ghi} onChange={(e) => setGhi(e.target.value)} /></label></div>
+      <p className="ghichu">Đợt S0 đánh dấu tay; từ đợt S1 các mốc tự chuyển khi bước tương ứng làm xong trên app. Mọi lần đánh dấu ghi nhật ký.</p>
+    </TamTruot>
+  );
+}

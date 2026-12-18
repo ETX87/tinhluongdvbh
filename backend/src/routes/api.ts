@@ -1,0 +1,215 @@
+import { Hono, type Context } from "hono";
+import type { Env } from "../types";
+import { verifySessionMiddleware, daDuyet, VAI_TRO } from "../middleware/session";
+import { MOC, duocDanhMoc, hanMoc, homNayVN, khoangKy, kyCong, kyHopLe, nowVN } from "../lib/ky";
+import { TRUONG_CAN, chuanCa, ghiCaKy, keoCaDvbh } from "../lib/dvbh";
+import { DON_GIA_NHAN } from "../lib/thamSo";
+import { dangKyLuong } from "./luong";
+import { dangKyRaSoat } from "./raSoat";
+import { dangKyKhoan } from "./khoan";
+import { dangKyDoPha } from "./doPha";
+import { dangKyDsCa } from "./dsCa";
+import { dangKyMail } from "./mail";
+import { dangKyTamTinh } from "./tamTinh";
+
+type C = Context<{ Bindings: Env }>;
+const r = new Hono<{ Bindings: Env }>();
+r.use("*", verifySessionMiddleware, daDuyet);
+
+const nguoi = (c: C) => c.get("user").email;
+async function ghiNhatKy(db: D1Database, x: { nguoi: string; hanh_dong: string; doi_tuong?: string | null; ky?: string | null; truoc?: unknown; sau?: unknown; ly_do?: string | null }) {
+  await db.prepare("INSERT INTO nhat_ky (luc, nguoi, hanh_dong, doi_tuong, ky, truoc, sau, ly_do) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(nowVN(), x.nguoi, x.hanh_dong, x.doi_tuong ?? null, x.ky ?? null,
+      x.truoc === undefined ? null : JSON.stringify(x.truoc), x.sau === undefined ? null : JSON.stringify(x.sau), x.ly_do ?? null).run();
+}
+
+dangKyLuong(r, ghiNhatKy);
+dangKyRaSoat(r, ghiNhatKy);
+dangKyKhoan(r, ghiNhatKy);
+dangKyDoPha(r, ghiNhatKy);
+dangKyDsCa(r, ghiNhatKy);
+dangKyMail(r, ghiNhatKy);
+dangKyTamTinh(r);
+
+// ---------- Ky luong ----------
+r.get("/ky", async (c) => {
+  const db = c.env.DB;
+  const [kyRs, mocRs, caRs] = await db.batch([
+    db.prepare("SELECT * FROM ky_luong ORDER BY ky DESC"),
+    db.prepare("SELECT * FROM ky_moc"),
+    db.prepare("SELECT ky, COUNT(*) AS so_ca, COUNT(DISTINCT ktv_id) AS so_nguoi, MAX(dong_bo_luc) AS dong_bo_luc, GROUP_CONCAT(DISTINCT nguon) AS nguon FROM ca_ky GROUP BY ky"),
+  ]);
+  const moc = mocRs.results as any[];
+  const ca = new Map((caRs.results as any[]).map((x) => [x.ky, x]));
+  const homNay = homNayVN();
+  const ds = (kyRs.results as any[]).map((k) => {
+    const cacMoc = MOC.map((m) => {
+      const x = moc.find((y) => y.ky === k.ky && y.moc === m.k);
+      const han = hanMoc(k.ky, m.han);
+      return { k: m.k, l: m.l, vai_tro: m.vai_tro ?? [], han, xong_luc: x?.xong_luc ?? null, xong_boi: x?.xong_boi ?? null, ghi_chu: x?.ghi_chu ?? null, qua_han: !x?.xong_luc && homNay > han };
+    });
+    const dang = cacMoc.find((m) => !m.xong_luc);
+    return { ...k, ...(ca.get(k.ky) ?? { so_ca: 0, so_nguoi: 0, dong_bo_luc: null, nguon: null }), moc: cacMoc, moc_dang: dang?.k ?? null };
+  });
+  // mac dinh: ky cu nhat chua khoa, khong co -> thang truoc
+  const mo = ds.filter((x) => x.moc_dang).map((x) => x.ky).sort();
+  return c.json({ ds, mac_dinh: mo[0] ?? kyCong(homNay.slice(0, 4) + homNay.slice(5, 7), -1), hom_nay: homNay });
+});
+
+r.post("/ky", async (c) => {
+  const b = await c.req.json<{ ky: string; tham_so_ky?: string; ghi_chu?: string }>();
+  if (!kyHopLe(b.ky)) return c.json({ error: "KY_SAI" }, 400);
+  const db = c.env.DB;
+  if (await db.prepare("SELECT 1 FROM ky_luong WHERE ky = ?").bind(b.ky).first()) return c.json({ error: "KY_DA_CO" }, 409);
+  // phien ban tham so: moi nhat co hieu luc <= ky
+  const ts = b.tham_so_ky ?? (await db.prepare("SELECT ky_hieu_luc FROM tham_so_phien_ban WHERE ky_hieu_luc <= ? ORDER BY ky_hieu_luc DESC LIMIT 1").bind(b.ky).first<{ ky_hieu_luc: string }>())?.ky_hieu_luc ?? null;
+  await db.prepare("INSERT INTO ky_luong (ky, tham_so_ky, mo_luc, mo_boi, ghi_chu) VALUES (?, ?, ?, ?, ?)").bind(b.ky, ts, nowVN(), nguoi(c), b.ghi_chu ?? null).run();
+  await ghiNhatKy(db, { nguoi: nguoi(c), hanh_dong: "Mở kỳ lương", ky: b.ky, sau: { tham_so_ky: ts } });
+  return c.json({ ok: true, tham_so_ky: ts });
+});
+
+/** Danh dau / bo danh dau 1 moc (S0: lam tay; tu S1 cac moc tu dong khi buoc tuong ung xong). */
+r.post("/ky/:ky/moc/:moc", async (c) => {
+  const ky = c.req.param("ky"), moc = c.req.param("moc");
+  if (!kyHopLe(ky) || !MOC.some((m) => m.k === moc)) return c.json({ error: "THAM_SO_SAI" }, 400);
+  if (!duocDanhMoc(c.get("user").vai_tro, moc)) return c.json({ error: "KHONG_DU_QUYEN", can: "moc" }, 403);
+  const b = await c.req.json<{ xong: boolean; ghi_chu?: string }>();
+  const db = c.env.DB;
+  if (!(await db.prepare("SELECT 1 FROM ky_luong WHERE ky = ?").bind(ky).first())) return c.json({ error: "KY_CHUA_MO" }, 404);
+  if (b.xong) await db.prepare("INSERT OR REPLACE INTO ky_moc (ky, moc, xong_luc, xong_boi, ghi_chu) VALUES (?, ?, ?, ?, ?)").bind(ky, moc, nowVN(), nguoi(c), b.ghi_chu ?? null).run();
+  else await db.prepare("DELETE FROM ky_moc WHERE ky = ? AND moc = ?").bind(ky, moc).run();
+  await ghiNhatKy(db, { nguoi: nguoi(c), hanh_dong: b.xong ? "Đánh dấu xong mốc" : "Bỏ đánh dấu mốc", doi_tuong: moc, ky, ly_do: b.ghi_chu ?? null });
+  return c.json({ ok: true });
+});
+
+/** Dong bo ca ky tu DVBH (can cong /api/partner/tinh-luong ben DVBH + khoa). */
+r.post("/ky/:ky/dong-bo-dvbh", async (c) => {
+  const ky = c.req.param("ky");
+  if (!kyHopLe(ky)) return c.json({ error: "KY_SAI" }, 400);
+  const db = c.env.DB, luc = nowVN();
+  const [tu, den] = khoangKy(ky);
+  try {
+    const rows = await keoCaDvbh(c.env, tu, den);
+    const n = await ghiCaKy(db, ky, rows.map((x) => chuanCa(x, ky, luc)));
+    await db.prepare("INSERT INTO dong_bo_log (ky, nguon, luc, boi, so_dong, ket_qua) VALUES (?, 'dvbh', ?, ?, ?, 'ok')").bind(ky, luc, nguoi(c), n).run();
+    await db.prepare("INSERT OR IGNORE INTO ky_moc (ky, moc, xong_luc, xong_boi, ghi_chu) VALUES (?, 'nhan_du_lieu', ?, ?, 'Đồng bộ DVBH')").bind(ky, luc, nguoi(c)).run();
+    return c.json({ ok: true, so_ca: n });
+  } catch (e) {
+    const ma = String((e as Error).message);
+    await db.prepare("INSERT INTO dong_bo_log (ky, nguon, luc, boi, so_dong, ket_qua) VALUES (?, 'dvbh', ?, ?, 0, ?)").bind(ky, luc, nguoi(c), ma).run();
+    return c.json({ error: ma }, 502);
+  }
+});
+
+// ---------- Ca cua ky ----------
+r.get("/ca", async (c) => {
+  const ky = c.req.query("ky");
+  if (!kyHopLe(ky)) return c.json({ error: "KY_SAI" }, 400);
+  const rs = await c.env.DB.prepare("SELECT * FROM ca_ky WHERE ky = ? ORDER BY hoan_thanh").bind(ky).all();
+  return c.json({ ca: rs.results });
+});
+
+// ---------- Tham so ----------
+r.get("/tham-so", async (c) => {
+  const rs = await c.env.DB.prepare(
+    `SELECT p.*, (SELECT COUNT(*) FROM ma_dich_vu m WHERE m.ky_hieu_luc = p.ky_hieu_luc) AS so_ma,
+            (SELECT COUNT(*) FROM ma_tieu_chuan t WHERE t.ky_hieu_luc = p.ky_hieu_luc) AS so_tieu_chuan
+     FROM tham_so_phien_ban p ORDER BY p.ky_hieu_luc DESC`).all();
+  return c.json({ ds: rs.results, don_gia_nhan: DON_GIA_NHAN });
+});
+async function phienBan(c: C) {
+  const ky = c.req.query("ky");
+  return ky && kyHopLe(ky) ? ky
+    : (await c.env.DB.prepare("SELECT ky_hieu_luc FROM tham_so_phien_ban ORDER BY ky_hieu_luc DESC LIMIT 1").first<{ ky_hieu_luc: string }>())?.ky_hieu_luc ?? null;
+}
+r.get("/tham-so/ma-dich-vu", async (c) => {
+  const pb = await phienBan(c);
+  const rs = await c.env.DB.prepare("SELECT * FROM ma_dich_vu WHERE ky_hieu_luc = ? ORDER BY ma").bind(pb).all();
+  return c.json({ phien_ban: pb, rows: (rs.results as any[]).map((x) => ({ ...x, don_gia: JSON.parse(x.don_gia ?? "{}") })), don_gia_nhan: DON_GIA_NHAN });
+});
+r.get("/tham-so/ma-tieu-chuan", async (c) => {
+  const pb = await phienBan(c);
+  const rs = await c.env.DB.prepare("SELECT * FROM ma_tieu_chuan WHERE ky_hieu_luc = ? ORDER BY san_pham, dich_vu").bind(pb).all();
+  return c.json({ phien_ban: pb, rows: rs.results });
+});
+r.get("/nhan-su", async (c) => {
+  const rs = await c.env.DB.prepare("SELECT * FROM nhan_su ORDER BY loai, tinh, id").all();
+  return c.json({ rows: rs.results });
+});
+
+// ---------- Nguon du lieu (ket qua S0: truong can / truong co) ----------
+r.get("/nguon-du-lieu", async (c) => {
+  const log = await c.env.DB.prepare("SELECT * FROM dong_bo_log ORDER BY id DESC LIMIT 50").all();
+  return c.json({ truong: TRUONG_CAN, co_khoa_dvbh: !!c.env.DVBH_TINH_LUONG_API_KEY, log: log.results });
+});
+
+// ---------- Nhat ky ----------
+r.get("/nhat-ky", async (c) => {
+  const ky = c.req.query("ky");
+  const rs = ky ? await c.env.DB.prepare("SELECT * FROM nhat_ky WHERE ky = ? ORDER BY id DESC LIMIT 500").bind(ky).all()
+    : await c.env.DB.prepare("SELECT * FROM nhat_ky ORDER BY id DESC LIMIT 500").all();
+  return c.json({ rows: rs.results });
+});
+
+// ---------- Tim nhanh ----------
+r.get("/tim-nhanh", async (c) => {
+  const q = (c.req.query("q") ?? "").trim();
+  if (q.length < 2) return c.json({ nhom: [] });
+  const like = `%${q.replace(/[!%_]/g, (m) => "!" + m)}%`;
+  const db = c.env.DB;
+  const [ns, ca, ma] = await db.batch([
+    db.prepare("SELECT id, ten, loai, tinh FROM nhan_su WHERE id LIKE ?1 ESCAPE '!' OR ten LIKE ?1 ESCAPE '!' OR ma_nv LIKE ?1 ESCAPE '!' LIMIT 6").bind(like),
+    db.prepare("SELECT ky, id, ktv_id, san_pham FROM ca_ky WHERE id LIKE ?1 ESCAPE '!' ORDER BY ky DESC LIMIT 6").bind(like),
+    db.prepare("SELECT ky_hieu_luc, ma, thiet_bi, dich_vu FROM ma_dich_vu WHERE ma LIKE ?1 ESCAPE '!' OR ma_3t LIKE ?1 ESCAPE '!' OR thiet_bi LIKE ?1 ESCAPE '!' ORDER BY ky_hieu_luc DESC LIMIT 6").bind(like),
+  ]);
+  return c.json({ nhom: [{ l: "Nhân sự", ds: ns.results }, { l: "Ca", ds: ca.results }, { l: "Mã dịch vụ", ds: ma.results }] });
+});
+
+// ---------- Tai khoan (chi Admin - session.ts) ----------
+const TRANG_THAI = ["Cho duyet", "Da duyet", "Khoa"];
+r.get("/tai-khoan", async (c) => {
+  const rs = await c.env.DB.prepare(
+    `SELECT u.email, u.ten, u.vai_tro, u.trang_thai_duyet, u.tao_luc, u.duyet_boi, u.duyet_luc,
+            (SELECT MAX(luc) FROM login_log l WHERE l.email = u.email) AS dang_nhap_cuoi,
+            (SELECT COUNT(*) FROM login_log l WHERE l.email = u.email) AS so_lan
+     FROM users u ORDER BY CASE u.trang_thai_duyet WHEN 'Cho duyet' THEN 0 WHEN 'Da duyet' THEN 1 ELSE 2 END, u.email`).all();
+  return c.json({ rows: rs.results, vai_tro: VAI_TRO });
+});
+r.post("/tai-khoan", async (c) => {
+  const b = await c.req.json<{ email: string; ten?: string; vai_tro: string }>();
+  const email = String(b.email ?? "").trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return c.json({ error: "EMAIL_SAI" }, 400);
+  if (!VAI_TRO.includes(b.vai_tro as any)) return c.json({ error: "VAI_TRO_SAI" }, 400);
+  if (await c.env.DB.prepare("SELECT 1 FROM users WHERE email = ?").bind(email).first()) return c.json({ error: "DA_CO_TAI_KHOAN" }, 409);
+  await c.env.DB.prepare("INSERT INTO users (email, ten, vai_tro, trang_thai_duyet, duyet_boi, duyet_luc) VALUES (?, ?, ?, 'Da duyet', ?, ?)")
+    .bind(email, b.ten?.trim() || null, b.vai_tro, nguoi(c), nowVN()).run();
+  await ghiNhatKy(c.env.DB, { nguoi: nguoi(c), hanh_dong: "Thêm tài khoản", doi_tuong: email, sau: { vai_tro: b.vai_tro } });
+  return c.json({ ok: true });
+});
+r.put("/tai-khoan/:email", async (c) => {
+  const email = decodeURIComponent(c.req.param("email")).toLowerCase();
+  const b = await c.req.json<{ vai_tro?: string | null; trang_thai_duyet?: string; ten?: string }>();
+  const db = c.env.DB;
+  const cu = await db.prepare("SELECT email, ten, vai_tro, trang_thai_duyet FROM users WHERE LOWER(email) = ?").bind(email).first<any>();
+  if (!cu) return c.json({ error: "KHONG_TIM_THAY" }, 404);
+  const moi = { ten: b.ten !== undefined ? (b.ten.trim() || null) : cu.ten, vai_tro: b.vai_tro !== undefined ? b.vai_tro : cu.vai_tro,
+    trang_thai_duyet: b.trang_thai_duyet ?? cu.trang_thai_duyet };
+  if (moi.vai_tro !== null && !VAI_TRO.includes(moi.vai_tro)) return c.json({ error: "VAI_TRO_SAI" }, 400);
+  if (!TRANG_THAI.includes(moi.trang_thai_duyet)) return c.json({ error: "TRANG_THAI_SAI" }, 400);
+  if (moi.trang_thai_duyet === "Da duyet" && !moi.vai_tro) return c.json({ error: "CAN_CHON_VAI_TRO" }, 400);
+  const laAdminDangDung = cu.vai_tro === "Admin" && cu.trang_thai_duyet === "Da duyet";
+  const conAdmin = moi.vai_tro === "Admin" && moi.trang_thai_duyet === "Da duyet";
+  if (laAdminDangDung && !conAdmin) {
+    if (cu.email.toLowerCase() === nguoi(c).toLowerCase()) return c.json({ error: "KHONG_TU_HA_QUYEN" }, 409);
+    const n = await db.prepare("SELECT COUNT(*) AS n FROM users WHERE vai_tro = 'Admin' AND trang_thai_duyet = 'Da duyet'").first<{ n: number }>();
+    if ((n?.n ?? 0) <= 1) return c.json({ error: "CAN_IT_NHAT_1_ADMIN" }, 409);
+  }
+  const doiDuyet = moi.trang_thai_duyet !== cu.trang_thai_duyet || moi.vai_tro !== cu.vai_tro;
+  await db.prepare(`UPDATE users SET ten = ?, vai_tro = ?, trang_thai_duyet = ?${doiDuyet ? ", duyet_boi = ?, duyet_luc = ?" : ""} WHERE email = ?`)
+    .bind(...[moi.ten, moi.vai_tro, moi.trang_thai_duyet, ...(doiDuyet ? [nguoi(c), nowVN()] : []), cu.email]).run();
+  await ghiNhatKy(db, { nguoi: nguoi(c), hanh_dong: "Phân quyền tài khoản", doi_tuong: cu.email,
+    truoc: { vai_tro: cu.vai_tro, trang_thai_duyet: cu.trang_thai_duyet }, sau: { vai_tro: moi.vai_tro, trang_thai_duyet: moi.trang_thai_duyet } });
+  return c.json({ ok: true });
+});
+
+export default r;

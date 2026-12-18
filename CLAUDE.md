@@ -1,0 +1,71 @@
+# CLAUDE.md — App Tính lương BO Bảo hành (bản RÚT GỌN, giữ < 10 KB)
+
+> Chi tiết đầy đủ: [`CLAUDE-full.md`](CLAUDE-full.md). Tính năng / quyết định mới → ghi vào `CLAUDE-full.md`; ở đây chỉ thêm luật chung.
+
+## Hệ thống là gì
+
+App Cloudflare Workers (Hono) + D1 + React thay 52 bước tính lương làm tay (Excel / Zalo / mail) của BO Bảo hành cho **CTV, Trạm, KTV**.
+Máy tính phần lặp lại, người chỉ rà ngoại lệ / duyệt / ký / chi. Phương án Giám đốc duyệt 17/12/2026; kế hoạch: `KE_HOACH_TRIEN_KHAI_APP_TINH_LUONG.md`
+(đợt S0 → S5, mốc cứng: lương T12 kỳ 01/01/2027 chạy trên app, chi CTV/Trạm ngày 15).
+Worker `tinhluongdvbh` (địa chỉ `https://tinhluongdvbh.dichvu3t.workers.dev`, chốt 18/12/2026; D1 `tinhluongdvbh-db`) — **đã deploy lần đầu v0.010 (18/12/2026), D1 thật còn trống**.
+
+## Lệnh
+
+```bash
+npm run dev:worker          # wrangler dev local, port 8787 (.dev.vars: LOCAL_DEV_BYPASS_AUTH=true, SESSION_SECRET=...) — cần frontend/dist (npm run build 1 lần)
+npm run dev:frontend        # vite, port 5173 (proxy /api → 8787); đăng nhập local: /api/auth/dev-login?ve=/
+npm run typecheck           # backend + frontend
+npm run build               # build frontend
+npm run db:migrate:local    # migration D1 local
+python scripts/nap_t10.py   # Excel làm tay T10 → seed/*.sql (tham số, nhân sự, ca); rồi:
+npx wrangler d1 execute DB --local --persist-to .wrangler/state --file seed/t10_tham_so.sql   # + t10_nhan_su.sql, t10_ca.sql
+python scripts/nap_t10_luong.py   # file lương CTV/Trạm T10 ĐÃ CHỐT (.xlsb, cần Excel) → seed/t10_luong.sql (đánh giá ca, đầu vào KPI, khoản, bảng tra, số chốt LN + ĐH)
+```
+
+## Luật bắt buộc
+
+1. **Bump `APP_VERSION`** (`frontend/src/version.ts`, +0.001) trước mỗi lần deploy. **Commit trước, deploy sau**; commit xong `git push etx87 main` (repo công khai `ETX87/tinhluongdvbh`, tạo 18/12/2026).
+2. Mỗi lần đổi code: cập nhật `nhat_ky_lam_viec.md` (mục mới ở ĐẦU) + `TONG_HOP_LOGIC.md` (+ `SRS_tong_hop.md` nếu yêu cầu đổi) + `CLAUDE-full.md` trong CÙNG commit.
+3. **Không đẩy dữ liệu thật**: Excel / báo cáo HTML / ảnh / `seed/` nằm trong `.gitignore` (tên KTV, số tiền). Không ghi khoá / mật khẩu vào tài liệu.
+4. Khoá bí mật (`SESSION_SECRET`, `GOOGLE_CLIENT_*`, `DVBH_TINH_LUONG_API_KEY`): `dat-khoa tinhluongdvbh <TEN>` — kho `etx87-khoa` trước, Cloudflare sau
+   (`GOOGLE_CLIENT_*` dùng chung client → `--chi-kho`). Repo CÔNG KHAI: mã KTV / Trạm thật, số tiền từng người, tổng lương KHÔNG ghi vào file commit — để trong `seed/` (vd `seed/tinh_rieng.json`).
+5. **Không tự tạo tài nguyên Cloudflare** (D1, Worker, khoá) khi chưa hỏi chủ hệ thống. Deploy: `npm run deploy`; migration thật: `npm run db:migrate:remote`.
+   **Mail:** `MAIL_CHE_DO` mặc định `thu` (không gửi). Chỉ đổi `that` khi chủ hệ thống cho phép; KHÔNG gửi mail thật tới CTV/Trạm để kiểm thử — dùng "Gửi thử cho tôi".
+6. Giờ Việt Nam (+7) mọi nơi (`nowVN` trong `backend/src/lib/ky.ts`).
+7. **Đụng cách tính tiền → phải đối chiếu với bảng lương đã chốt** (T10, rồi T11): lệch 0đ từng người, từng khoản mới được khoá phiên bản.
+8. Logic tính KHÔNG viết cứng: đơn giá / mức phạt / trọng số / ngưỡng nằm trong bảng tham số có hiệu lực theo kỳ (`tham_so_phien_ban`).
+9. D1: danh sách dài truyền **1 bind JSON** `json_each(?)`; file SQL seed ≤ 20 dòng / câu INSERT (giới hạn độ dài câu lệnh).
+   UPDATE hàng loạt: mỗi dòng 1 câu theo khoá chính, gom `db.batch` lô 500 — KHÔNG dùng truy vấn con tương quan / `UPDATE … FROM json_each` (chậm / treo).
+   Không chạy `wrangler d1 execute --local` khi Worker local đang xử lý yêu cầu (tranh khoá SQLite → "code had hung").
+10. Giao diện: skill `khung-giao-dien-3t` + `giao-dien-apple`; màu thương hiệu **chàm `#5856d6`** (`frontend/src/theme.css`).
+
+## Nguồn sự thật duy nhất
+
+| Việc | Nơi |
+|---|---|
+| Kỳ lương (tháng ca hoàn thành) + 8 mốc + hạn | `backend/src/lib/ky.ts` (`MOC`, `hanMoc`) |
+| Phân quyền 8 vai trò | `backend/src/middleware/session.ts` (`VAI_TRO`, `coQuyen`) — bản sao FE `frontend/src/lib/quyen.tsx` |
+| **Công thức lương CTV / Trạm** lọc nước + điều hoà (từng ca + theo người, hằng số mặc định) | `backend/src/lib/tinhLuong.ts` — mọi sửa phải giữ màn Đối chiếu T10 = 0đ |
+| **KPI** LN (9 chỉ tiêu) + ĐH (6 tỷ lệ) | `backend/src/lib/kpi.ts` |
+| **Máy đề xuất** dịch vụ / sự vụ cấp 1 (tầng A) | `backend/src/lib/deXuat.ts` (khớp 17.755/17.755 ca T10 với cột "từ hệ thống") |
+| **Điểm rủi ro** + chọn ca cần rà | `backend/src/lib/ruiRo.ts` + `routes/raSoat.ts` (`/ky/:ky/de-xuat`) |
+| Phân quyền rà ngoại lệ (`/ra-soat/*`: Admin, Làm lương, Rà công ca) · khoản (`/khoan/*`: + HCNS, chỉ loại `LOAI_HCNS`) | `middleware/session.ts` `CAN_RA_SOAT`, `CAN_KHOAN` · `routes/khoan.ts` |
+| Danh sách theo ca nhập tay (SVIP, không thưởng, BH019 / ATG, phòng ban, chở máy, 2 lần, ca trùng, gas ĐH…) + quyền theo loại | `routes/dsCa.ts` (`LOAI_CA`) |
+| Tiền đò phà: mức duyệt + cộng vào di chuyển | `routes/doPha.ts` (`HANG_SO_DO_PHA_MAC_DINH`, `duocDuyet`) · `tinhNguoi(... doPha)` |
+| **Thưởng ca** + mang về bảo hành (máy, tính lại mỗi lần tính lương) | `backend/src/lib/thuong.ts` (khớp 17.755/17.755 ca T10) |
+| Km / ĐMX / vùng / khu vực / mã DV (máy) | `lib/deXuat.ts` `deXuatThem`, `maDichVu` (mã DV tính lại từ dịch vụ CUỐI mỗi lần tính lương) |
+| **Gửi mail** (Gmail API, hàng đợi, cron mỗi phút, chế độ thử) · mẫu mail | `lib/gmail.ts` (`MAIL_CHE_DO`, `xuLyHangDoi`) · `lib/mauMail.ts` · `routes/mail.ts` |
+| **Tạm tính trạm** + chênh lệch N−1 (giá trị xuất hoá đơn) · bảng kê nhóm × km | `lib/tamTinh.ts` · `lib/bangKe.ts` · `routes/tamTinh.ts` |
+| Ai được đánh dấu mốc nào | `lib/ky.ts` `MOC[].vai_tro` (`duocDanhMoc`) |
+| Cổng DVBH + bảng trường cần / có | `backend/src/lib/dvbh.ts` (`TRUONG_CAN`, `keoCaDvbh`) |
+| Khoá đơn giá trong bảng mã | `backend/src/lib/thamSo.ts` (`DON_GIA_NHAN`) = `scripts/nap_t10.py` (`DON_GIA`) |
+| Lược đồ | `migrations/` |
+
+## Tài liệu
+
+`KE_HOACH_TRIEN_KHAI_APP_TINH_LUONG.md` (kế hoạch) · `TONG_HOP_LOGIC.md` (logic) · `SRS_tong_hop.md` (yêu cầu) · `nhat_ky_lam_viec.md` (nhật ký) · `CLAUDE-full.md` (kỹ thuật).
+
+## Trợ lý Mây
+
+Nhãn `may:phan-tich` = chỉ đọc, soạn BRD. `may:tu-sua` = sửa đúng phạm vi issue, `npm run build` xanh, nhánh `may/may-xxxxx`, PR vào `main`.
+Đụng tiền / cách tính → làn đầy đủ (Giám đốc duyệt). Không sửa secrets, không deploy trần, không xoá dữ liệu.

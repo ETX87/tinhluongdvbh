@@ -1,0 +1,69 @@
+import { useQuery } from "@tanstack/react-query";
+import { Route, Routes } from "react-router-dom";
+import { api, ApiLoi } from "./api/client";
+import { AppShell } from "./components/AppShell";
+import TienDoKy from "./pages/TienDoKy";
+import CaKy from "./pages/CaKy";
+import BangLuong, { DoiChieu } from "./pages/BangLuong";
+import RaSoat from "./pages/RaSoat";
+import Khoan from "./pages/Khoan";
+import DoPha from "./pages/DoPha";
+import DsCa from "./pages/DsCa";
+import TamTinhTram from "./pages/TamTinhTram";
+import HopThu from "./pages/HopThu";
+import { MaDichVu, MaTieuChuan } from "./pages/ThamSo";
+import NhanSu from "./pages/NhanSu";
+import NguonDuLieu from "./pages/NguonDuLieu";
+import NhatKy from "./pages/NhatKy";
+import TaiKhoan from "./pages/TaiKhoan";
+import { MeCtx, VAI_TRO, TEN_TRANG_THAI, useQuyen } from "./lib/quyen";
+
+import type { Me } from "./lib/quyen";
+
+export default function App() {
+  const me = useQuery({ queryKey: ["me"], queryFn: () => api.get<{ user: Me }>("/auth/me"), retry: false });
+  if (me.isLoading) return <div className="dang-nhap"><div className="the">Đang tải…</div></div>;
+  if (me.error instanceof ApiLoi && me.error.status === 401 || !me.data) {
+    return (
+      <div className="dang-nhap"><div className="the">
+        <img src="/icon-192.png" alt="" width={64} height={64} style={{ borderRadius: 16 }} />
+        <h2 style={{ margin: "12px 0 4px" }}>Tính lương BO Bảo hành</h2>
+        <div style={{ color: "#6e6e73" }}>Lương KTV · CTV · Trạm tính tự động</div>
+        <a href="/api/auth/login">Đăng nhập bằng Google</a>
+      </div></div>
+    );
+  }
+  const u = me.data.user;
+  if (u.trang_thai_duyet !== "Da duyet" || !VAI_TRO.includes(u.vai_tro as any)) {
+    return <div className="dang-nhap"><div className="the"><h3>{u.trang_thai_duyet === "Khoa" ? "Tài khoản đã bị khoá" : "Đang chờ Quản trị duyệt"}</h3>
+      <div style={{ color: "#6e6e73" }}>{u.email} — {TEN_TRANG_THAI[u.trang_thai_duyet] ?? u.trang_thai_duyet}. Báo Quản trị app vào Hệ thống › Tài khoản để cấp vai trò.</div>
+      <a href="#" onClick={(e) => { e.preventDefault(); api.post("/auth/logout").then(() => location.reload()); }}>Đăng xuất</a></div></div>;
+  }
+  return (
+    <MeCtx.Provider value={u}><AppShell me={u}>
+      <Routes>
+        <Route path="/" element={<TienDoKy />} />
+        <Route path="/ra-soat" element={<RaSoat />} />
+        <Route path="/khoan" element={<Khoan />} />
+        <Route path="/do-pha" element={<DoPha />} />
+        <Route path="/ds-ca" element={<DsCa />} />
+        <Route path="/mail" element={<HopThu />} />
+        <Route path="/tam-tinh" element={<TamTinhTram />} />
+        <Route path="/luong" element={<BangLuong />} />
+        <Route path="/doi-chieu" element={<DoiChieu />} />
+        <Route path="/ca" element={<CaKy />} />
+        <Route path="/nhat-ky" element={<NhatKy />} />
+        <Route path="/tham-so" element={<MaDichVu />} />
+        <Route path="/tham-so/tieu-chuan" element={<MaTieuChuan />} />
+        <Route path="/nhan-su" element={<NhanSu />} />
+        <Route path="/nguon" element={<NguonDuLieu />} />
+        <Route path="/tai-khoan" element={<ChiQuanTri><TaiKhoan /></ChiQuanTri>} />
+        <Route path="*" element={<TienDoKy />} />
+      </Routes>
+    </AppShell></MeCtx.Provider>
+  );
+}
+
+function ChiQuanTri({ children }: { children: JSX.Element }) {
+  return useQuyen().quanTri ? children : <div className="gd-p"><div className="empty">Chỉ Quản trị xem được màn này.</div></div>;
+}

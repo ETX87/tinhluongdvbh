@@ -1,0 +1,27 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.env
+.env.*
+*.log
+.claude/settings.local.json
+
+# File Excel nguon (du lieu that: ten, so tien KTV) - khong day len repo co the cong khai.
+*.xlsx
+*.xlsm
+# seed/ chua ten KTV + so tien chot T11 (du lieu noi bo) - nap bang scripts, khong commit.
+seed/
+*.xlsb
+# Tai lieu / bao cao / anh / du lieu nghiep vu o goc repo (ten nguoi, so tien) - KHONG day len repo co the cong khai.
+/*.pdf
+/*.docx
+/*.jpg
+/*.png
+/*.csv
+/*.html
+/Phân nhóm sản phẩm, mã dịch vụ tính phí đối tác, tính lương/
+/bo-prototype/
+
+# file tam khi kiem thu (co so tien that, cookie dang nhap)
+.tmp/

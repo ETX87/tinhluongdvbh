@@ -1,0 +1,77 @@
+# SRS tổng hợp – App Tính lương BO Bảo hành
+
+> Trạng thái: bản đầu, dựng ngày 17/12/2026 từ phương án đã được Giám đốc duyệt (`BO_Bao_hanh_tinh_luong_AI_slideshow.html`, Phần 1)
+> và kế hoạch `KE_HOACH_TRIEN_KHAI_APP_TINH_LUONG.md`. Cập nhật khi chốt thêm yêu cầu.
+
+## 1. Mục đích
+Thay 52 bước tính lương làm tay bằng Excel / Zalo / mail của BO Bảo hành bằng 1 app. Máy tính các phần lặp lại. Người chỉ rà ngoại lệ, duyệt, ký và chi.
+Đối tượng được tính lương: CTV, Trạm (lọc nước, điều hoà), KTV. Có thêm KPI của BO.
+
+## 2. Vai trò
+| Vai trò | Làm gì trên app |
+|---|---|
+| Làm lương (Hằng) | Mở kỳ, sửa tham số, xem kết quả máy tính, chốt, xuất tờ trình EO, gửi phiếu lương, xác nhận điều chỉnh |
+| Rà công ca (TNGS, Thiện, Minh Anh) | Rà danh sách ca lệch / km lớn / ĐMX / lặp bị khiếu nại. Chấp nhận hoặc sửa, có lý do |
+| CSKH / KSNB (Tuyết) | Ghi nhận và chốt thẻ phạt |
+| HCNS (Trang) | Upload khoản trừ, Q3, kiểm tạm tính / bảng lương, ghi nhận đã chi |
+| B2B (Khánh + admin) | Giải trình ca B2B, cập nhật mã EO, nhập chương trình ATG |
+| Đào tạo | Trả mã EO sản phẩm mới, điểm đào tạo |
+| Quản lý duyệt (Vũ, a Trường…) | Duyệt tiền đò phà theo mức, rà Q3 |
+| KTV | Khai tiền đò phà, khai năng lực, xin nghỉ phép |
+| CTV / Trạm | Xem phiếu lương, khiếu nại trong hạn, gửi hoá đơn |
+| Chỉ xem | Xem báo cáo |
+
+### Trạng thái triển khai vai trò (v0.011, đã kiểm thử bằng tài khoản thử từng vai trò)
+| Vai trò | Được thao tác |
+|---|---|
+| Quản trị | Mọi việc + tài khoản, kết nối Gmail |
+| Làm lương | Mở kỳ, lấy ca, tính lương, rà, khoản, đò phà, danh sách theo ca, gửi mail, mọi mốc |
+| Rà công ca | Rà ngoại lệ (giữ / sửa / km), khai + duyệt đò phà trong mức, danh sách theo ca (loại được phép), mốc "Rà ngoại lệ" |
+| HCNS | Khoản loại HCNS (linh kiện, cọc, thu hộ…), mốc "HCNS kiểm" |
+| B2B | Danh sách theo ca loại B2B (BH019 / ATG…) |
+| Quản lý duyệt | Duyệt đò phà trong mức |
+| Đào tạo · Chỉ xem | Chỉ xem (Đào tạo chưa có màn nhập — chờ dữ liệu đào tạo) |
+Mọi vai trò đã duyệt đều xem được các màn (gồm bảng lương). CTV / Trạm / KTV chưa đăng nhập app — nhận mail.
+
+## 3. Màn hình chính
+> v0.011 thêm: màn **Tạm tính trạm** (tạm tính N + chênh lệch N−1 = giá trị xuất hoá đơn, tự chốt khi gửi mail); mail tạm tính / phiếu lương kèm bảng kê theo nhóm × km;
+> Rà công ca / HCNS tự đánh dấu mốc của mình. App chạy thật tại `https://tinhluongdvbh.dichvu3t.workers.dev` (D1 còn trống).
+> v0.009 thêm: gửi mail tự động qua Gmail API — 1 nút lên lịch (gửi ngay / hẹn giờ) tạm tính trạm + phiếu lương, màn Hộp thư gửi; mặc định chế độ thử.
+> v0.008 thêm: màn Danh sách theo ca (mục 5): SVIP, không thưởng, thưởng BH019 / chương trình ATG (B2B nhập), phòng ban, chở máy, 2 lần, ca trùng, gas / không thưởng ĐH.
+> v0.007 thêm: máy tự tính thưởng ca + mang về bảo hành (không cần file); máy đề xuất ghi cả kỳ ~5 giây.
+> v0.006 thêm: màn Tiền đò phà (khai theo ca, duyệt theo mức 50K / 200K, tiền đã duyệt cộng vào di chuyển của bảng lương).
+> v0.005 thêm: màn Các khoản theo người (mục 5 phần trừ tiền HCNS / Q3 / truy lĩnh, nhập tay + Excel, kiểm từng dòng); Minh Anh nhập km trên màn rà; máy tự tính km, ĐMX, vùng, khu vực, mã DV.
+> v0.004 thêm: màn Rà ngoại lệ (mục 2 phần TNGS / Thiện / Minh Anh): máy đề xuất, danh sách cần rà theo điểm rủi ro + quy tắc, giữ / sửa có lý do; vai trò Rà công ca được thao tác.
+> v0.003 thêm: lương điều hoà CTV / Trạm (gộp vào Bảng lương, tổng thực lĩnh LN + ĐH), KPI tự tính từ chỉ tiêu (thẻ KPI từng chỉ tiêu trong chi tiết người).
+> v0.002 thêm: mục 4 phần CTV / Trạm lọc nước (Bảng lương + chi tiết từng người, từng ca) và mục 7 Đối chiếu. Lương điều hoà và lương KTV chưa có.
+> v0.001 đã có: Tiến độ kỳ (mục 1, đánh dấu mốc bằng tay), Ca của kỳ (mục 3, chưa có cờ ngoại lệ), Tham số (mục 6, chỉ xem, nạp bằng script), Nhật ký,
+> Nguồn dữ liệu (đối chiếu trường cần với DVBH), Tài khoản. Các mục 2, 4, 5, 7, 8 làm từ đợt S1–S3.
+
+1. **Kỳ lương**: luồng ngang các trạng thái (Nhận dữ liệu → Máy tính → Rà ngoại lệ → Chốt bộ phận → HCNS kiểm → Trình EO → Gửi / khiếu nại → Khoá) + "▾ Xem chi tiết". Mỗi bước có hạn, người, tình trạng.
+2. **Việc của tôi**: danh sách việc cần làm của người đang đăng nhập (ca cần rà, form cần duyệt…).
+3. **Ca dịch vụ của kỳ**: bảng Excel. Có cờ ngoại lệ (lệch công ca, km vượt ngưỡng, lặp, không thu phí, B2B thiếu mã EO).
+4. **Bảng lương CTV/Trạm** và **Bảng lương KTV**: theo người, xổ ra từng khoản và ca gốc ("vì sao ra số này").
+5. **Form**: đò phà, trừ tiền, ATG, năng lực KTV, thẻ phạt, giải trình B2B.
+6. **Tham số**: đơn giá, mức phạt, trọng số KPI, ngưỡng km, bảng phân mã. Có hiệu lực theo kỳ.
+7. **Đối chiếu**: so kết quả app với file làm tay (dùng khi chạy song song).
+8. **Phiếu lương CTV/Trạm** (link riêng): xem và khiếu nại.
+
+## 4. Quy tắc chức năng đã chốt
+- Hệ thống chốt mặc định. Người khiếu nại trên app trong hạn, quá hạn coi như đồng ý. Giải trình chỉ 1 lần. Ca chỉ kiểm 1 vòng, TNGS và Thiện rà song song.
+- Hạn rà công ca: ngày 4 tháng N+1. Dữ liệu sẵn sàng ngày 1. Chi lương CTV/Trạm ngày 15.
+- Tiền đò phà: dưới 50K TNGS duyệt · dưới 200K Vũ duyệt · trên 200K a Trường duyệt.
+- Không cho gửi phiếu / ghi nhận chi khi kỳ chưa qua bước HCNS kiểm và trình EO.
+- Kỳ đã khoá thì không sửa được. Muốn điều chỉnh phải mở lại có lý do; số điều chỉnh chuyển sang truy lĩnh / truy thu kỳ sau.
+- Công thức chi tiết: xem `TONG_HOP_LOGIC.md`.
+
+## 5. Quy tắc nhập liệu
+- Form tiền phải có bằng chứng (ảnh / file) và số tiền > 0.
+- Upload trừ tiền / Q3: theo mẫu cố định. Báo lỗi theo từng dòng (mã người không tồn tại, số âm, trùng dòng), không nạp nửa chừng.
+- Mọi sửa tay trên số máy tính phải ghi lý do.
+
+## 6. Yêu cầu phi chức năng
+- Cloudflare Workers + Hono + D1 + React. Đăng nhập Google. Lấy dữ liệu DVBH / linh kiện qua Service Binding, chụp 1 lần mỗi kỳ.
+- Giao diện theo `khung-giao-dien-3t` + `giao-dien-apple`. Bảng kiểu Excel, lọc chọn nhiều. Dùng được trên điện thoại cho KTV / CTV.
+- Nhật ký: ai sửa gì, khi nào, số cũ → số mới.
+- Kết quả tính lặp lại được: cùng dữ liệu kỳ + cùng phiên bản tham số thì ra đúng cùng một số.
+- Xuất Excel đủ cột cho HCNS và kế toán.

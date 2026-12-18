@@ -1,0 +1,51 @@
+export class ApiLoi extends Error {
+  constructor(public status: number, public ma: string, public chiTiet?: unknown) { super(ma); }
+}
+
+const THONG_DIEP: Record<string, string> = {
+  CHUA_DUOC_CAP_QUYEN: "Tài khoản chưa được cấp quyền cho app này.",
+  KHONG_DU_QUYEN: "Vai trò của bạn không được làm thao tác này.",
+  KHONG_TU_HA_QUYEN: "Không tự hạ quyền / khoá chính mình — nhờ Quản trị khác.",
+  CAN_IT_NHAT_1_ADMIN: "Hệ thống phải còn ít nhất 1 Quản trị.",
+  CAN_CHON_VAI_TRO: "Chọn vai trò trước khi duyệt tài khoản.",
+  DA_CO_TAI_KHOAN: "Email này đã có tài khoản.",
+  EMAIL_SAI: "Email không hợp lệ.",
+  KY_SAI: "Kỳ không hợp lệ.",
+  KY_DA_CO: "Kỳ này đã mở rồi.",
+  KY_CHUA_MO: "Kỳ này chưa mở.",
+  CHUA_CO_KHOA_DVBH: "Chưa có khoá cổng DVBH cho app lương — DVBH cần mở cổng /api/partner/tinh-luong và cấp khoá (xem màn Nguồn dữ liệu).",
+  DVBH_CHUA_MO_CONG: "DVBH chưa mở cổng /api/partner/tinh-luong.",
+  CAN_LY_DO: "Cần nhập lý do.",
+  KY_DA_KHOA: "Kỳ đã chi lương / khoá — không sửa được nữa.",
+  DU_LIEU_LOI: "File / dữ liệu có dòng lỗi — chưa nạp gì.",
+  QUA_NHIEU_DONG: "Tối đa 5.000 dòng mỗi lần nhập.",
+  SO_TIEN_SAI: "Số tiền phải lớn hơn 0 và không quá 5 triệu.",
+  CAN_BANG_CHUNG: "Cần link ảnh vé / biên lai hoặc mô tả.",
+  KHONG_TIM_THAY_CA: "Không thấy mã ca này trong kỳ.",
+  MOC_CHUA_XONG: "Kỳ chưa tới bước được gửi.",
+  HEN_GIO_QUA_KHU: "Giờ hẹn đã qua.",
+  CHUA_KET_NOI_GMAIL: "Chưa kết nối hộp thư gửi Gmail.",
+  CHUA_CO_BANG_LOI_LK: "Chưa có bảng lỗi linh kiện trong phiên bản tham số của kỳ.",
+  CHUA_CO_DE_XUAT: "Kỳ này chưa chạy Máy đề xuất.",
+};
+export const loiVN = (e: unknown) => {
+  if (e instanceof ApiLoi) return (THONG_DIEP[e.ma] ?? e.ma) + (e.chiTiet ? ` (${String((e.chiTiet as any)?.chi_tiet ?? (e.chiTiet as any)?.ky ?? "")})` : "");
+  return String((e as Error)?.message ?? e);
+};
+
+async function goi<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await fetch(`/api${path}`, {
+    method, credentials: "include",
+    headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiLoi(res.status, (j as any)?.error ?? `HTTP_${res.status}`, j);
+  return j as T;
+}
+export const api = {
+  get: <T>(p: string) => goi<T>("GET", p),
+  post: <T>(p: string, b?: unknown) => goi<T>("POST", p, b ?? {}),
+  put: <T>(p: string, b?: unknown) => goi<T>("PUT", p, b ?? {}),
+  del: <T>(p: string) => goi<T>("DELETE", p),
+};

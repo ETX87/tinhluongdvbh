@@ -1,0 +1,356 @@
+# Nhật ký làm việc – Tính lương BO Bảo hành
+
+## 2026-12-18 – (quy trình) · Lưu khoá vào etx87-khoa, tạo repo GitHub công khai, gỡ dữ liệu thật khỏi file commit
+
+**Yêu cầu nguyên văn:** "dự án yêu cầu thực hiện đủ nguyên tắc lưu file md, commit lên githut, lưu key lên et87" → chọn "Công khai, gộp lịch sử"
+
+**Đã làm:**
+- Khoá: thêm worker `tinhluongdvbh` vào danh sách của `dat-khoa`; ghi `tinhluongdvbh__GOOGLE_CLIENT_ID`, `__GOOGLE_CLIENT_SECRET` (`--chi-kho`, client dùng chung)
+  và `__SESSION_SECRET` (sinh mới — giá trị cũ không còn lưu ở đâu — kho trước, Cloudflare sau) vào kho `etx87-khoa`. Người đang đăng nhập app thật phải đăng nhập lại; chưa kết nối Gmail nên không mất khoá mã hoá nào.
+- Gỡ mã KTV / Trạm thật, số tiền từng người và tổng lương khỏi tài liệu / code / ví dụ giao diện; id trạm tính riêng chuyển sang `seed/tinh_rieng.json` (gitignore).
+- Tạo repo công khai `ETX87/tinhluongdvbh`, remote `etx87`. Lịch sử cũ (v0.001–v0.011, còn dữ liệu thật) gộp thành 1 commit gốc sạch; bản lịch sử đầy đủ giữ trên máy ở nhánh `lich-su-cu` (không đẩy).
+  Mã commit cũ ghi trong nhật ký (vd `9cf5b5b`, `f389189`) chỉ có ở nhánh đó.
+
+## 2026-12-18 – v0.011 · Tạm tính trạm + chênh lệch tháng trước, bảng kê chi tiết, quyền theo mốc
+
+**Yêu cầu nguyên văn:** "còn việc gì đang chờ không" → "lên kế hoạch rồi triển khai tiếp"
+
+**Đã làm:**
+- Phát hiện khi đọc sheet "0.Email LN tạm tính": số Trạm xuất hoá đơn = tạm tính N + chênh lệch (chuẩn − tạm tính) N−1 ("Bảng tổng hợp các tháng") — app chưa có.
+  Thêm migration 0009 (`tam_tinh_ky`, `chenh_ky`), `lib/tamTinh.ts`, route `/ky/:ky/tam-tinh`, màn **Tạm tính trạm**; chốt số tạm tính khi lên lịch mail tạm tính.
+  `scripts/nap_tam_tinh.py` nạp tạm tính + chênh T10 từ file tay.
+- `lib/bangKe.ts` + route `/ky/:ky/bang-ke`: bảng kê 4 nhóm × 11 khoảng km; gắn vào mail tạm tính và phiếu lương. Mẫu mail tạm tính viết lại (tách LN / ĐH, dòng chênh lệch).
+- Quyền theo mốc (`MOC[].vai_tro`): Rà công ca → "Rà ngoại lệ", HCNS → "HCNS kiểm"; màn Tiến độ hiện nút cho đúng người.
+- `dev-login?vai_tro=` (chỉ local) để kiểm thử phân quyền.
+
+**Kiểm thử:**
+- Tạm tính T10: 52/52 dòng khớp file, tổng thực nhận lệch 0đ (1 trạm lệch 1đ VAT do file làm tròn riêng 1 dòng; 1 trạm khác file thiếu công thức, app khớp số thực trả).
+- Chênh T10 cho T11 máy tự tính đúng (chênh = số chuẩn − số tạm tính, khớp tính tay).
+- Bảng kê: 0 ô lệch với 34 trạm + 4 CTV (file T10).
+- Ma trận 8 vai trò × 11 màn xem + 12 thao tác: đúng thiết kế; mốc theo vai trò đúng (403 / qua).
+- Typecheck, build xanh; xem màn ở 1440px.
+
+**Cần Hằng xác nhận:** 5 trạm số thực trả khác đề nghị (danh sách trong file đối chiếu cục bộ — chưa trừ giảm trừ?).
+
+## 2026-12-18 – v0.010 · Deploy lần đầu lên Cloudflare
+
+**Yêu cầu nguyên văn:** "key lưu trong \".env\"" → "Đồng ý deploy"
+
+**Đã làm:** tạo D1 `tinhluongdvbh-db` (vùng APAC), chạy migration 0001–0008 (bảng trống, chưa nạp dữ liệu); `wrangler.jsonc` dùng id D1 thật,
+lần 1 lỡ gắn D1 giả qua `preview_database_id` → bỏ, deploy lại (bản 2f5a7f3f gắn đúng D1 thật); dữ liệu thử local chép sang file sqlite của id mới. Deploy Worker `tinhluongdvbh`; nạp secret `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
+(lấy từ `.env` cục bộ, đã gitignore) và `SESSION_SECRET` (sinh ngẫu nhiên). `MAIL_CHE_DO` vẫn `thu`.
+
+**Còn chờ:** chủ hệ thống thêm 2 redirect URI + bật Gmail API ở Google Console; lưu khoá vào kho `etx87-khoa` bằng `dat-khoa`;
+quyết định nạp dữ liệu T10 / T11 lên app thật; tạo hộp thư lương; remote `etx87`.
+
+## 2026-12-18 – (cấu hình) · Chốt địa chỉ app `tinhluongdvbh.dichvu3t.workers.dev`
+
+**Yêu cầu nguyên văn:** "địa chỉ link sẽ là http://tinhluongdvbh.dichvu3t.wokers.dev/" · "xác định tất cả các link cần khai báo trong console google luôn"
+
+**Đã làm:** `wrangler.jsonc` đổi tên Worker `tinhluong` → `tinhluongdvbh`, D1 `tinhluongdvbh-db`, `GOOGLE_REDIRECT_URI` + `FRONTEND_URL` sang địa chỉ mới (https, sửa chính tả "wokers" → "workers").
+Ghi 2 redirect URI cần khai báo ở Google Console vào `TONG_HOP_LOGIC.md`. Kiểm: D1 local vẫn đọc được (17.746 ca), typecheck xanh. Chưa tạo D1 thật / chưa deploy.
+
+## 2026-12-18 – (tài liệu) · Chốt hộp thư gửi mail lương riêng
+
+**Yêu cầu nguyên văn:** "Tạo hộp thư riêng" → "đồng ý triển khai phương án đó"
+
+**Đã làm:** ghi quyết định + 3 bước thiết lập vào `TONG_HOP_LOGIC.md` (mục Gửi mail tự động) và `CLAUDE-full.md`. Không đổi code.
+- Gmail API bật ở dự án Google Cloud chứa OAuth Client dùng chung; hộp thư gửi là hộp thư chọn lúc "Kết nối Gmail" (hộp thư lương riêng).
+- Làm lương không phải kết nối gì; đọc thư trả lời qua uỷ quyền Gmail.
+
+**Chờ chủ hệ thống:** tạo hộp thư lương (báo địa chỉ + Workspace hay Gmail thường); bật Gmail API + redirect + màn đồng ý; tạo D1 / deploy; rồi kết nối và gửi thử.
+
+## 2026-12-18 – v0.009 · Gửi mail tự động qua Gmail API (tạm tính trạm + phiếu lương)
+
+**Yêu cầu nguyên văn:** "muốn gửi tự động mail cho người dùng thì có các phương án nào? người dùng chỉ cần ấn 1 nút là mail sẽ tự lên kế hoạch và gửi đi" → (chọn) "Gmail API (①)"
+
+**Đã làm:**
+- Migration 0008: `gmail_oauth` (1 dòng, refresh token mã hoá), `mail_hang_doi`.
+- `lib/secretBox.ts` (chép từ vi-pham-app); `lib/gmail.ts` (dựng thư MIME UTF-8, đổi token, `xuLyHangDoi` 20 mail / lượt, thử lại 3 lần, 400 mail / ngày, chế độ thử);
+  `lib/mauMail.ts` (mẫu tạm tính trạm, phiếu lương, mail thử).
+- `routes/mail.ts`:
+  - `/gmail/trang-thai`, `/gmail/ket-noi`, `/gmail/callback` (Admin, `access_type=offline` + `prompt=consent`, kiểm có quyền gmail.send);
+  - `/mail/xem-truoc`, `/mail/len-lich`, `/mail/gui-thu`, `/mail`, `/mail/:id/xem`, `/mail/xu-ly-ngay`, `/mail/gui-lai`, `/mail/huy`.
+- `index.ts`: hàm `scheduled` (cron mỗi phút trong `wrangler.jsonc`). Biến `MAIL_CHE_DO = "thu"`.
+- Màn **Hộp thư gửi** (Hệ thống) và tấm **Lên lịch gửi** (nút ở Bảng lương).
+
+**Kiểm thử (chế độ thử, không gửi mail thật):**
+- Tạm tính: 40 trạm, đủ email; phiếu lương bị chặn vì chưa xong "Trình EO" (409).
+- Gửi ngay: lô đầu 20 mail gửi liền, phần còn lại ở lượt sau. Bấm lần 2 không gửi trùng. Hẹn giờ quá khứ bị từ chối.
+- Hẹn 05/01/2027: mail nằm chờ, không gửi sớm. Huỷ / gửi lại / gửi thử cho tôi đều đúng.
+- Cron local (`/cdn-cgi/handler/scheduled`) gửi đúng 2 mail đến hạn.
+- Thư MIME giải mã lại đúng tiếng Việt. Thử chèn `Bcc` qua địa chỉ người nhận → bị chặn.
+- Đã xoá mail thử. Đã xem màn ở 1440px và 390px, không tràn ngang. Typecheck xanh.
+
+**Chưa làm / cần chủ hệ thống:**
+- Chưa gửi thật lần nào: chưa có app trên Cloudflare, chưa kết nối hộp thư, chưa chốt địa chỉ gửi.
+- Cần thêm redirect URI `…/api/gmail/callback` vào Google OAuth Client dùng chung, và bật Gmail API trong dự án Google Cloud.
+- Nếu OAuth Client đang ở trạng thái "Testing" (loại External) thì quyền gửi hết hạn sau 7 ngày → phải chuyển "In production", hoặc dùng loại Internal (Workspace).
+- Bảng kê chi tiết theo nhóm km / dịch vụ (sheet "0.Email LN tạm tính", ~169 cột) chưa đính kèm.
+
+## 2026-12-18 – v0.008 · Đợt S2 (tiếp): màn Danh sách theo ca (gồm form chương trình ATG / BH019)
+
+**Yêu cầu nguyên văn:** "Làm tiếp S2"
+
+**Đã làm:**
+- `routes/dsCa.ts` (`LOAI_CA`): 11 loại danh sách nhập tay ghi thẳng vào `danh_gia_ca`:
+  - thưởng BH019 / ATG; SVIP; tỷ lệ SVIP theo KTV; không thưởng; phòng ban; giờ trừ;
+  - chở máy; 2 lần; ca trùng (ghi cả cờ gốc); gas ĐH; không thưởng ĐH.
+- Mỗi loại có danh sách vai trò được sửa. Thêm vai trò B2B vào quyền `ds_ca` → Khánh nhập thưởng ATG.
+- GET `/ds-ca` (danh sách đang có + loại được sửa), POST `/ds-ca/ghi` (kiểm từng dòng, có lỗi không ghi, nhật ký).
+- Màn **Danh sách theo ca**: bảng mục đang có, nhập Excel / tải mẫu, thêm / sửa 1 mục, bỏ mục đã chọn.
+
+**Kiểm thử:**
+- Danh sách T10 hiện đủ: 46 ca trùng, 75 chở máy, 26 đi 2 lần, 23 không thưởng, 13 giờ trừ, 2 BH019, 1 gas ĐH, 8 KTV tỷ lệ SVIP, 1.868 phòng ban.
+- 4 dòng sai bị chặn đúng lý do.
+- BH019 100.000 + chở máy cho 1 ca của 1 CTV → tổng trước thuế +142.678 (= 100.000 + 50.000 × KPI 85,36%).
+- Hoàn tác → khớp 0đ.
+- Phát hiện và sửa tràn ngang trên điện thoại (lý do "không thưởng" dài) → cắt "…". 5 màn làm việc ở 390px không tràn. Typecheck xanh.
+
+**Còn lại của S2:** form khai năng lực KTV (mã tay nghề, phục vụ KTV / S4); tạm tính trạm + mail hàng loạt (cần chốt dịch vụ gửi mail).
+
+## 2026-12-18 – v0.007 · Đợt S2 (tiếp): máy tính thưởng ca + mang về bảo hành, tăng tốc máy đề xuất
+
+**Yêu cầu nguyên văn:** "Làm tiếp S2"
+
+**Đã làm:**
+- Kiểm bằng Python công thức CA, CE, CJ, DD, CQ, CF (thưởng ca) và CH (mang về) sheet "0.0" file Phí DV T10: khớp **17.755/17.755 ca** (cả CTV/Trạm lẫn KTV).
+  Bẫy: Excel `IFERROR(VLOOKUP(...),1)` khi tìm thấy mã nhưng ô trống thì trả 0.
+- `lib/thuong.ts`: `gioXuLy`, `tinhThuong` (có tỷ lệ ĐMX ≤ 24h theo KTV), `mangVe`, `napBangThuong`.
+  Tính lương tính lại thưởng từ kết quả cuối; máy đề xuất tính mang về trước rồi mới tính dịch vụ.
+- Migration 0007: đầu vào thưởng (giờ trừ, phòng ban, SVIP, tỷ lệ SVIP, không thưởng, BH019, xếp hạng, định mức, cờ loại trừ gốc) + `mang_ve_may`.
+  Bảng tra `gio_thuong` (8 hàng), `he_so_thuong` (480 mã).
+- Tăng tốc ghi hàng loạt: mỗi dòng 1 câu UPDATE theo khoá chính, gom `db.batch` lô 500.
+
+**Kiểm thử:**
+- Thưởng ca tính lại khác bản nạp 0 ca; mang về khớp 17.756/17.756; lương vẫn khớp 0đ.
+- Máy đề xuất ghi cả kỳ (17.756 dòng): **5,4 giây** (trước ~30 giây); không cần ghi: 1,5 giây. Tính lương 1,8 giây.
+
+**Bài học:**
+- `UPDATE … FROM json_each` ở D1 local chạy rất chậm / treo. Truy vấn con tương quan cũng chậm. Đã ghi vào luật CLAUDE.md.
+- Chạy `wrangler d1 execute --local` trong lúc Worker local đang xử lý yêu cầu dễ làm yêu cầu bị huỷ ("code had hung").
+
+**Còn lại của S2:** màn nhập danh sách thưởng (SVIP, không thưởng, BH019); form ATG, khai năng lực KTV; tạm tính trạm + mail hàng loạt.
+
+## 2026-12-17 – Quyết định: tiền đò phà chịu thuế
+
+**Yêu cầu nguyên văn:** (hỏi: giữ đò phà chịu thuế hay chuyển sang truy lĩnh không tính thuế) "Giữ chịu thuế"
+
+**Đã làm:** không đổi code (v0.006 đã làm đúng như vậy). Ghi quyết định vào `TONG_HOP_LOGIC.md`, chú thích `routes/doPha.ts`, `CLAUDE-full.md`.
+Như vậy: đò phà đã duyệt nằm trong di chuyển → Q2, bị khấu trừ TNCN 10% với CTV, cộng VAT với Trạm.
+
+## 2026-12-17 – v0.006 · Đợt S2 (tiếp): tiền đò phà — khai, duyệt theo mức, cộng vào di chuyển
+
+**Yêu cầu nguyên văn:** (hỏi: tiền đò phà sau duyệt cộng vào khoản nào) "cho vào cột phí di chuyển"
+
+**Đã làm:**
+- Migration 0006 bảng `do_pha`; `routes/doPha.ts`: GET `/do-pha`, POST `/do-pha/khai`, POST `/do-pha/duyet` (duyệt / từ chối, kiểm quyền theo mức từng khoản).
+- Mức duyệt trong tham số `hang_so_do_pha`: < 50K TNGS / Quản lý duyệt · < 200K Quản lý duyệt · ≥ 200K Quản trị + danh sách email.
+  Quyền `/do-pha/*`: Quản trị, Làm lương, Rà công ca, Quản lý duyệt.
+- Lõi tính: `tinhNguoi(..., doPha)` cộng tiền **đã duyệt** vào di chuyển sau KPI + Q2 (lọc nước) hoặc di chuyển ĐH. Không nhân KPI. Thêm cột "Đò phà" vào bảng lương.
+- Màn **Tiền đò phà**: thẻ số (chờ duyệt / chờ tôi duyệt / đã duyệt / từ chối), bảng có mức và link ảnh, khai mới, tick để duyệt / từ chối có lý do,
+  nút "Chọn các khoản chờ tôi". Chi tiết lương hiện dòng đò phà khi có.
+
+**Kiểm thử (API, tài khoản Quản trị):**
+- 5 lỗi bị chặn: thiếu bằng chứng, mã ca sai, số tiền 0, từ chối không lý do, duyệt lại khoản đã xử lý. Mức 40K = 1, 250K = 3.
+- Duyệt 40K + từ chối 250K → 1 CTV: di chuyển +40.000, Q2 +40.000, tổng trước thuế +40.000, TNCN +4.000.
+- Xoá dữ liệu thử → khớp 0đ. Typecheck xanh. Đã xem màn ở 1440px và 390px, không tràn ngang.
+
+**Cần chủ hệ thống biết:**
+- Vì cộng vào di chuyển (thuộc Q2) nên đò phà **chịu thuế TNCN 10% (CTV) / VAT (Trạm)**. Nếu muốn hoàn nguyên giá, không thuế, thì phải chuyển sang "truy lĩnh không tính thuế".
+- Chưa có email của anh Trường trong danh sách duyệt mức 3; hiện chỉ Quản trị duyệt được mức 3.
+- Chưa thử bằng tài khoản Rà công ca / Quản lý duyệt thật.
+
+## 2026-12-17 – v0.005 · Đợt S2 (tiếp): máy tính km / ĐMX / vùng / khu vực / mã DV + màn Các khoản theo người
+
+**Yêu cầu nguyên văn:** "Làm tiếp S2"
+
+**Đã làm:**
+- Kiểm bằng Python các công thức cột BX, BM, BH→BN, BJ/BI→BL, DQ/DO/DP→DS (sheet "0.0" file Phí DV T10): khớp 17.755/17.755 ca.
+  Mã DV có 1 ca mà chính bảng Phân Mã ghi `#N/A`.
+- `lib/deXuat.ts`: `deXuatThem()` (vùng, khu vực, ĐMX / thay lõi, điểm xuất phát, km) và `maDichVu()`.
+  10 bảng tra mới trong `bang_tra`: nơi đi ×3, Đo KM 23.142 cặp, khu vực theo huyện, km riêng ×2, 7 tỉnh MN, phân mã ×2.
+- Máy đề xuất: chỉ ghi dòng có thay đổi (lần chạy lặp lại = 0 dòng ghi); thêm cờ "chưa đo km" / "chưa có điểm xuất phát".
+- Tính lương: tính lại mã DV từ dịch vụ / sự vụ cuối.
+- API `/ra-soat/km`: Minh Anh nhập km, cặp điểm được lưu vào bảng Đo KM. Màn rà có nút "Nhập km…" và cột điểm xuất phát → điểm đến.
+- `routes/khoan.ts` + màn **Các khoản theo người**: nhập tay, Excel (tự tìm dòng tiêu đề, kiểm từng dòng, có lỗi thì không nạp), tải mẫu, xoá có lý do,
+  quyền HCNS theo loại, khoá khi kỳ đã chi.
+- Migration 0005.
+
+**Kiểm thử:**
+- Trong app: km máy = km chốt 17.756/17.756; ĐMX, vùng 100%; khu vực lệch 3 ca, đúng 3 ca "loại trừ nhưng đã trả" đã biết từ S1.
+- Mã DV tính lại khác bản nạp 0 ca. Lương vẫn khớp 0đ.
+- API khoản:
+  - 3 dòng sai → 4 lỗi theo dòng, không nạp;
+  - Q3 100.000 → tổng trước thuế 1 CTV +100.000, đối chiếu báo đúng 1 người;
+  - xoá thiếu lý do bị chặn; xoá có lý do → về 0đ.
+- Nhập Excel qua giao diện:
+  - file có 2 dòng lỗi → hiện 2 lỗi, không nạp;
+  - file đúng → nạp 2 dòng, loại ghi tiếng Việt vẫn nhận.
+
+  Đã xoá dữ liệu thử, xác nhận 0đ.
+- Typecheck xanh. Đã xem màn ở 1440px và 390px, không tràn ngang.
+
+**Lưu ý:**
+- Máy đề xuất mất ~30 giây ở local, chủ yếu do **đọc** ~40.000 dòng bảng tra + mô hình.
+  Cần tối ưu (chỉ đọc cặp Đo KM cần dùng, lưu đệm mô hình) trước khi lên bản thật. Một lần gọi bị Worker local huỷ ("code had hung") khi chạy cùng lúc nhiều lệnh.
+- Vite HMR có lúc giữ bản module cũ khi file đang sửa dở → phải khởi động lại máy chủ giao diện (chỉ ảnh hưởng máy dev).
+- Vẫn chưa thử bằng tài khoản vai trò Rà công ca / HCNS thật.
+
+## 2026-12-17 – v0.004 · Đợt S2: máy đề xuất đánh giá ca + rà ngoại lệ trên app
+
+**Yêu cầu nguyên văn:** "Bắt đầu S2"
+
+**Đã làm:**
+- Đọc công thức sheet "0.0" của file Phí DV T10 (bản còn công thức). Tầng A gồm 2 phần:
+  - công thức máy làm được: dịch vụ / sự vụ từ lỗi linh kiện, mã DV, km tra bảng "Đo KM"…;
+  - danh sách người rà tay: "10. GS rà soát" ~4.970 ca, check chở máy, 2 lần, ca trùng….
+- Đo trên T10:
+  - máy tái tạo "dịch vụ / sự vụ từ hệ thống" 17.755/17.755 ca;
+  - TNGS phản hồi 2.384 ca lọc nước CTV/Trạm, nhưng chỉ 1.083 ca (12%) thật sự đổi kết quả, chủ yếu hạ "Bảo hành tại nhà" xuống "Khảo sát" (894 ca).
+- Điểm rủi ro, kiểm trung thực (học ngày 1–15, thử ngày 16–31):
+  - chỉ dùng trường có cấu trúc: rà 33% bắt 73%;
+  - thêm chữ "Cách xử lý": rà 33% bắt **83%**, rà 43% bắt **89%**.
+- Code:
+  - `lib/deXuat.ts` (chuỗi quy tắc); `lib/ruiRo.ts` (mô hình đếm từ);
+  - `routes/raSoat.ts`: máy đề xuất cho kỳ, học mô hình, danh sách rà, giữ / sửa có lý do, khoá đầu vào KPI;
+  - migration 0004.
+- Vai trò "Rà công ca" được phép thao tác ở `/ra-soat/*`.
+- Màn **Rà ngoại lệ**:
+  - nút gạt Cần rà / Tất cả;
+  - thẻ số: cần rà, đã rà, còn lại, khác máy;
+  - bảng có lý do cần rà và điểm rủi ro;
+  - tick để giữ / sửa hàng loạt; tấm chi tiết hiện đủ chữ "Cách xử lý".
+- Kit: `TamTruot` có thêm dự phòng `setTimeout` để tấm vẫn mở khi tab chạy nền.
+- Script nạp: thêm trường CRM đầu vào cho máy + bảng lỗi linh kiện (3.975 dòng). Đầu vào KPI đã khoá thì không ghi đè.
+
+**Kiểm thử:**
+- Máy đề xuất trong app khớp 17.755/17.755 ca với Excel.
+- T10 sau đề xuất: 3.110 ca cần rà (3.005 rủi ro cao · 141 nạp gas · 42 km > 100 · 73 điều hoà).
+- Lương vẫn khớp 0đ, vì kết quả đã rà được giữ nguyên.
+- Thao tác trên giao diện:
+  - lưu khi chưa có lý do → bị chặn;
+  - sửa 2 ca → lưu đúng, có nhật ký trước / sau;
+  - "Giữ như máy" 1 ca → Q2 của 1 trạm tăng 389.606đ, đối chiếu báo đúng 1 người lệch.
+- Sau khi thử: nạp lại T10 gốc, xác nhận khớp 0đ.
+- Khoá KPI: 170 dòng; khoá lần 2 không đổi gì.
+- Typecheck xanh. Đã xem màn ở 1440px và 390px, không tràn ngang.
+
+**Lưu ý:**
+- Mô hình rủi ro của T10 đang **học và chấm trong cùng kỳ**, chỉ để minh hoạ; số thật phải xem từ kỳ T11 (học từ T10).
+- **Chưa thử với tài khoản vai trò "Rà công ca" thật.** Đăng nhập local chỉ có tài khoản Quản trị; quyền mới được kiểm qua code.
+- "Máy đề xuất" chạy khoảng 20 giây ở local (ghi 17.756 dòng); cần tối ưu (chỉ ghi dòng thay đổi) trước khi lên bản thật.
+
+## 2026-12-17 – v0.003 · Đợt S1 (tiếp): lương điều hoà + KPI tự tính — khớp 0đ
+
+**Yêu cầu nguyên văn:** "Làm tiếp S1"
+
+**Đã làm:**
+- Đọc công thức "10.Data ĐH", "10.Lương ĐH" và KPI ("10.KPI CTV, Trạm", "10.KPI ĐHKK" trong file chấm công T10). Kiểm bằng bản tính Python trước khi đưa vào app.
+- `lib/kpi.ts`: KPI lọc nước 9 chỉ tiêu, KPI điều hoà 6 tỷ lệ. Hằng số nằm trong bảng tham số (`hang_so_kpi`).
+- `tinhLuong.ts`: thêm `tinhCaDH()` (di chuyển theo nhóm cùng khách, công ca theo loại máy, thưởng theo giờ sửa, thưởng thêm 50K, gas, vận chuyển).
+  `tinhNguoi()` gộp lọc nước + điều hoà, nối 2 ngưỡng thuế chéo, ra tổng thực lĩnh.
+- Migration 0003: thêm trường cho ca điều hoà, bảng `kpi_dau_vao`, cột `nhom` (LN/ĐH) cho kết quả từng ca.
+- Script nạp: thêm trường điều hoà, gas và không thưởng nhập tay, truy lĩnh/truy thu ĐH, bảng tra ĐH, đầu vào KPI, số chốt ĐH.
+- Màn Bảng lương:
+  - thẻ Điều hoà, thẻ KPI theo từng chỉ tiêu, dòng Tổng thực lĩnh LN + ĐH;
+  - bảng từng ca có cột Lọc nước / Điều hoà;
+  - cột mới ĐH và tổng thực lĩnh.
+
+**Kết quả:** đối chiếu với T10 đã chốt — **8.832/8.832 ca** (8.759 LN + 73 ĐH), **142/142 người** lệch 0đ ở mọi cột tiền, **KPI app tự tính khớp**.
+Thực lĩnh LN và ĐH khớp số chốt. Typecheck xanh. Đã xem màn ở 1440px và 390px, không tràn ngang.
+
+**Phát hiện:**
+- Thưởng hoàn thành sớm ĐH: chỉ ca **thứ 2** trong nhóm cùng khách cùng ngày bị mất thưởng, ca thứ 3 trở đi vẫn được thưởng (công thức kiểm "= 2"). T10 có 7 nhóm như vậy. Cần chị Hằng xác nhận.
+- File chấm công bị sửa sau khi chốt lương: chỉ tiêu lặp ĐH của 1 trạm được thêm sau, nếu tính lại sẽ ra KPI 95,5% thay vì 92,9% đã trả.
+  Vì vậy đầu vào KPI phải lấy theo bản đã chốt. Từ S2 app sẽ **khoá đầu vào KPI theo kỳ** để không xảy ra nữa.
+
+**Chưa làm:** tính thực đạt KPI thẳng từ DVBH; máy tự đánh giá ca + màn rà ngoại lệ (S2); song song T11 (chờ file T11 đã chốt).
+
+## 2026-12-17 – v0.002 · Đợt S1: lõi tính lương CTV / Trạm lọc nước — khớp 0đ với T10 đã chốt
+
+**Yêu cầu nguyên văn:** "Bắt đầu S1"
+
+**Đã làm:**
+- Đọc công thức file "2026.10 - C. Bảng lương, KPI cho CTV Trạm - LN, ĐH (chốt)": chuyển .xlsb → .xlsx bằng Excel trên máy, quét công thức mọi dòng.
+  Kết quả: tính theo 2 tầng.
+  - Tầng A (đánh giá ca, sheet "0.0"): phân loại, km, mã DV, thưởng… do người rà.
+  - Tầng B (công thức tiền): "Data LN" tính từng ca, "Lương LN" tổng hợp theo người, với 2 bộ công thức (CTV / Trạm).
+- Kiểm bằng bản tính tham chiếu Python trước, rồi viết `backend/src/lib/tinhLuong.ts`.
+  Thêm bảng: `danh_gia_ca`, `kpi_ky`, `khoan_ky`, `bang_tra` (có phiên bản), `luong_ca`, `luong_nguoi`, `chot_nguoi`, `chot_ca`.
+- Script `scripts/nap_t10_luong.py` nạp đánh giá ca (17.756), KPI (136), khoản theo người (57), bảng tra (627) và số chốt (137 người, 8.759 ca).
+- API: tính lương kỳ, bảng lương, chi tiết một người, đối chiếu. Mốc "Máy tính" tự xong khi tính.
+- Màn mới:
+  - **Bảng lương CTV / Trạm**: bấm một người để xem thu nhập → thuế → giảm trừ → thực lĩnh, các khoản, từng ca kèm "vì sao ra số này".
+  - **Đối chiếu số chốt**.
+
+**Kết quả kiểm thử:** tính trong app 0,7 giây. **Khớp 8.759/8.759 ca và 137/137 người ở cả 27 cột tiền.**
+Tổng thực lĩnh = số chốt. Typecheck và build xanh. Đã xem màn ở 1440px và 390px, không tràn ngang.
+
+**Phát hiện cần làm lương xác nhận:**
+- 3 ca bị ghi "Ca trùng, lặp, loại trừ" ở sheet "0.0" nhưng vẫn được trả lương trong "Data LN".
+  App đang giữ theo số đã trả.
+- Cột P của bảng lương có tiêu đề "Bỏ" nhưng vẫn bị trừ trong công thức. T10 có 1 trạm bị trừ khoản này. App đặt tên khoản này là "Trừ trước thuế".
+- Với Trạm, phạt thẻ không trừ trong thực lĩnh của file Excel mà trừ riêng khi nạp App lương HCNS.
+- Excel so sánh chữ không phân biệt hoa thường (vd "XLSC quầy kệ"); app làm theo đúng như vậy.
+
+**Chưa làm:** lương điều hoà; KPI tự tính từ chỉ tiêu; máy tự đánh giá ca (tầng A) + màn rà ngoại lệ (S2); chạy song song T11 (chờ file T11 đã chốt).
+
+## 2026-12-17 – v0.001 · Đợt S0: dựng khung app, nạp dữ liệu đối chứng T10
+
+**Yêu cầu nguyên văn:** "Bắt đầu S0"
+
+**Đã làm:**
+- Tạo repo Git + app Worker `tinhluong` (Hono + D1 + React), chép khung đã chạy thật từ app Mua doanh thu DVBH (đăng nhập Google, phân quyền, bộ kit giao diện 3T).
+- 8 vai trò: Quản trị, Làm lương, Rà công ca, HCNS, B2B, Đào tạo, Quản lý duyệt, Chỉ xem. S0 chỉ phân 3 mức: Quản trị / Làm lương (thao tác) / còn lại chỉ xem.
+- Kỳ lương + 8 mốc có hạn (dữ liệu ngày 1 · rà ngày 4 · chốt ngày 9 · HCNS ngày 11 · EO ngày 12 · khiếu nại ngày 14 · chi ngày 15), luồng ngang + "▾ Xem chi tiết".
+- Bảng tham số có phiên bản theo kỳ: mã dịch vụ + đơn giá, mã tiêu chuẩn. Danh bạ KTV / CTV / Trạm. Bản chụp ca của kỳ.
+- Script `scripts/nap_t10.py`: nạp 491 mã, 2.779 mã tiêu chuẩn, 851 nhân sự, 17.746 ca T10 từ file Excel làm tay (bộ đối chứng S1).
+- Đối chiếu trường cần cho tính lương với cột DVBH (màn Hệ thống › Nguồn dữ liệu): 12 có sẵn, 3 một phần, 3 chưa có
+  (địa chỉ khách hàng để đo km, ca chở máy / đi 2 lần, điểm đào tạo).
+- Viết sẵn hợp đồng cổng DVBH `/api/partner/tinh-luong/ca` (phía DVBH chưa làm).
+- Tạo `CLAUDE.md` (rút gọn) + `CLAUDE-full.md`; cập nhật `TONG_HOP_LOGIC.md`, `SRS_tong_hop.md`.
+
+**Kiểm thử:** typecheck backend + frontend, build xanh. Chạy local, xem 8 màn ở 1440px và 390px (không tràn ngang). Thử API: mở kỳ tự nhận đúng phiên bản tham số;
+lấy ca DVBH báo rõ "chưa có khoá"; mốc sai tên bị chặn.
+
+**Chưa làm / chờ:**
+- D1 thật + deploy: chờ chủ hệ thống cho phép tạo tài nguyên Cloudflare. Repo chưa có remote `etx87` (chưa push).
+- Phía DVBH: mở cổng `/api/partner/tinh-luong/ca` + cấp khoá (sửa repo DVBH — cần chủ hệ thống đồng ý).
+- Còn thiếu từ nghiệp vụ: logic Q3 (Vũ), file lỗi lặp 2 năm, bảng lương T11 đã chốt, dữ liệu đào tạo.
+- Cột "Phân loại tính công ca" trong file tay chỉ có ở ~3.900/17.746 ca → S1 lấy phân loại công ca từ bảng lương chốt T10.
+
+## 2026-12-17 – Lập kế hoạch triển khai sau khi Giám đốc duyệt phương án
+
+**Yêu cầu nguyên văn:** "Phương án đã được giám đốc duyệt: => giờ chúng ta sẽ cần lập kế hoạch để triển khai hệ thống tính lương tự động như đã báo cáo"
+
+**Đã làm:**
+- Đọc lại slide đã duyệt (`BO_Bao_hanh_tinh_luong_AI_slideshow.html`): bảng 52 bước, 5 việc chuyển đổi, lịch 14/12 → 15/01/2027.
+- Đối chiếu với tình hình ngày 17/12: chưa có app thật, logic còn thiếu Q3, file lặp 2 năm, lương T11 đã chốt, dữ liệu đào tạo.
+- Tạo `KE_HOACH_TRIEN_KHAI_APP_TINH_LUONG.md`: kiến trúc (Worker riêng + D1 + Service Binding DVBH / linh kiện), 9 module, lịch mới S0–S5, việc cần từng người, rủi ro.
+  - Đổi so với slide: đối chứng trước bằng kỳ T10 (đã đủ file chốt), song song T11 lùi sang 26–27/12, lương KTV T11 vẫn làm tay (app chỉ chạy so sánh), Phần 2 Đợt 1 chỉ làm phí NSKX, phần còn lại từ 16/01/2027.
+- Tạo `SRS_tong_hop.md` (bản đầu). Cập nhật `TONG_HOP_LOGIC.md`: đổi trạng thái từ "chờ chốt" sang "đã duyệt".
+
+**Chưa làm / chờ:** Giám đốc xác nhận việc lương KTV T11 lùi 1 kỳ. Thu đủ logic trước 19/12. Thư mục này chưa phải repo Git; tạo repo khi bắt đầu S0.
+
+## 2026-12-15 – Rà soát các bước còn cần người (68 bước)
+
+**Yêu cầu nguyên văn:** "các dòng còn cần xử lý của con người => đều cần phải giải thích lý do và hướng đề xuất để cắt bỏ như file tôi gửi, hãy giúp rà soát và làm lại báo cáo"
+
+**Đầu vào:** `Desktop\Hien_trang_quy_trinh_tinh_luong_BO_68_buoc.xlsx`. Đây là bản người dùng đã thêm cột N "Giải đáp thắc mắc" và cột O "hướng đề xuất", nhưng mới điền khoảng 25/68 dòng.
+
+**Đã làm:** tạo `Hien_trang_quy_trinh_tinh_luong_BO_68_buoc_ra_soat_cat_giam.xlsx`
+- Sheet "Hiện trạng 68 bước":
+  - Cột N: lý do còn cần người. Trả lời các câu hỏi đang để ở cột M (dòng 4, 10, 11, 13).
+  - Cột O: hướng cắt bỏ. Đã điền đủ 68 dòng.
+  - Cột P–S: hiện còn cần người hay không, kết luận ①/②/③, người còn lại sau khi cắt, việc cần làm để cắt.
+- Ý kiến người dùng đã viết thì giữ lại và viết gọn. Riêng cột O dòng 4 (hẹn lịch) đang chép câu của phần thẻ phạt, nên đã viết lại cho đúng nội dung.
+- Thêm sheet "Rà soát cắt giảm": đếm số bước theo kết luận và theo giai đoạn (dùng công thức), 3 thay đổi lớn, 9 quyết định cần chốt.
+
+**Kết quả:**
+- Có 52/68 bước hiện còn cần người.
+- Sau khi cắt theo đề xuất: 30 bước cắt hẳn (14 trong số này đang còn người), 24 bước chỉ xử lý ngoại lệ, 14 bước giữ người nhưng rút gọn.
+
+**Kiểm thử:** đọc lại file bằng openpyxl. Đủ 68 dòng có N và O, số đếm khớp.
+
+**Chưa kiểm:** công thức chưa được tính lại (máy không có LibreOffice), Excel sẽ tự tính khi mở file. Các ngưỡng (20% KM, ±15% / ±20% HCNS, mẫu 5–10%) chỉ là đề xuất, chờ chủ hệ thống chốt.

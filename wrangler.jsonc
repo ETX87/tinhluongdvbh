@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tinhluongdvbh",
+  "main": "backend/src/index.ts",
+  "compatibility_date": "2026-09-07",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "./frontend/dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
+  // D1 that tao 18/12/2026 (chu he thong dong y). Local: file sqlite theo id nay trong .wrangler/state.
+  "d1_databases": [{ "binding": "DB", "database_name": "tinhluongdvbh-db", "database_id": "dafddb8e-fe8f-40e5-947b-a58aa64e3f4a", "migrations_dir": "migrations" }],
+  // Goi qua Service Binding (fetch workers.dev cung tai khoan bi loi 1042).
+  "services": [{ "binding": "DVBH_SERVICE", "service": "dvbh" }, { "binding": "LINHKIEN_SERVICE", "service": "linhkien" }],
+  // Cron moi phut: gui mail den han (lib/gmail.ts xuLyHangDoi)
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": {
+    "MAIL_CHE_DO": "thu",   // "that" = gui that qua Gmail. Chi doi khi chu he thong cho phep va da ket noi hop thu.
+    "BOOTSTRAP_ADMIN_EMAIL": "smarttrade.vp@gmail.com",
+    "GOOGLE_REDIRECT_URI": "https://tinhluongdvbh.dichvu3t.workers.dev/api/auth/callback",
+    "FRONTEND_URL": "https://tinhluongdvbh.dichvu3t.workers.dev",
+    "DVBH_API_BASE": "https://dvbh.dichvu3t.workers.dev",
+    "LINHKIEN_API_BASE": "https://linhkien.dichvu3t.workers.dev"
+  }
+}

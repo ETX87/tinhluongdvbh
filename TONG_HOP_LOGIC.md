@@ -1,0 +1,353 @@
+# Tổng hợp logic – Tính lương BO Bảo hành (hiện trạng)
+
+Nguồn chi tiết: `Hien_trang_quy_trinh_tinh_luong_BO_68_buoc_ra_soat_cat_giam.xlsx` (68 bước, sheet "Tham số" chứa đơn giá / mức phạt / trọng số).
+
+## Luồng 6 giai đoạn (hạn theo ngày trong tháng N+1)
+1. **Thu thập dữ liệu** (ngày 1–5): ca "Hoàn thành XLSC" từ app DVBH; ca xuất hoá đơn.
+2. **Đánh giá & rà công ca** (ngày 2–8):
+   - Ghép mã dịch vụ: Sản phẩm → Nhóm thiết bị & Dịch vụ & Nhóm sự vụ cấp 1.
+   - Đo KM 1 chiều, rà các ca trên 80–100 km.
+   - TNGS rà công ca, chở máy, đi 2 lần. Thiện rà ca kỹ thuật và ca lặp. Minh Anh rà ca ĐMX.
+3. **KPI · chấm công · thẻ phạt** (ngày 2–9):
+   - KPI có 2 nhóm. Nhóm 1 (cao là tốt): điểm = trọng số × min(1; thực hiện / chỉ tiêu). Nhóm 2 (thấp là tốt): điểm = trọng số × min(1; chỉ tiêu / thực hiện).
+   - Thẻ phạt: CSKH ghi nhận → giải trình → KSNB chốt → quy thẻ. Mức phạt tính theo số sự vụ của người đó.
+4. **Phí DV · doanh thu · đối soát** (ngày 5–10): phí NSKX theo nguyên tắc email 24/10/2024, đối soát B2B, truy thu, bảng mã.
+5. **Chốt & chi lương CTV/Trạm** (ngày 5–15):
+   - Q2 = (công ca + di chuyển) × KPI.
+   - Thu nhập = Q2 + Q3 + thưởng + truy lĩnh − truy thu − phạt − trừ LK.
+   - Trạm: VAT 8%. CTV: khấu trừ TNCN.
+6. **Lương KTV & KPI BO** (ngày 20–28):
+   - TN = Q1 + PC + Q2 + Q3.
+   - Ca không thu được phí đối tác: loại theo 10 điều kiện loại trừ.
+
+## Hướng tự động hoá (Giám đốc đã duyệt, triển khai theo `KE_HOACH_TRIEN_KHAI_APP_TINH_LUONG.md`)
+- **① Cắt hẳn:** hệ thống tự làm, gồm cả các bước gộp vào bước khác.
+- **② Chỉ xử lý ngoại lệ:** người chỉ xem ca có cờ, ca bị khiếu nại hoặc mẫu ngẫu nhiên.
+- **③ Giữ người – rút gọn:** giữ người ở các bước phê duyệt EO, chứng từ 2 bên ký, kiểm soát độc lập của HCNS và việc của bộ phận khác (B2B, đào tạo, KD).
+- Nguyên tắc chung:
+  - Hệ thống chốt mặc định; người khiếu nại trên app trong hạn, quá hạn coi như đồng ý.
+  - Giải trình chỉ 1 lần.
+  - Ca chỉ kiểm 1 vòng, TNGS và Thiện rà song song.
+  - Gộp các tờ trình vào 1 tờ trình lương.
+- Phân chia 52 bước: máy nhận 25 bước, bỏ 2 bước (B14 gửi file cho Thiện, B15 tổng hợp đò phà), 6 bước máy chuẩn bị – người quyết. Phần còn lại giữ người: ký / trình EO, HCNS kiểm, chi tiền, bộ phận khác.
+- Mốc mới: dữ liệu ngày 1 · rà công ca hạn ngày 4 · chi CTV/Trạm ngày 15. Lương T12 (kỳ 01/01/2027) chạy chính thức trên app.
+
+## App đang chạy (v0.001 · đợt S0 — chỉ local, chưa tính tiền)
+- **Kỳ lương** `YYYYMM` = các ca hoàn thành từ ngày 1 đến cuối tháng N. Mỗi kỳ có 8 mốc, hạn tính theo ngày của tháng N+1:
+  Nhận dữ liệu (1) · Máy tính (2) · Rà ngoại lệ (4) · Chốt bộ phận (9) · HCNS kiểm (11) · Trình EO (12) · Gửi + khiếu nại (14) · Chi + khoá kỳ (15).
+  Mốc đang xử lý là mốc đầu tiên chưa xong; chưa xong mà đã qua hạn thì báo quá hạn. Ở S0 mốc được đánh dấu tay, có ghi nhật ký.
+- **Tham số theo phiên bản:** mỗi kỳ dùng phiên bản tham số mới nhất có hiệu lực từ kỳ đó trở về trước.
+  - Ghép mã dịch vụ: Tên gốc sản phẩm (bỏ tiền tố `[...]`) + Dịch vụ + Nhóm sự vụ cấp 1 → Mã dịch vụ, hệ số thưởng, công ca CTV.
+  - Bảng mã gốc: mã dịch vụ → giá sàn HN/HCM, đơn giá bảo hành, B2B (CTV / pháp nhân × HN / HCM), năng suất, giá EU.
+- **Dữ liệu ca:** chụp 1 lần mỗi kỳ (lấy từ DVBH, hoặc từ file Excel khi chạy đối chứng). Lấy lại thì thay toàn bộ ca của kỳ đó.
+- **Phân quyền:** Quản trị và Làm lương được thao tác; các vai trò còn lại chỉ xem (quyền thao tác riêng mở từ đợt S2). Người mới đăng nhập ở trạng thái chờ Quản trị duyệt.
+
+## Lương CTV / Trạm lọc nước (v0.002 · đợt S1 — khớp 0đ với bảng lương T10 đã chốt)
+Logic nằm ở `backend/src/lib/tinhLuong.ts`. Mọi hằng số dưới đây lấy từ bảng tham số theo kỳ (`bang_tra`), không viết cứng.
+
+**Ca nào được tính:** người làm là CTV hoặc Trạm · không phải ca điều hoà · ca không bị đánh dấu trùng/lặp/loại trừ · người làm không thuộc diện "tính riêng".
+
+**Tính từng ca** (đầu vào là phần đánh giá ca: phân loại công ca, nhóm sự vụ cấp 1, mã dịch vụ, km, cờ ĐMX/thay lõi, mang về BH, chở máy, đi 2 lần, thưởng, phí DV):
+1. **Chế độ di chuyển** — có 3 mức:
+   - **0đ** khi rơi vào 1 trong các trường hợp:
+     - ca ĐMX hoặc xử lý nhiều máy, mà không phải ca đầu tiên trong nhóm cùng ngày + cùng KTV + cùng khách (xếp theo mã ca);
+     - ca thay lõi "Tỉnh ≥ 1M";
+     - loại yêu cầu "quầy kệ";
+     - ca "390K < Tỉnh < 1M" có km ≤ 30.
+   - **50%** với các ca "390K < Tỉnh < 1M" còn lại.
+   - **Đủ** với mọi ca khác.
+2. **Tiền di chuyển cơ bản**:
+   - Tra theo dải km: 1–10 km 50K · 11–20 km 70K · 21–30 km 90K · 31–40 km 105K · 41–50 km 140K · 51–60 km 165K · 61–70 km 195K · 71–80 km 225K · 81–90 km 255K · 91–100 km 285K.
+   - Trên 100 km: 285K + 3K × (km − 100).
+   - Tỉnh thuộc danh sách 7 tỉnh miền núi: lấy mức cao hơn giữa số trên và (≤10 km 50K · ≤20 km 70K · trên 20 km 70K + 5K/km).
+   - Lạng Sơn – Lộc Bình: 0đ.
+3. **Cộng thêm vào di chuyển**:
+   - Nạp gas: tính thêm 1 lần tiền di chuyển cơ bản; Thay block + Nạp gas: thêm 2 lần; mang về BH hoặc ca B2B đi 2 lần: thêm 1 lần.
+   - Chở máy: +50K.
+4. **Công ca**:
+   - Nạp gas / Thay block + Nạp gas: 300K; Sửa quầy kệ: 340K.
+   - Còn lại tra theo mã dịch vụ ở bảng Hệ số B2B. Không có mã thì tra theo phân loại: Khảo sát 20K · Bảo hành tại nhà 60K · Lắp đặt 100K · Lắp máy mới / tháo máy 160K …
+   - Ca thay lõi theo tỉnh: công ca 0.
+5. **Tổng trước KPI** = di chuyển + công ca + hỗ trợ thời tiết.
+6. **Sau KPI**:
+   - KPI < 70%: tổng × 70%.
+   - KPI ≥ 70%: lấy mức cao hơn giữa (tổng × KPI) và lương sàn tỉnh miền núi đặc biệt (Khảo sát 160K, ca khác 200K).
+   - Phân loại "quầy kệ": KPI tính 100%.
+7. **Tách số sau KPI**: công ca sau KPI = công ca × max(KPI, 70%); di chuyển sau KPI = phần còn lại.
+
+**Theo người (CTV):**
+- Q2 = tổng "sau KPI" các ca.
+- Thưởng hoàn thành sớm = tổng thưởng các ca có độ ưu tiên Cao / Rất gấp / Gấp, tính trên mọi ca của người đó (kể cả ca điều hoà); KTV văn phòng và B2B không được thưởng.
+- Tổng trước thuế = ROUND(Q2 + thưởng sớm + Q3 + thưởng tháng/quý + truy lĩnh có thuế − truy thu có thuế − trừ trước thuế).
+- Thuế TNCN = 10% × tổng trước thuế, nếu (tổng trước thuế + lương điều hoà) ≥ 5 triệu.
+- Sau thuế = tổng trước thuế − TNCN.
+- Giảm trừ = phạt thẻ + phí DV + truy thu không thuế + thu hộ + cọc + LK mua thiếu + LK thu hồi + LK cắt mã + LK Sanaky.
+  - Phí DV = phí dịch vụ của các ca không xuất hoá đơn, ngoài HN / HCM / Bình Dương / Đồng Nai.
+- Thực lĩnh = ROUND(sau thuế + truy lĩnh không thuế − giảm trừ).
+
+**Theo người (Trạm):**
+- Không khấu trừ TNCN. VAT = ROUND(tổng trước thuế × VAT của trạm, 0% hoặc 8%). Sau thuế = tổng trước thuế + VAT.
+- Giảm trừ không gồm phạt thẻ: phạt thẻ được trừ ở cột "Trừ vi phạm" khi nạp vào App lương HCNS.
+
+**Trạm tính riêng** (T10: 1 trạm): Q2 và phí DV lấy từ khoản nhập tay (sheet riêng), các bước còn lại như Trạm.
+
+**Quy ước làm tròn và so sánh như Excel:** ROUND lấy 15 chữ số có nghĩa, .5 làm tròn xa số 0. So sánh chuỗi không phân biệt hoa thường.
+
+**Đối chiếu:** so từng người, từng cột với số chốt; chênh < 0,5đ coi là khớp. Kỳ T10: khớp 8.759/8.759 ca và 137/137 người.
+
+- **Ngưỡng thuế TNCN của CTV:** xét tổng trước thuế lọc nước **cộng** tổng trước thuế điều hoà. Lọc nước: tổng ≥ 5 triệu thì chịu thuế. Điều hoà: tổng > 5 triệu thì chịu thuế (xem phần dưới).
+
+## Lương CTV / Trạm điều hoà (v0.003 · đợt S1 — khớp 0đ với T10)
+**Ca nào được tính:** người làm là CTV hoặc Trạm · ca điều hoà (ĐHKK) · ca không bị đánh dấu trùng/lặp/loại trừ.
+Phân loại dịch vụ và sự vụ lấy cột **"TNGS phản hồi"**, không lấy cột "cuối" như lọc nước.
+
+**Tính từng ca** — các ca được xét theo **giờ hoàn thành, mới nhất trước**:
+1. **Di chuyển**:
+   - Tra dải km như lọc nước; trên 100 km cộng thêm 3K/km.
+   - Mang về bảo hành: ×2.
+   - Nhóm cùng KTV + cùng khách + cùng ngày: chỉ ca đầu tiên trong nhóm được tính, tức ca hoàn thành muộn nhất.
+2. **Công ca** = tra theo "loại máy + phân loại + sự vụ" ở bảng Hệ số B2B, rồi nhân với KPI điều hoà (sàn 70%). **Di chuyển không nhân KPI.**
+3. **Gas**: lấy từ biểu phí nhập tay.
+4. **Vận chuyển máy**: 50K.
+5. **Thưởng hoàn thành sớm** — tra theo số giờ sửa:
+   - Thành phố: dưới 12h 70K · 12–24h 50K · từ 24h trở lên 0.
+   - Các tỉnh khác: dưới 12h 90K · 12–24h 70K · 24–48h 50K · từ 48h trở lên 0.
+   - Giờ sửa = hoàn thành − tiếp nhận. Ca nhận từ 19h trở đi thì tính từ 8h sáng hôm sau.
+   - Không thưởng: ca thứ 2 trong nhóm cùng khách cùng ngày, hoặc ca nằm trong danh sách nhập tay.
+6. **Thưởng thêm 50K** khi sửa ≤ 48h và (có gas hoặc là ca lắp đặt đổi mới / đổi mới không lắp đặt).
+   Không áp cho ca nội thành Hà Nội / Hồ Chí Minh, và không áp cho ca đã bị mất thưởng.
+
+**Theo người:**
+- Tổng trước thuế = ROUND(di chuyển + công ca × KPI + gas + thưởng + vận chuyển + truy lĩnh − truy thu).
+- CTV: thuế TNCN = 10% × tổng trước thuế, **không làm tròn**, khi (trước thuế ĐH + trước thuế LN) **> 5 triệu**.
+- Trạm: VAT = ROUND(tổng trước thuế × VAT trạm).
+- Thực lĩnh ĐH = trước thuế − TNCN + VAT − phí dịch vụ.
+- Tổng thực lĩnh = thực lĩnh lọc nước + thực lĩnh điều hoà.
+
+**Nghi vấn trong file (app vẫn làm giống để khớp số đã chi):** trong nhóm cùng khách cùng ngày, chỉ **ca thứ 2** bị mất thưởng (công thức kiểm "đếm = 2"). Ca thứ 3 trở đi vẫn được thưởng. T10 có 7 nhóm như vậy.
+
+## KPI CTV / Trạm (v0.003 · `backend/src/lib/kpi.ts`)
+**KPI lọc nước** gồm 9 chỉ tiêu:
+
+| Chỉ tiêu | Trọng số |
+|---|---|
+| Hài lòng | 10% |
+| Đúng hạn | 15% |
+| Xử lý trong 24h | 15% |
+| Lỗi lặp | 10% |
+| Doanh thu linh kiện | 20% |
+| RTAT | 10% |
+| Bài test | 5% |
+| Đào tạo | 5% |
+| Hẹn lịch | 10% |
+
+- **% đạt** = min(1, thực đạt ÷ chỉ tiêu).
+- **RTAT** tính ngược: chỉ tiêu ÷ thực đạt (thực đạt tốt hơn chỉ tiêu thì 100%).
+- **Lỗi lặp**: ≤ 1% đạt 100%; vượt ngưỡng (2% nếu ≥ 50 ca, 3% nếu ít hơn) thì 0; ở giữa thì nội suy theo đường thẳng.
+- **Bài test**:
+  - Người ≥ 50 ca: có bài thì lấy điểm bài; không có bài thì 0.
+  - Người < 50 ca: chỉ xét khi điểm ≥ 75%.
+- **Doanh thu linh kiện** bị bỏ qua khi chỉ tiêu bằng 0, tức người ở tỉnh miền núi hoặc thuộc danh sách CTV 24h.
+- **KPI tổng** = Σ(% đạt × trọng số) ÷ tổng trọng số của **các chỉ tiêu có dữ liệu**.
+- Người < 5 ca, hoặc ghi chú "Chủ yếu làm ĐMX": KPI 100%.
+
+**KPI điều hoà** gồm 6 tỷ lệ:
+
+| Chỉ tiêu | Trọng số |
+|---|---|
+| Hài lòng | 10% |
+| Đáp ứng | 30% |
+| SLA 4 ngày | 10% |
+| Đúng hẹn | 25% |
+| Hài lòng (lần 2) | 10% |
+| Lặp | 15% |
+
+- Điểm = Σ(tỷ lệ × trọng số) ÷ tổng trọng số của các chỉ tiêu có dữ liệu.
+- Người < 10 ca điều hoà: 100%. Điểm dưới 70%: nâng lên 70%.
+
+**Đầu vào KPI** (chỉ tiêu và thực đạt từng mục) đang nạp từ **bảng KPI trong file lương đã chốt**. Không lấy từ file chấm công, vì file chấm công có thể được sửa sau khi chốt: T10 có chỉ tiêu lặp điều hoà được thêm sau, làm KPI một trạm lệch.
+Bước sau: tính các chỉ tiêu này thẳng từ dữ liệu DVBH.
+
+## Máy đề xuất + rà ngoại lệ (v0.004 · đợt S2)
+**Máy đề xuất** — áp cho mọi ca, đúng công thức cột "3T - Dịch vụ / Nhóm sự vụ cấp 1 (từ hệ thống)" trong file Phí DV.
+Thứ tự xét quy tắc dịch vụ (gặp quy tắc nào khớp trước thì dừng):
+1. Ca về kho Karofi + cây nóng lạnh HC18 + lỗi có chữ "mạch" → **Bảo hành tại nhà**.
+2. Thực sự mang về bảo hành → **Khảo sát**.
+3. Loại yêu cầu XLSC Quầy kệ → **Sửa quầy kệ**.
+4. Lý do quá hạn "Mang máy về TTBH của hãng" → **Khảo sát**.
+5. Hình thức "Kiểm tra, tư vấn tại nhà" hoặc "Khảo sát" → **Khảo sát**.
+6. Không có lỗi linh kiện (và không phải lắp máy) → **Khảo sát**.
+7. Hình thức "Lắp máy" → **Lắp đặt**.
+8. Cách xử lý là "không lỗi" (3 cách ghi) → **Khảo sát**.
+9. Còn lại: tra bảng *lỗi linh kiện → dịch vụ*. Nếu bảng ra "Khảo sát" mà ca có doanh thu (SP / LK / DV) thì nâng lên **Bảo hành tại nhà**.
+
+Sự vụ cấp 1: dịch vụ Lắp đặt / Khảo sát → "Không"; còn lại tra theo bảng lỗi linh kiện. Lỗi linh kiện chưa có trong bảng → cờ cảnh báo.
+Kết quả cuối = kết quả máy, cho tới khi người rà sửa.
+
+**Danh sách cần rà** (ca không nằm trong danh sách = máy chốt mặc định):
+- ca lọc nước có **điểm rủi ro** thuộc nhóm cao nhất (mặc định 33% số ca);
+- mọi ca máy xếp **Nạp gas / Thay block + Nạp gas**;
+- ca **thiếu km** hoặc **km > 100**;
+- **toàn bộ ca điều hoà**;
+- ca có lỗi linh kiện chưa có trong bảng.
+
+**Điểm rủi ro**:
+- Đo khả năng TNGS sẽ sửa kết quả máy, dựa trên chữ "Cách xử lý" + lỗi linh kiện, dịch vụ / sự vụ máy, có doanh thu LK / DV hay không, KTV, hình thức BH.
+- Học từ các kỳ đã rà (kỳ K dùng mô hình của kỳ trước gần nhất).
+- Kiểm trên T10: học nửa đầu tháng, thử nửa sau → rà 33% bắt được 83% ca cần sửa; rà 43% bắt được 89%.
+- T10: TNGS sửa 1.083 / 9.134 ca CTV/Trạm lọc nước (12%). 83% số lần sửa là hạ "Bảo hành tại nhà" xuống "Khảo sát".
+
+**Rà ngoại lệ:**
+- **Ai rà:** Quản trị, Làm lương, Rà công ca.
+- **Thao tác:**
+  - "Giữ như máy": kết quả cuối = kết quả máy.
+  - "Sửa thành…": chọn lại dịch vụ / sự vụ, **bắt buộc ghi lý do** (giải trình 1 lần).
+- Mỗi lần rà ghi người, giờ, giá trị trước → sau vào nhật ký. Rà xong thì Tính lại lương.
+
+**Máy tính thêm (v0.005)** — đúng công thức file Phí DV, khớp 100% T10:
+- **Vùng**: tỉnh thuộc 4 thành phố lớn → "Thành phố"; còn lại tra theo huyện + tỉnh.
+- **Khu vực** (nội thành / ngoại thành / miền núi / đồng bằng): tra theo huyện + tỉnh. Ca trùng / loại trừ thì để trống.
+- **ĐMX / thay lõi**:
+  - Nhóm yêu cầu "XLSC kho ĐMX" → **ĐMX**.
+  - Các ca còn lại, khi thoả cả 3 điều kiện:
+    - không thuộc HN / HCM / Bình Dương / Đồng Nai;
+    - không xuất hoá đơn;
+    - là ca bảo dưỡng có doanh thu linh kiện ≥ 395K, **hoặc** loại yêu cầu thay lõi / BTBD có doanh thu linh kiện.
+
+    thì xếp theo doanh thu linh kiện: ≤ 390K / 390K–1M / ≥ 1M.
+  - Còn lại → "còn lại".
+- **Điểm xuất phát**, xét theo thứ tự:
+  - tỉnh thuộc 7 tỉnh miền núi → điểm riêng của tỉnh;
+  - KTV/CTV có cấu hình "km riêng" (áp từ ngày quy định) → điểm riêng của người đó;
+  - còn lại → tra địa chỉ khách theo xã, rồi huyện, rồi bản sửa chính tả.
+- **Km** = bảng "Đo KM" theo cặp *điểm xuất phát → xã, huyện, tỉnh khách*. Cặp chưa có → cờ "chưa đo km", ca vào danh sách rà.
+  Minh Anh nhập km trên màn Rà ngoại lệ; cặp điểm được lưu vào bảng để kỳ sau máy tự tra.
+- **Mã dịch vụ** = tra "Phân Mã" theo *thiết bị (từ tên gốc sản phẩm) + dịch vụ + sự vụ CUỐI*. Được tính lại mỗi lần tính lương nên sửa dịch vụ khi rà sẽ đổi luôn công ca.
+  Tên gốc sản phẩm: bỏ phần đến hết dấu "]" và đúng 1 ký tự sau đó (như Excel).
+
+**Các khoản theo người (v0.005):** Q3, thưởng tháng/quý, truy lĩnh / truy thu, phạt thẻ, linh kiện mua thiếu / thu hồi / cắt mã / Sanaky, cọc, thu hộ, khoản tính riêng, khoản điều hoà.
+- **Cách nhập:** nhập tay, hoặc file Excel theo mẫu (cột: ID KTV, Loại khoản, Số tiền, Ghi chú; loại ghi bằng mã hoặc tên tiếng Việt).
+- **Kiểm từng dòng:** ID có trong danh bạ, loại hợp lệ và được phép, số tiền khác 0. File có dòng lỗi thì **không nạp dòng nào**, báo lỗi theo từng dòng.
+- **Quyền:** Quản trị và Làm lương nhập mọi loại. HCNS chỉ nhập: Q3, LK mua thiếu / thu hồi / cắt mã / Sanaky, cọc, thu hộ.
+- **Xoá:** bắt buộc lý do; nhật ký giữ số đã xoá.
+- **Khoá:** kỳ đã qua mốc "Chi · khoá kỳ" thì không thêm / xoá được.
+
+**Thưởng ca (v0.007, `lib/thuong.ts`)** — tính lại mỗi lần tính lương, từ dịch vụ / sự vụ / mã DV / vùng **cuối**:
+1. **Giờ xử lý** = hoàn thành − tiếp nhận (ca nhận từ 19h trở đi thì tính từ 8h sáng hôm sau), trừ giờ app lỗi + giờ gửi hàng B2B; âm thì = 0.
+2. **Không được thưởng** khi rơi vào 1 trong các trường hợp:
+   - ca trùng / lặp / loại trừ (theo cờ gốc);
+   - KTV kinh doanh hoặc KTV văn phòng;
+   - ca điều hoà; nhóm yêu cầu quầy kệ trưng bày;
+   - ca ĐMX của KTV có tỷ lệ ĐMX xong ≤ 24h dưới 90%;
+   - loại yêu cầu thay lõi / BTBD.
+
+   Còn lại được thưởng; riêng KTV có xếp hạng ≤ định mức thì "Dưới định mức".
+3. **Thưởng nạp gas nhanh 50K**: ca không phải điều hoà, TNGS ghi sự vụ nạp gas / thay block + nạp gas, xong ≤ 48h (thành phố / trực thuộc tỉnh) hoặc ≤ 96h (nơi khác).
+4. **Tiền thưởng**, xét theo thứ tự:
+   - có trong danh sách "Không thưởng" → 0;
+   - độ ưu tiên Cao mà dưới định mức, hoặc không được thưởng → 0;
+   - ca SVIP của KTV có tỷ lệ SVIP ≥ 70% → tra bảng "SVIP" theo giờ;
+   - có thưởng nạp gas nhanh → 50K;
+   - ca Gấp / Rất gấp (không SVIP) → tra bảng "Rất gấp, gấp" theo giờ;
+   - CTV 24h đã hết thử việc → 0;
+   - còn lại → tra theo vùng (Thành phố / Trực thuộc tỉnh / Còn lại) và giờ (bảng "Giờ thưởng": mốc ≤ 4 / 6 / 8 / 12 / 24 / 48h).
+5. **Thưởng KH VIP** (CTV 24h đã hết thử việc, ca xong ≤ 12h): 50K; 100K nếu ca không gấp, > 30 km và thuộc Minh Thành / NSKX.
+   Lấy mức cao hơn giữa tiền thưởng và thưởng VIP.
+6. **Thưởng cuối** = (mức cao hơn ở bước 5) × hệ số thưởng theo mã DV (bảng Hệ số B2B cột O; mã có trong bảng nhưng ô trống = 0, không có mã = 1; ca điều hoà = 0) + thưởng BH019.
+
+**Mang về bảo hành** = hình thức "Bảo hành tại Karofi / Mang về bảo hành" + (nhóm lỗi 2 / 3, hoặc cây nóng lạnh HC18 lỗi mạch) + ca có trong dữ liệu sửa tại kho.
+
+**Danh sách theo ca (v0.008, màn "Danh sách theo ca")** — thay các sheet nhập tay. Mỗi loại ghi thẳng vào một trường của đánh giá ca:
+
+| Loại | Ai sửa | Giá trị |
+|---|---|---|
+| Thưởng BH019 / chương trình ATG | Làm lương, B2B (Khánh) | số tiền thưởng thêm cho ca |
+| Ca SVIP · Tỷ lệ hoàn thành SVIP (theo KTV, 0–1) · Phòng ban | Làm lương | Có / Không · tỷ lệ · chữ |
+| Không thưởng (lọc nước) · Không thưởng điều hoà | Làm lương, Rà công ca | lý do (để trống = bỏ) |
+| Giờ trừ (gửi hàng B2B / app lỗi) · Gas điều hoà | Làm lương, Rà công ca | số |
+| Có chở máy · Ca B2B di chuyển 2 lần · Ca trùng / lặp / loại trừ | Làm lương, Rà công ca | Có / Không |
+
+- Quản trị sửa được mọi loại.
+- Nhập tay hoặc file Excel (cột: Mã ca / ID KTV, Loại, Giá trị, Ghi chú). Có dòng lỗi thì không ghi gì, báo lỗi theo dòng.
+- "Không" hoặc để trống = bỏ mục đó.
+- Kỳ đã chi / khoá thì không sửa được. Ghi xong: chạy lại Máy đề xuất (với ca trùng, chở máy) rồi Tính lương.
+- Xếp hạng / định mức (chỉ KTV) vẫn lấy từ file; làm ở S4.
+
+**Gửi mail tự động (v0.009) — Gmail API** (chủ hệ thống chọn phương án ① ngày 18/12/2026):
+- **Hộp thư gửi = 1 hộp thư RIÊNG cho lương** (chủ hệ thống chốt 18/12/2026; không dùng hộp thư cá nhân / smarttrade.vp để thư trả lời của CTV / Trạm không lẫn).
+  Mail đi từ **hộp thư được chọn lúc bấm "Kết nối Gmail"**, không phụ thuộc tài khoản sở hữu dự án Google Cloud. App chỉ giữ 1 hộp thư gửi tại 1 thời điểm.
+  Quyền xin chỉ là gửi mail (`gmail.send`), không đọc được mail. Khoá dùng lâu dài được mã hoá trong DB.
+- **Thiết lập 3 bước (làm 1 lần):**
+  1. Dự án Google Cloud chứa OAuth Client dùng chung (người quản trị dự án): bật Gmail API; Authorized redirect URIs thêm đúng 2 link
+     `https://tinhluongdvbh.dichvu3t.workers.dev/api/auth/callback` (đăng nhập app) và `https://tinhluongdvbh.dichvu3t.workers.dev/api/gmail/callback` (kết nối hộp thư);
+     không cần Authorized JavaScript origins (đổi mã ở Worker); màn đồng ý khai scope `openid`, `email`, `profile`, `gmail.send`;
+     màn đồng ý = **Internal** (nếu hộp thư lương thuộc Workspace công ty) hoặc **External + In production** (Gmail thường; bấm "Nâng cao → Đi tới ứng dụng"
+     khi Google báo chưa xác minh). Không để "Testing" (quyền hết hạn sau 7 ngày).
+  2. Trong app: Quản trị vào Hệ thống › Hộp thư gửi › "Kết nối Gmail", người giữ hộp thư lương đăng nhập + Cho phép → "Gửi thử cho tôi" → chủ hệ thống cho phép mới bật gửi thật.
+  3. Hằng tháng: Làm lương chỉ bấm nút gửi ở Bảng lương, không cần kết nối gì. Thư trả lời về hộp thư lương; Làm lương đọc qua quyền uỷ quyền Gmail
+     ("Cấp quyền truy cập vào tài khoản của bạn") — không chia sẻ mật khẩu.
+  Chỉ kết nối lại khi đổi mật khẩu / thu hồi quyền / đổi hộp thư (màn Hộp thư gửi báo `GMAIL_HET_QUYEN`).
+- **Một nút:**
+  - Ở màn Bảng lương (hoặc màn Tạm tính trạm) bấm "Gửi tạm tính trạm…" hoặc "Gửi phiếu lương…".
+  - Màn xem trước hiện: số người nhận, ai thiếu email, mail mẫu.
+  - Chọn **Gửi ngay** hoặc **Hẹn giờ** → app tạo hàng đợi, nội dung **chốt tại lúc bấm**.
+- **Gửi:** tác vụ chạy **mỗi phút** gửi tối đa 20 mail đến hạn. Lỗi tự thử lại tối đa 3 lần. Mỗi ngày tối đa 400 mail gửi thật, dưới hạn mức Gmail.
+  Màn Hộp thư gửi theo dõi từng mail: chờ / đã gửi / lỗi (lý do) / huỷ; có gửi lại, huỷ, xem nội dung.
+- **Chặn gửi sai lúc:** tạm tính trạm chỉ gửi khi đã xong mốc "Máy tính"; phiếu lương chỉ gửi khi đã xong mốc "Trình EO".
+  Không gửi lại người đã nhận / đang chờ cùng loại trong kỳ, trừ khi tick "Gửi lại cả người đã nhận".
+- **Nội dung mail:**
+  - Tạm tính trạm (v0.011): tách lọc nước / điều hoà — số ca, tạm tính tháng N (trước VAT), **chênh lệch tháng N−1**, tổng trước VAT, VAT,
+    **giá trị xuất hoá đơn**, giảm trừ, thực nhận dự kiến; tổng 2 bảng; hạn phản hồi ngày 9. Kèm **bảng kê chi tiết** (dưới).
+  - Phiếu lương: KPI, số ca, công ca, di chuyển, thưởng, Q3, truy lĩnh, trước thuế, TNCN / VAT, giảm trừ, thực lĩnh LN / ĐH / tổng; hạn khiếu nại ngày 14, quá hạn coi như đồng ý.
+    Kèm bảng kê chi tiết.
+  - Người nhận trả lời thẳng vào mail.
+- **Chế độ thử (mặc định):** biến `MAIL_CHE_DO` khác `that` thì app không gửi gì, chỉ đánh dấu "đã gửi (thử)". Chỉ bật `that` khi chủ hệ thống cho phép.
+- Email người nhận lấy từ danh bạ KTV / CTV / Trạm (cột Email).
+
+**Tạm tính trạm + chênh lệch tháng trước (v0.011, `lib/tamTinh.ts`, màn Kỳ lương › Tạm tính trạm)** — thay sheet "Bảng tổng hợp các tháng" + "Trạm tạm tính (value)":
+- Ngày 5 gửi Trạm số **tạm tính** tháng N để xuất hoá đơn. Lúc bấm gửi, số tạm tính của từng trạm (lọc nước / điều hoà, 5 số: trước VAT, VAT,
+  sau VAT, giảm trừ, thực lĩnh) được **chốt** lại. Gửi lại trạm nào thì số của trạm đó được chốt lại theo lần gửi mới.
+- Tháng sau máy tính **chênh lệch** = số chuẩn tháng trước (bảng lương đã tính lại) − số tạm tính đã chốt:
+  chênh trước VAT = chuẩn − tạm tính; chênh VAT = chênh trước VAT × thuế suất; chênh sau VAT = cộng 2 số trên; chênh giảm trừ = chuẩn − tạm tính;
+  chênh thực lĩnh = chênh sau VAT − chênh giảm trừ. Trạm có lương chuẩn nhưng không có trong lần tạm tính → tạm tính coi là 0.
+- **Đề nghị tháng N** = tạm tính N + chênh N−1, cộng từng cột (giống 69/71 dòng T10 của file tay). Giá trị xuất hoá đơn = sau VAT; thực nhận = thực lĩnh.
+  Trạm không có ca tháng N nhưng còn chênh vẫn có dòng.
+- Kỳ trước chưa chạy trên app (T10 trở về trước): chênh lấy từ file tay (`scripts/nap_tam_tinh.py`, nguồn "file tay").
+- **Đối chiếu T10:** 52/52 dòng khớp, tổng thực nhận lệch 0đ. Khác file 2 điểm, app giữ cách chung: dòng 1 trạm file tự làm tròn lại VAT
+  (lệch 1đ VAT); dòng 1 trạm khác file thiếu công thức (ra 0) — app ra đúng bằng số thực trả trong sheet "Trạm tạm tính (value)".
+- Sheet "Trạm tạm tính (value)" (số thực trả) khác đề nghị ở 5 trạm do Hằng sửa tay (danh sách trong file đối chiếu cục bộ, không ghi ở đây)
+  — phần lớn là chưa trừ giảm trừ) → cần Hằng xác nhận quy tắc.
+
+**Bảng kê chi tiết lọc nước (v0.011, `lib/bangKe.ts`)** — thay cột H..DC sheet "0.Email LN" / "0.Email LN tạm tính":
+số ca + tiền trước KPI (di chuyển + công + hỗ trợ thời tiết) theo 4 nhóm × 11 khoảng km: Kiểm tra, tư vấn (Khảo sát) · Sửa chữa (Bảo hành tại nhà + sự vụ "Không")
+· Lắp đặt · Thay block + Nạp gas (sự vụ "Thay block + Nạp gas" hoặc "Nạp gas"). Đếm độc lập như file (1 ca có thể ở 2 nhóm). Kèm số ca mang về BH,
+ca được cộng vận chuyển, tổng tiền trước KPI. Khớp 0 ô lệch với 34 trạm + 4 CTV của file T10 (trạm tính riêng 1 trạm không có bảng kê, như file).
+
+**Ai đánh dấu xong mốc (v0.011, `lib/ky.ts` `MOC[].vai_tro`):** Quản trị + Làm lương mọi mốc; Rà công ca thêm mốc "Rà ngoại lệ"; HCNS thêm mốc "HCNS kiểm".
+
+**Tiền đò phà (v0.006):**
+- **Khai:** theo mã ca. KTV và bảng lương (lọc nước / điều hoà) lấy theo ca. Bắt buộc có link ảnh vé / biên lai hoặc mô tả; số tiền > 0 và ≤ 5 triệu.
+  Người khai: Quản trị, Làm lương, Rà công ca (nhập thay KTV).
+- **Mức duyệt** (tham số `hang_so_do_pha`, sửa được):
+
+  | Mức | Số tiền | Ai duyệt |
+  |---|---|---|
+  | 1 | < 50.000 | Rà công ca (TNGS) hoặc Quản lý duyệt |
+  | 2 | < 200.000 | Quản lý duyệt (Vũ) |
+  | 3 | ≥ 200.000 | Quản trị, hoặc email trong danh sách `duyet_muc_3_email` (anh Trường) |
+
+  Quản trị duyệt được mọi mức. Từ chối bắt buộc lý do. Khoản đã xử lý thì không duyệt lại được.
+- **Vào lương:** tiền **đã duyệt** được cộng vào **di chuyển** (chủ hệ thống chốt 17/12/2026: "cho vào cột phí di chuyển"), **không nhân KPI**.
+  - Lọc nước: cộng vào "Di chuyển sau KPI" và Q2 → **chịu thuế TNCN 10%** (CTV) / **cộng VAT** (Trạm) như các khoản trong Q2.
+    Chủ hệ thống xác nhận 17/12/2026: *"Giữ chịu thuế"* (không chuyển sang truy lĩnh không tính thuế).
+  - Điều hoà: cộng vào "ĐH · di chuyển".
+- **Khoá:** kỳ đã qua mốc "Chi · khoá kỳ" thì không khai / duyệt được nữa.
+- Cột tổng hợp mới trong bảng lương: "Đò phà (đã duyệt, trong di chuyển)".
+
+**Khoá đầu vào KPI:** sau khi khoá kỳ, đầu vào KPI không bị nạp đè nữa (script nạp bỏ qua các dòng đã khoá).
+
+**Chưa có trong app (đợt sau):**
+- các danh sách nhập tay của thưởng (SVIP, không thưởng, BH019, phòng ban) chưa có màn nhập trên app;
+- thực đạt KPI tính từ DVBH;
+- khai năng lực KTV (gộp S4); KTV tự khai đò phà (hiện TNGS nhập thay); tải ảnh vé lên app (hiện dán link); bảng kê chi tiết theo nhóm km / dịch vụ đính kèm mail tạm tính (như sheet "0.Email LN tạm tính");
+- lương KTV (S4).
