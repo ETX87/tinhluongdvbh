@@ -1,5 +1,18 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-22 – MAY-00973 · (tài liệu) Soạn BRD "KPI Giám sát vào file KPI tháng"
+
+**Yêu cầu nguyên văn:** "MAY-00973" → "gửi BRD là cái gì?" → "Soạn BRD"
+
+**Đã làm:**
+- Soạn `de_xuat_may/BRD_MAY-00973_KPI_Giam_sat.txt` (để ở máy, không commit; nội dung dán vào nút "Gửi BRD" trên Mây). Bản này gồm:
+  - 12 chỉ tiêu Trưởng nhóm / Giám sát theo quy định KPI 11/2026, tổng trọng số 100%;
+  - cách chấm điểm nhóm 1 / nhóm 2;
+  - nguồn số cho từng chỉ tiêu: 9 chỉ tiêu lấy từ các sheet có sẵn, 3 chỉ tiêu nhập từ nguồn ngoài;
+  - 6 quyết định cần Giám đốc chốt (Q1–Q6).
+- Việc đang "Đang xem xét" (Loại 3 — Giám đốc duyệt) nên chưa sửa file KPI tháng.
+- Phần nhập thẻ phạt từ Excel (màn Thẻ phạt) code xong hôm nay. Phần này không thuộc MAY-00973 nên để chưa commit, chờ mã việc của app tính lương.
+
 ## 2026-12-18 – v0.012 · Màn sửa / cập nhật theo vai trò (khoá kỳ, chi trả, tham số, cổng CTV / Trạm, phản hồi, thẻ phạt)
 
 **Yêu cầu nguyên văn:** "lập kế hoạch các màn hình sửa chữa, cập nhật thông tin cho từng vai trò => phân tích chi tiết các tạo và xây dựn => triển khai lần lượt= > kiểm thử => đánh giá"
