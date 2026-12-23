@@ -369,6 +369,8 @@ không xoá được ở màn Các khoản. Với Trạm, phạt thẻ không tr
 **Khoá đầu vào KPI:** sau khi khoá kỳ, đầu vào KPI không bị nạp đè nữa (script nạp bỏ qua các dòng đã khoá).
 
 **Chưa có trong app (đợt sau):**
+- **kỳ mới chưa tính được bằng nút bấm** (soát 23/12/2026): ca lấy từ DVBH vào `ca_ky` chưa được chuyển sang `danh_gia_ca`; KPI đầu vào chưa có chỗ nhập (T10 nạp bằng script);
+- chặn ghi nhận chi / đánh dấu mốc khi HCNS kiểm, Trình EO chưa xong;
 - các danh sách nhập tay của thưởng (SVIP, không thưởng, BH019, phòng ban) chưa có màn nhập trên app;
 - thực đạt KPI tính từ DVBH;
 - khai năng lực KTV (gộp S4); KTV tự khai đò phà (hiện TNGS nhập thay); tải ảnh vé lên app (hiện dán link); bảng kê chi tiết theo nhóm km / dịch vụ đính kèm mail tạm tính (như sheet "0.Email LN tạm tính");

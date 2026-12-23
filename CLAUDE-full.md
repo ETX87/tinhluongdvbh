@@ -193,3 +193,7 @@ Tham số › Mã dịch vụ & đơn giá · Mã tiêu chuẩn · KTV / CTV / T
 ### Kiểm thử S0
 typecheck backend + frontend, `npm run build` xanh; chạy local, xem 8 màn ở 1440px và 390px (không tràn ngang, bảng → thẻ);
 API: mở kỳ 202611 tự nhận tham số 202610 · đồng bộ DVBH trả `CHUA_CO_KHOA_DVBH` · mốc sai tên → 400.
+
+## BRD TDH-060 (23/12/2026, chờ duyệt)
+`thiet-ke/TDH-060-tinh-luong-tu-dong.html`, dựng từ `.spec.py` cùng tên bằng `~/.claude/mau-BRD/dung_brd.py`. Sửa theo góp ý → tăng bản, giữ bản cũ `-vN.html`.
+Khoảng trống kỹ thuật cần làm sau khi duyệt: `ca_ky` → `danh_gia_ca`, nhập `kpi_dau_vao`, cổng DVBH, chặn chi / mốc nhảy cóc.

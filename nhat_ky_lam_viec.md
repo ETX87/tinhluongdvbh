@@ -1,5 +1,22 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-23 – TDH-060 · (tài liệu) BRD bản 1 "Tính lương tự động BO Bảo hành" theo mẫu chuẩn
+
+**Yêu cầu nguyên văn:** "TDH-060 · Chờ BRD · Hệ thống tính lương tự động BO Bảo hành (App Tính lương CTV / Trạm / KTV)" → "tạo fiel BRD"
+
+**Đã làm:** `thiet-ke/TDH-060-tinh-luong-tu-dong.html` (+ `.spec.py`), 8 bước = 8 mốc của kỳ lương, màn hình máy tính + điện thoại, phân quyền, nghiệm thu,
+7 câu xin Giám đốc chốt. Số trong màn hình là ví dụ. Không đổi code, không deploy.
+
+**Phát hiện khi đối chiếu code (ghi trong BRD, mục "Việc phải xong trước kỳ T12"):**
+- "Lấy ca từ DVBH" chỉ ghi bảng `ca_ky`; máy đề xuất + tính lương đọc `danh_gia_ca`, bảng này hiện chỉ có script T10 nạp → kỳ mới chưa tính được bằng nút bấm.
+- `kpi_dau_vao` / `kpi_ky` cũng chỉ có script T10 nạp, app chưa có chỗ nhập KPI.
+- Chưa thấy cổng `/api/partner/tinh-luong/ca` trong các bản mã DVBH trên máy.
+- Ghi nhận chi và đánh dấu mốc chưa bị chặn khi mốc trước (HCNS kiểm, Trình EO) chưa xong, khác yêu cầu trong SRS mục 4.
+
+**Kiểm thử:** dựng trang, xem ở 1200px và 390px; soát phép cộng trong các ví dụ.
+
+**Còn chờ:** Giám đốc duyệt BRD + 7 câu; bảng lương T11 đã chốt, logic Q3. Chưa duyệt thì chưa sửa code.
+
 ## 2026-12-22 – MAY-00973 · (tài liệu) Soạn BRD "KPI Giám sát vào file KPI tháng"
 
 **Yêu cầu nguyên văn:** "MAY-00973" → "gửi BRD là cái gì?" → "Soạn BRD"

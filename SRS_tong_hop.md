@@ -3,6 +3,8 @@
 > Trạng thái: bản đầu, dựng ngày 17/12/2026 từ phương án đã được Giám đốc duyệt (`BO_Bao_hanh_tinh_luong_AI_slideshow.html`, Phần 1)
 > và kế hoạch `KE_HOACH_TRIEN_KHAI_APP_TINH_LUONG.md`. Cập nhật khi chốt thêm yêu cầu.
 
+> BRD trình duyệt: `thiet-ke/TDH-060-tinh-luong-tu-dong.html` (bản 1, 23/12/2026, chờ Giám đốc duyệt).
+
 ## 1. Mục đích
 Thay 52 bước tính lương làm tay bằng Excel / Zalo / mail của BO Bảo hành bằng 1 app. Máy tính các phần lặp lại. Người chỉ rà ngoại lệ, duyệt, ký và chi.
 Đối tượng được tính lương: CTV, Trạm (lọc nước, điều hoà), KTV. Có thêm KPI của BO.
