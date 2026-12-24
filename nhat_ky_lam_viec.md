@@ -1,5 +1,19 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-24 – MAY-00973 · (tài liệu) BRD bản 3: ghi 7 câu đã chốt + nguyên nhân lệch với app DVBH
+
+**Chủ hệ thống trả lời 7 câu:** (1) 24h chỉ loại ca ở miền núi · (2) chỉ tiêu không phát sinh ca thì bỏ, quy đổi về thang 100% · (3) chốt KPI sau khi chốt lương KTV ·
+(4) nguyên văn "không, chỉ bỏ doanh thu khi tính mua linh kiện, không liên quan đến tính lương" → hỏi lại, chọn "Chỉ bỏ ở doanh thu" · (5) theo cột Trưởng nhóm
+cuối tháng · (6) chạy thử T11, chính thức T12/2026 · (7) nguyên văn "Lấy thẳng từ sheet của app DVBH => lệnh nhau thì phải tìm nguyên nhân để xử lý".
+
+**Đã làm:** `de_xuat_may/MAY-00973-kpi-giam-sat.html` bản 3, giữ bản 2 ở `…-v2.html` (để ở máy, không commit). Đọc công thức file KPI T10 và mã app DVBH để tìm nguyên nhân lệch:
+- 24h: DVBH chưa phân loại miền núi; file T10 chỉ bỏ ca miền núi quá 24h, vẫn giữ ca dưới 24h.
+- SLA: file T10 còn trừ khách hẹn lại + chờ linh kiện; DVBH dùng SLA mới.
+- Giải trình tồn: DVBH cộng theo ngày, chưa xét thiếu linh kiện. KTV mắc lỗi: hai bộ dữ liệu khác nhau. Doanh thu: DVBH chưa tách tỉnh, chưa có chỉ tiêu.
+- Hẹn lịch: cùng nguồn DVBH, không lệch.
+
+**Còn chờ:** duyệt BRD trên Mây; sau đó sửa app DVBH (24h, giải trình tồn, doanh thu; KTV mắc lỗi khi có nguồn) và dựng 2 sheet. Chưa sửa code.
+
 ## 2026-12-24 – MAY-00973 · (tài liệu) BRD bản 2 "KPI Giám sát trong file KPI tháng" dạng HTML theo mẫu chuẩn
 
 **Yêu cầu nguyên văn:** "tìm bản BRD: MAY-00973 Bổ sung chỉ số và công thức chấm điểm KPI Giám sát vào file KPI tháng" → "Dựng bản HTML"
