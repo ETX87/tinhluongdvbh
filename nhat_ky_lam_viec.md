@@ -1,5 +1,10 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-24 – MAY-00973 · Đính chính: việc này thuộc app DVBH, không thuộc app Tính lương
+
+Chủ hệ thống xác nhận MAY-00973 là file Excel "Chỉ số KPI tháng theo khu vực" tải từ app DVBH. BRD bản 1–3 trong `de_xuat_may/` sai phạm vi, không dùng.
+Bản 4 nằm ở repo DVBH: `thiet-ke/MAY-00973-kpi-giam-sat.html`.
+
 ## 2026-12-24 – MAY-00973 · (tài liệu) BRD bản 3: ghi 7 câu đã chốt + nguyên nhân lệch với app DVBH
 
 **Chủ hệ thống trả lời 7 câu:** (1) 24h chỉ loại ca ở miền núi · (2) chỉ tiêu không phát sinh ca thì bỏ, quy đổi về thang 100% · (3) chốt KPI sau khi chốt lương KTV ·
