@@ -1,5 +1,21 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-24 – MAY-00973 · (tài liệu) BRD bản 2 "KPI Giám sát trong file KPI tháng" dạng HTML theo mẫu chuẩn
+
+**Yêu cầu nguyên văn:** "tìm bản BRD: MAY-00973 Bổ sung chỉ số và công thức chấm điểm KPI Giám sát vào file KPI tháng" → "Dựng bản HTML"
+
+**Đã làm:** `de_xuat_may/MAY-00973-kpi-giam-sat.html` (+ `.spec.py`), 5 bước, 7 câu xin chốt. Để ở máy, KHÔNG commit: có ngưỡng / chỉ tiêu nội bộ, kho này công khai.
+Không đổi code, không đổi file KPI tháng.
+
+**Khác bản 1 (chữ):**
+- Thêm bảng đối chiếu nguồn với sheet "KPIs GS chốt 261222" của app DVBH (chỉ tiêu 8, 9 và 24h đang tính khác quy định) → câu 7 mới.
+- Câu 1 (24h miền núi): thêm cách hiểu "chỉ loại ca miền núi", vì quy định vẫn giao mức 24h cho cả 6 khu vực.
+- Bổ sung các loại ca không xét doanh thu theo Phụ lục 01.
+
+**Kiểm thử:** mức 6 khu vực chép theo quy định, tổng trọng số 100%, điểm ví dụ do script tính; xem trang ở 1200px và 390px.
+
+**Còn chờ:** Giám đốc duyệt BRD + 7 câu. Chưa duyệt thì chưa sửa file KPI tháng.
+
 ## 2026-12-23 – TDH-060 · (tài liệu) BRD bản 1 "Tính lương tự động BO Bảo hành" theo mẫu chuẩn
 
 **Yêu cầu nguyên văn:** "TDH-060 · Chờ BRD · Hệ thống tính lương tự động BO Bảo hành (App Tính lương CTV / Trạm / KTV)" → "tạo fiel BRD"
