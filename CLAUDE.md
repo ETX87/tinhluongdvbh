@@ -28,7 +28,7 @@ python scripts/nap_t10_luong.py   # file lương CTV/Trạm T10 ĐÃ CHỐT (.xl
    Mã việc dùng chung khi app chưa triển khai: **`TDH-060`** (chủ hệ thống 25/12/2026) ở đầu tiêu đề commit + nhật ký.
 2. Mỗi lần đổi code: cập nhật `nhat_ky_lam_viec.md` (mục mới ở ĐẦU) + `TONG_HOP_LOGIC.md` (+ `SRS_tong_hop.md` nếu yêu cầu đổi) + `CLAUDE-full.md` trong CÙNG commit.
 3. **Không đẩy dữ liệu thật**: Excel / báo cáo HTML / ảnh / `seed/` nằm trong `.gitignore` (tên KTV, số tiền). Không ghi khoá / mật khẩu vào tài liệu.
-4. Khoá bí mật (`SESSION_SECRET`, `GOOGLE_CLIENT_*`, `DVBH_TINH_LUONG_API_KEY`): `dat-khoa tinhluongdvbh <TEN>` — kho `etx87-khoa` trước, Cloudflare sau
+4. Khoá bí mật (`SESSION_SECRET`, `GOOGLE_CLIENT_*`, `DVBH_TINH_LUONG_API_KEY`, `CENTER3T_API_TOKEN`): `dat-khoa tinhluongdvbh <TEN>` — kho `etx87-khoa` trước, Cloudflare sau
    (`GOOGLE_CLIENT_*` dùng chung client → `--chi-kho`). Repo CÔNG KHAI: mã KTV / Trạm thật, số tiền từng người, tổng lương KHÔNG ghi vào file commit — để trong `seed/` (vd `seed/tinh_rieng.json`).
 5. **Không tự tạo tài nguyên Cloudflare** (D1, Worker, khoá) khi chưa hỏi chủ hệ thống. Deploy: `npm run deploy`; migration thật: `npm run db:migrate:remote`.
    **Mail:** `MAIL_CHE_DO` mặc định `thu` (không gửi). Chỉ đổi `that` khi chủ hệ thống cho phép; KHÔNG gửi mail thật tới CTV/Trạm để kiểm thử — dùng "Gửi thử cho tôi".
@@ -62,6 +62,7 @@ python scripts/nap_t10_luong.py   # file lương CTV/Trạm T10 ĐÃ CHỐT (.xl
 | Sửa tham số / đơn giá / phiên bản trên app | `routes/thamSoSua.ts` (`BANG_SUA`) |
 | **Cổng CTV / Trạm** (link ký HMAC, không đăng nhập) · phản hồi · thẻ phạt (KSNB) | `lib/congMa.ts` · `routes/cong.ts` · `routes/phanHoi.ts` · `routes/thePhat.ts` |
 | Q3: bảng giá linh kiện · chính sách (ngưỡng, tỷ lệ — số chỉ ở DB, không ghi vào mã) theo kỳ | `lib/giaQ3.ts` · `lib/chinhSachQ3.ts` |
+| Q3: đọc đơn Lada (không lưu thông tin khách) · kéo + so + lịch 06:15 | `lib/lada.ts` · `lib/keoQ3.ts` · `routes/q3Don.ts` |
 | Cổng DVBH + bảng trường cần / có | `backend/src/lib/dvbh.ts` (`TRUONG_CAN`, `keoCaDvbh`) |
 | Khoá đơn giá trong bảng mã | `backend/src/lib/thamSo.ts` (`DON_GIA_NHAN`) = `scripts/nap_t10.py` (`DON_GIA`) |
 | Lược đồ | `migrations/` |

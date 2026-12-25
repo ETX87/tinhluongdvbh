@@ -1,5 +1,13 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## v0.015 · Kéo đơn Q3 từ Lada (25/12/2026, chưa deploy) — phần 2/5 của BRD `thiet-ke/tinh-q3-tu-lada.html`
+- Migration 0013: `q3_don` (khoá ky + id_lada, `san_pham` JSON [{ma, ten, sl, duoi}], `con`) · `q3_lan_keo` (dang_chay|ok|loi|cho_xac_nhan).
+- `lib/lada.ts`: POST `/api/v1/export-excel-order-hidden-phone` (biến `CENTER3T_API_BASE`, secret `CENTER3T_API_TOKEN`), lát 4 ngày hẹn, thử lại 3 lần khi 429 / 5xx / mất mạng; tự giải nén xlsx (không thêm thư viện). Thiếu cột → `LADA_DOI_COT`.
+- `lib/keoQ3.ts`: `keoQ3` (1 `db.batch` duy nhất), `lichKeoQ3` (gọi từ cron mỗi phút). Lượt `dang_chay` quá 10 phút coi như chết.
+- `routes/q3Don.ts`: GET `/q3-don?ky=`; POST `/q3-don/keo` {ky, cho_giam?, ly_do?} — quyền `nhap`. `donQ3` dùng lại cho phần 3.
+- Đo: 6.666 đơn thô ≈ 0,8 giây CPU, ~2 giây / kỳ. Mã sản phẩm luôn có chữ số ("Phí trả góp:1" → ma null).
+- Bản thật cần khoá đọc Lada RIÊNG (không dùng chung khoá app Khiếu nại); chưa có khoá thì màn báo rõ, các phần khác vẫn chạy.
+
 ## v0.014 · Chính sách Q3 theo kỳ (25/12/2026, chưa deploy) — phần 1/5 của BRD `thiet-ke/tinh-q3-tu-lada.html`
 - Migration 0012: `q3_chinh_sach` (ky, du_lieu JSON `ChinhSachQ3`) · `q3_nguoi` (ky, tai_khoan, tinh_cho, hang, che_do chinh_thuc|thu_viec|ho_tro|loai).
 - `lib/chinhSachQ3.ts`: `kiemChinhSach` (danh sách lỗi), `gonChinhSach`, `napChinhSach` (lùi kỳ + danh sách người), `kyKhoaDungChinhSach`, `TINH_Q3`. KHÔNG đặt giá trị mặc định trong mã: kho công khai.

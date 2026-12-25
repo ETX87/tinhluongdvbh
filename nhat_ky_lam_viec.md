@@ -6,7 +6,7 @@
 
 **Các phần (mỗi phần 1 commit, chưa deploy tới khi duyệt trên Mây):**
 1. Chính sách Q3 theo kỳ + danh sách người (hạng, thử việc, gán tài khoản) — **xong, v0.014, chưa deploy**
-2. Kéo đơn Lada, nối ca DVBH (cần khoá đọc Lada)
+2. Kéo đơn Lada, nối ca DVBH — **xong, v0.015, chưa deploy** (bản thật cần khoá đọc Lada riêng)
 3. Tách tiền, tính Q3 tạm, xem trước ảnh hưởng khi đổi chính sách
 4. Cờ cảnh báo
 5. Duyệt, đưa vào khoản Q3 của bảng lương
@@ -15,6 +15,16 @@
 Số chính sách không nằm trong mã nguồn (kho công khai), chỉ trong cơ sở dữ liệu; bộ đầu tiên nạp từ file nội bộ ở `seed/`.
 **Kiểm thử phần 1:** API 26/26 (phân quyền, 8 loại số sai bị chặn, đọc lại đúng từng số, kỳ sau không đụng kỳ trước, khoá theo kỳ lương, chặn gán tài khoản vòng) ·
 form mở rồi lưu không sửa = không đổi gì · sửa 1 tỷ lệ rồi trả lại đúng · 390px không tràn. "Xem trước ảnh hưởng" làm ở phần 3 (cần có đơn).
+
+**Phần 2 đã làm (v0.015, yêu cầu "Làm tiếp phần 2"):** migration 0013 (`q3_don`, `q3_lan_keo`), `lib/lada.ts` (đọc file xuất Lada), `lib/keoQ3.ts` (kéo, so, ghi, lịch), `routes/q3Don.ts`, màn Kỳ lương › Q3 doanh thu.
+- **Who:** Làm lương / Quản trị bấm kéo; mọi vai trò xem. **When:** máy kéo 06:15 mỗi ngày (tháng này, thêm tháng trước tới ngày 15); bấm tay khi cần số mới ngay. **Where:** Kỳ lương › Q3 doanh thu.
+- **What:** lưu đơn Lada đủ điều kiện Q3 (Thành công, ngày hẹn trong kỳ, 4 tỉnh, đúng nguồn đơn), so tổng tiền với ca DVBH qua mã SC. Chưa tính tiền Q3 (phần 3). Không lưu tên, SĐT, địa chỉ khách.
+- **Why:** hết chép tay file Q3 (file T11 làm tay bị lệch dòng nên hoa hồng ra 0). **How:** mở màn → xem thẻ số, lọc cột "So với DVBH" → bấm dòng xem sản phẩm. Lada lỗi / đổi cột → không ghi gì, giữ số cũ;
+  số đơn giảm quá ngưỡng của chính sách → chờ người xác nhận kèm lý do; kỳ khoá → không kéo.
+**Kiểm thử phần 2 (Lada thật, chạy trên máy):** T10 1.624 đơn, trùng 1.624/1.624 với file xuất tay, 0 lệch tiền / mã ca; T11 1.859 đơn, chứa đủ 1.735/1.735 đơn 4 tỉnh của file Q3 làm tay, 0 lệch tiền. Mỗi kỳ kéo ~15 giây, kéo lại không đổi gì.
+So DVBH T10: 1.067 khớp, 4 lệch, 1 không thấy ca, 552 đơn không có mã ca (phần lớn thuộc 1 tài khoản dùng chung của trạm). Lada giả lập 29/29 (sai khoá, bận, mất mạng, file hỏng, đổi cột, đứt giữa chừng, giảm đơn, 2 lượt cùng lúc, kỳ khoá, lịch).
+Quyền: Xem / HCNS / Duyệt bấm kéo → 403. 390px không tràn.
+**Cần hỏi:** T11 có 124 đơn trên Lada mà file Q3 làm tay không có, trong đó 98 đơn của 1 tài khoản thợ PTDV không có mã ca.
 
 ## 2026-12-25 – TDH-060 · BRD tính Q3 tự động từ Lada (tài liệu, bản 1)
 

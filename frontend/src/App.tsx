@@ -15,6 +15,7 @@ import PhanHoi from "./pages/PhanHoi";
 import ThePhat from "./pages/ThePhat";
 import GiaQ3 from "./pages/GiaQ3";
 import ChinhSachQ3 from "./pages/ChinhSachQ3";
+import Q3DoanhThu from "./pages/Q3DoanhThu";
 import HopThu from "./pages/HopThu";
 import { HangSo, MaDichVu, MaTieuChuan } from "./pages/ThamSo";
 import NhanSu from "./pages/NhanSu";
@@ -61,6 +62,7 @@ function AppChinh() {
         <Route path="/ds-ca" element={<DsCa />} />
         <Route path="/mail" element={<HopThu />} />
         <Route path="/tam-tinh" element={<TamTinhTram />} />
+        <Route path="/q3" element={<Q3DoanhThu />} />
         <Route path="/chi-tra" element={<ChiTra />} />
         <Route path="/phan-hoi" element={<PhanHoi />} />
         <Route path="/the-phat" element={<ThePhat />} />

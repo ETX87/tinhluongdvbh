@@ -32,6 +32,17 @@ const THONG_DIEP: Record<string, string> = {
   QUA_NHIEU: "Đã gửi quá nhiều lần.",
   KHONG_DUOC: "Không thực hiện được.",
   DA_CO: "Đã có.",
+  CHUA_CO_CHINH_SACH: "Kỳ này chưa có chính sách Q3 — tạo ở Tham số › Chính sách Q3.",
+  DANG_KEO: "Đang có người (hoặc máy) kéo kỳ này, chờ vài phút.",
+  CHUA_CO_KHOA_LADA: "Chưa có khoá đọc Lada cho app này — báo Quản trị.",
+  LADA_HTTP_401: "Lada từ chối khoá đọc (sai hoặc hết hạn) — báo Quản trị.",
+  LADA_HTTP_403: "Khoá đọc Lada không có quyền xuất đơn — báo Quản trị.",
+  LADA_HTTP_429: "Lada đang bận, thử lại sau vài phút.",
+  LADA_KHONG_KET_NOI: "Không kết nối được Lada, thử lại sau vài phút.",
+  LADA_FILE_HONG: "File Lada trả về không đọc được — chưa ghi gì.",
+  LADA_DOI_COT: "Lada đã đổi tên cột trong file xuất — chưa ghi gì, báo Quản trị.",
+  LADA_THIEU_MA_TINH: "Tỉnh trong chính sách chưa có mã Lada.",
+  LADA_LOI: "Kéo từ Lada bị lỗi — chưa ghi gì.",
 };
 export const loiVN = (e: unknown) => {
   if (e instanceof ApiLoi) return (THONG_DIEP[e.ma] ?? e.ma) + (e.chiTiet ? ` (${String((e.chiTiet as any)?.chi_tiet ?? (e.chiTiet as any)?.ky ?? "")})` : "");

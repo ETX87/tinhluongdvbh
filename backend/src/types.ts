@@ -13,6 +13,9 @@ export interface Env {
   /** Khoa cong /api/partner/tinh-luong ben DVBH (chua co - xem lib/dvbh.ts). */
   DVBH_TINH_LUONG_API_KEY?: string;
   LINHKIEN_API_BASE: string;
+  /** Doc don Lada tinh Q3 (lib/lada.ts). TOKEN la secret; chua dat -> khong keo, cac phan khac van chay. */
+  CENTER3T_API_BASE?: string;
+  CENTER3T_API_TOKEN?: string;
   LOCAL_DEV_BYPASS_AUTH?: string;
   /** "that" = gui mail that qua Gmail; khac / khong dat = che do thu (khong gui) - lib/gmail.ts */
   MAIL_CHE_DO?: string;

@@ -20,6 +20,7 @@ export const NAV: MucGoc[] = [
     { to: "/ds-ca", label: "Danh sách theo ca", icon: "tag" },
     { to: "/luong", label: "Bảng lương CTV / Trạm", icon: "users" },
     { to: "/tam-tinh", label: "Tạm tính trạm", icon: "send" },
+    { to: "/q3", label: "Q3 doanh thu", icon: "trend" },
     { to: "/phan-hoi", label: "Phản hồi CTV / Trạm", icon: "clipboard" },
     { to: "/the-phat", label: "Thẻ phạt", icon: "tag" },
     { to: "/chi-tra", label: "Chi trả", icon: "check" },

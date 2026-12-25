@@ -353,7 +353,7 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 - Mỗi kỳ chọn cột giá dùng để tách tiền (mặc định giá Đồng Hành); ô trống thì lấy cột còn lại.
 - Nhập file: mẫu của app hoặc file "BẢNG GIÁ PTDV" của công ty; xem trước rồi mới ghi; mã không có trong file được giữ lại; cột không có trong file giữ giá cũ. Loại của mã mới do máy nhận theo tên / đầu mã, người sửa lại được.
 - Kỳ lương đã khoá đang dùng bảng nào thì bảng đó chỉ xem. Mọi thay đổi cần lý do, có nhật ký.
-- Phần tính Q3 trong app: chưa có (đang làm theo BRD `thiet-ke/tinh-q3-tu-lada.html`, phần 1/5 xong).
+- Phần tính Q3 trong app: chưa có (đang làm theo BRD `thiet-ke/tinh-q3-tu-lada.html`, phần 2/5 xong: đã có đơn, chưa tính tiền).
 
 **Chính sách Q3 (v0.014, `lib/chinhSachQ3.ts`, màn Tham số › Chính sách Q3):** mỗi kỳ 1 bộ; kỳ chưa có bộ riêng dùng bộ của kỳ gần nhất trước đó; bộ đang dùng cho kỳ đã khoá thì chỉ xem.
 - Gồm: 2 vùng (tỉnh, ngưỡng 3 bậc, ngày tách và ngưỡng giai đoạn 2, mức gói giá trị cao, thưởng mốc kèm tỷ lệ riêng LV2/LV3), tỷ lệ 4 loại doanh thu × 3 bậc, hệ số nguồn, hệ số năng suất, tỷ lệ thử việc, nguồn đơn Lada, ngưỡng cờ.
@@ -389,3 +389,11 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 - thực đạt KPI tính từ DVBH;
 - khai năng lực KTV (gộp S4); KTV tự khai đò phà (hiện TNGS nhập thay); tải ảnh vé lên app (hiện dán link); bảng kê chi tiết theo nhóm km / dịch vụ đính kèm mail tạm tính (như sheet "0.Email LN tạm tính");
 - lương KTV (S4).
+
+**Đơn Q3 từ Lada (v0.015, `lib/lada.ts`, `lib/keoQ3.ts`, màn Kỳ lương › Q3 doanh thu):**
+- Đơn thuộc kỳ theo **ngày hẹn**. Lấy đơn trạng thái Thành công, tỉnh và nguồn đơn theo chính sách Q3 của kỳ. Tên tỉnh bỏ tiền tố "Thành phố / Tỉnh" trước khi so.
+- Mã ca = `SC…` trong "Admin Ghi chú". Tài khoản = phần trong ngoặc của tên thợ; không có ngoặc thì tên bỏ dấu, nối gạch.
+- Máy kéo 06:15–06:59 (giờ VN), mỗi kỳ 1 lần / ngày, lỗi thử lại tối đa 3 lượt: tháng này, thêm tháng trước tới ngày 15. Làm lương / Quản trị kéo tay lúc nào cũng được; 1 kỳ chỉ 1 lượt cùng lúc.
+- Chỉ ghi khi kéo đủ cả kỳ. Đơn không còn trên Lada → giữ dòng, `con = 0`, không tính. Số đơn giảm quá "Cờ số đơn giảm" của chính sách → không ghi, chờ xác nhận có lý do. Kỳ đã khoá / chưa có chính sách → không kéo.
+- So với DVBH: cộng mọi đơn cùng mã ca rồi so với tiền sản phẩm + linh kiện + dịch vụ của ca (kỳ này và 2 kỳ liền kề): khớp · lệch · không có mã ca · không thấy ca · chưa có ca của kỳ.
+- Không lưu tên, SĐT, địa chỉ khách.

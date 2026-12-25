@@ -17,6 +17,7 @@ import { dangKyPhanHoi } from "./phanHoi";
 import { dangKyThePhat } from "./thePhat";
 import { dangKyGiaQ3 } from "./giaQ3";
 import { dangKyChinhSachQ3 } from "./chinhSachQ3";
+import { dangKyQ3Don } from "./q3Don";
 
 type C = Context<{ Bindings: Env }>;
 const r = new Hono<{ Bindings: Env }>();
@@ -60,6 +61,7 @@ dangKyPhanHoi(r, ghiNhatKy);
 dangKyThePhat(r, ghiNhatKy);
 dangKyGiaQ3(r, ghiNhatKy);
 dangKyChinhSachQ3(r, ghiNhatKy);
+dangKyQ3Don(r, ghiNhatKy);
 
 // ---------- Ky luong ----------
 r.get("/ky", async (c) => {
