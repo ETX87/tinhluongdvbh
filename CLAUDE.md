@@ -61,7 +61,7 @@ python scripts/nap_t10_luong.py   # file lương CTV/Trạm T10 ĐÃ CHỐT (.xl
 | **Khoá kỳ** (chặn mọi thao tác ghi sau "Chi · khoá kỳ") · chi trả | `routes/api.ts` (middleware, `KHOA_NGOAI_LE`) · `routes/chiTra.ts` |
 | Sửa tham số / đơn giá / phiên bản trên app | `routes/thamSoSua.ts` (`BANG_SUA`) |
 | **Cổng CTV / Trạm** (link ký HMAC, không đăng nhập) · phản hồi · thẻ phạt (KSNB) | `lib/congMa.ts` · `routes/cong.ts` · `routes/phanHoi.ts` · `routes/thePhat.ts` |
-| Bảng giá linh kiện tính Q3 theo kỳ | `lib/giaQ3.ts` · `routes/giaQ3.ts` |
+| Q3: bảng giá linh kiện · chính sách (ngưỡng, tỷ lệ — số chỉ ở DB, không ghi vào mã) theo kỳ | `lib/giaQ3.ts` · `lib/chinhSachQ3.ts` |
 | Cổng DVBH + bảng trường cần / có | `backend/src/lib/dvbh.ts` (`TRUONG_CAN`, `keoCaDvbh`) |
 | Khoá đơn giá trong bảng mã | `backend/src/lib/thamSo.ts` (`DON_GIA_NHAN`) = `scripts/nap_t10.py` (`DON_GIA`) |
 | Lược đồ | `migrations/` |

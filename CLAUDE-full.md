@@ -1,5 +1,12 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## v0.014 · Chính sách Q3 theo kỳ (25/12/2026, chưa deploy) — phần 1/5 của BRD `thiet-ke/tinh-q3-tu-lada.html`
+- Migration 0012: `q3_chinh_sach` (ky, du_lieu JSON `ChinhSachQ3`) · `q3_nguoi` (ky, tai_khoan, tinh_cho, hang, che_do chinh_thuc|thu_viec|ho_tro|loai).
+- `lib/chinhSachQ3.ts`: `kiemChinhSach` (danh sách lỗi), `gonChinhSach`, `napChinhSach` (lùi kỳ + danh sách người), `kyKhoaDungChinhSach`, `TINH_Q3`. KHÔNG đặt giá trị mặc định trong mã: kho công khai.
+- `routes/chinhSachQ3.ts`: GET `/q3-chinh-sach`; POST `/ghi`, `/sao`, `/nguoi`, `/nguoi-xoa` — quyền `nhap`.
+- FE `ChinhSachQ3.tsx`: form tiền = đồng, tỷ lệ = %; ô sai gửi null để máy chủ báo đúng chỗ. File nhập `.json` {du_lieu, nguoi} — bộ thật ở `seed/chinh-sach-q3-202611.json`.
+- Cổng 8787 bận (phiên khác) thì chạy cấu hình `worker-8790` trong `.claude/launch.json` (Worker phục vụ luôn `frontend/dist`).
+
 ## v0.013 · Bảng giá Q3 theo kỳ (25/12/2026, đã deploy)
 - Migration 0011: `gia_q3_ky` (ky, cot_gia dong_hanh|niem_yet) · `gia_q3` (PK ky, ma; loai thuong|mang_ro|korihome|goi_dv|phi_dv; gia_ny, gia_dh).
 - `lib/giaQ3.ts`: `loaiTheoTen` (đầu mã 201201 = màng RO; tên "Lõi lọc RO…" cũng là màng), `kyGiaQ3` (lùi về kỳ trước), `kyKhoaDungGia`, `giaDung`, `napGiaQ3` (dùng cho phần tính Q3 sau này).

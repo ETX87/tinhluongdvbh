@@ -32,6 +32,7 @@ export const NAV: MucGoc[] = [
     { to: "/tham-so/tieu-chuan", label: "Mã tiêu chuẩn", icon: "clipboard" },
     { to: "/tham-so/hang-so", label: "Hằng số & bảng nhỏ", icon: "gear" },
     { to: "/tham-so/gia-q3", label: "Bảng giá Q3", icon: "tag" },
+    { to: "/tham-so/chinh-sach-q3", label: "Chính sách Q3", icon: "clipboard" },
     { to: "/nhan-su", label: "KTV / CTV / Trạm", icon: "users" },
   ] },
   { to: "/nguon", label: "Hệ thống", icon: "shield", con: [

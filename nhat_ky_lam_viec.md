@@ -5,11 +5,16 @@
 **Yêu cầu nguyên văn:** "Đồng ý cả 8" (8 câu ở BRD `thiet-ke/tinh-q3-tu-lada.html` bản 1)
 
 **Các phần (mỗi phần 1 commit, chưa deploy tới khi duyệt trên Mây):**
-1. Chính sách Q3 theo kỳ + danh sách người (hạng, thử việc, gán tài khoản) — (đang làm)
+1. Chính sách Q3 theo kỳ + danh sách người (hạng, thử việc, gán tài khoản) — **xong, v0.014, chưa deploy**
 2. Kéo đơn Lada, nối ca DVBH (cần khoá đọc Lada)
 3. Tách tiền, tính Q3 tạm, xem trước ảnh hưởng khi đổi chính sách
 4. Cờ cảnh báo
 5. Duyệt, đưa vào khoản Q3 của bảng lương
+
+**Phần 1 đã làm (v0.014):** migration 0012 (`q3_chinh_sach`, `q3_nguoi`), `lib/chinhSachQ3.ts`, `routes/chinhSachQ3.ts`, màn Tham số › Chính sách Q3 (xem, sửa, sao kỳ, nhập từ file, người xử lý riêng).
+Số chính sách không nằm trong mã nguồn (kho công khai), chỉ trong cơ sở dữ liệu; bộ đầu tiên nạp từ file nội bộ ở `seed/`.
+**Kiểm thử phần 1:** API 26/26 (phân quyền, 8 loại số sai bị chặn, đọc lại đúng từng số, kỳ sau không đụng kỳ trước, khoá theo kỳ lương, chặn gán tài khoản vòng) ·
+form mở rồi lưu không sửa = không đổi gì · sửa 1 tỷ lệ rồi trả lại đúng · 390px không tràn. "Xem trước ảnh hưởng" làm ở phần 3 (cần có đơn).
 
 ## 2026-12-25 – TDH-060 · BRD tính Q3 tự động từ Lada (tài liệu, bản 1)
 

@@ -353,7 +353,13 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 - Mỗi kỳ chọn cột giá dùng để tách tiền (mặc định giá Đồng Hành); ô trống thì lấy cột còn lại.
 - Nhập file: mẫu của app hoặc file "BẢNG GIÁ PTDV" của công ty; xem trước rồi mới ghi; mã không có trong file được giữ lại; cột không có trong file giữ giá cũ. Loại của mã mới do máy nhận theo tên / đầu mã, người sửa lại được.
 - Kỳ lương đã khoá đang dùng bảng nào thì bảng đó chỉ xem. Mọi thay đổi cần lý do, có nhật ký.
-- Phần tính Q3 trong app: chưa có.
+- Phần tính Q3 trong app: chưa có (đang làm theo BRD `thiet-ke/tinh-q3-tu-lada.html`, phần 1/5 xong).
+
+**Chính sách Q3 (v0.014, `lib/chinhSachQ3.ts`, màn Tham số › Chính sách Q3):** mỗi kỳ 1 bộ; kỳ chưa có bộ riêng dùng bộ của kỳ gần nhất trước đó; bộ đang dùng cho kỳ đã khoá thì chỉ xem.
+- Gồm: 2 vùng (tỉnh, ngưỡng 3 bậc, ngày tách và ngưỡng giai đoạn 2, mức gói giá trị cao, thưởng mốc kèm tỷ lệ riêng LV2/LV3), tỷ lệ 4 loại doanh thu × 3 bậc, hệ số nguồn, hệ số năng suất, tỷ lệ thử việc, nguồn đơn Lada, ngưỡng cờ.
+- Đã chốt 25/12/2026: miền Nam tách từ ngày 24; hệ số nguồn = 1; hệ số năng suất = 1 tới khi có dữ liệu ngày công; đơn thuộc kỳ theo ngày hẹn; mọi lõi Korihome tính như màng RO.
+- Người xử lý riêng (theo tài khoản Lada): thử việc, hỗ trợ mức tối thiểu, hạng LV2/LV3, gán doanh thu tài khoản thợ về trạm (không gán vòng), loại tài khoản dùng chung. Không có trong danh sách = chính thức, LV1.
+- Máy chủ chặn số vô lý (bậc không tăng dần, tỷ lệ trên 50%, tỉnh ngoài 4 tỉnh…). Mọi lần sửa cần lý do, nhật ký giữ bộ cũ. Làm lương sửa, mọi vai trò xem.
 
 **Tiền đò phà (v0.006):**
 - **Khai:** theo mã ca. KTV và bảng lương (lọc nước / điều hoà) lấy theo ca. Bắt buộc có link ảnh vé / biên lai hoặc mô tả; số tiền > 0 và ≤ 5 triệu.
