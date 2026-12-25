@@ -1,5 +1,13 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-25 – TDH-060 · BRD tính Q3 tự động từ Lada (tài liệu, bản 1)
+
+**Yêu cầu nguyên văn:** "viết BRD phần tính Q3 tự động từ Lada"
+
+**Đã làm:** `thiet-ke/tinh-q3-tu-lada.html` (+ `.spec.py`), 5 bước: chính sách Q3 theo kỳ → máy kéo đơn Lada → tách tiền, tính tạm → xử lý cờ → duyệt, vào bảng lương.
+Ngưỡng, tỷ lệ thưởng, số tiền từng người không ghi trong BRD (kho công khai) — bản nội bộ ở `seed/`.
+**Chờ:** chủ hệ thống chốt 9 câu cuối BRD, khoá đọc Lada cho app, file Q3 T10. Chưa viết code.
+
 ## 2026-12-25 – TDH-060 · v0.013 · Bảng giá linh kiện tính Q3, đổi theo từng kỳ
 
 **Yêu cầu nguyên văn:** "đây là bảng giá tham khảo, xây dựng bảng giá này thành setting có thể thay đổi theo từng kỳ Q3" · "Q3 này chỉ tập trung ở 1 số tỉnh chứ không phải toàn quốc" → "Đúng 4 tỉnh"
