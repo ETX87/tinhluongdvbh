@@ -1,6 +1,6 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
-## 2026-12-25 – TDH-060 · v0.013 (chưa deploy) · Bảng giá linh kiện tính Q3, đổi theo từng kỳ
+## 2026-12-25 – TDH-060 · v0.013 · Bảng giá linh kiện tính Q3, đổi theo từng kỳ
 
 **Yêu cầu nguyên văn:** "đây là bảng giá tham khảo, xây dựng bảng giá này thành setting có thể thay đổi theo từng kỳ Q3" · "Q3 này chỉ tập trung ở 1 số tỉnh chứ không phải toàn quốc" → "Đúng 4 tỉnh"
 
@@ -11,6 +11,8 @@ của từng mã linh kiện, mỗi kỳ 1 bảng. *Vì sao:* Lada chỉ có mã
 **Đã làm:** migration 0011 (`gia_q3_ky`, `gia_q3`), `lib/giaQ3.ts`, `routes/giaQ3.ts`, màn `GiaQ3.tsx`, bộ đọc file `lib/docGiaQ3.ts` (nhận cả sheet ẩn).
 **Kiểm thử (máy local):** phân quyền ghi (Xem / HCNS / Duyệt bị chặn) · xem trước không ghi · file lỗi không ghi gì · nhập lại y hệt = 0 thay đổi · sửa kỳ sau không đụng kỳ trước ·
 kỳ chưa có bảng dùng bảng gần nhất trước đó · kỳ lương khoá thì khoá luôn bảng giá đang dùng · 11/11 mã màng / Korihome trên đơn T11 nhận đúng loại · điện thoại 390px.
+**Deploy 25/12/2026** (chủ hệ thống: "Đồng ý deploy"; không cần mã Mây vì không đổi luồng, quy trình, cách tính): commit `39f88dd`, build từ bản sạch; migration 0011 remote; Version ID `ac9b1e83`.
+Kiểm app thật: trang mở 200, API chưa đăng nhập 401, dev-login 404, bản 0.013. Bảng giá trên app thật còn trống — Làm lương nhập file.
 **Còn lại:** phần tính Q3 từ Lada (kéo đơn, tính, cảnh báo) chưa có trong app.
 
 ## 2026-12-25 – TDH-060 · Phân tích đánh giá ca, tỷ lệ khớp, BRD đánh giá ca tự động, phân tích Q3 (tài liệu)

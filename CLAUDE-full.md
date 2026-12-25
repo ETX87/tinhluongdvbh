@@ -1,6 +1,6 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
-## v0.013 · Bảng giá Q3 theo kỳ (25/12/2026, chưa deploy)
+## v0.013 · Bảng giá Q3 theo kỳ (25/12/2026, đã deploy)
 - Migration 0011: `gia_q3_ky` (ky, cot_gia dong_hanh|niem_yet) · `gia_q3` (PK ky, ma; loai thuong|mang_ro|korihome|goi_dv|phi_dv; gia_ny, gia_dh).
 - `lib/giaQ3.ts`: `loaiTheoTen` (đầu mã 201201 = màng RO; tên "Lõi lọc RO…" cũng là màng), `kyGiaQ3` (lùi về kỳ trước), `kyKhoaDungGia`, `giaDung`, `napGiaQ3` (dùng cho phần tính Q3 sau này).
 - `routes/giaQ3.ts`: GET `/gia-q3`; POST `/gia-q3/nhap` (`xem_truoc`), `/sua`, `/sao`, `/cai-dat` — quyền `nhap`. Ghi 500 dòng / câu qua `json_each`.
