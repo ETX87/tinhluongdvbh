@@ -1,7 +1,38 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "worker", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:worker"], "port": 8787 },
-    { "name": "frontend", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:frontend"], "port": 5173 }
+    {
+      "name": "worker",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev:worker"
+      ],
+      "port": 8787
+    },
+    {
+      "name": "frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev:frontend"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "worker-8790",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "wrangler",
+        "dev",
+        "--port",
+        "8790",
+        "--inspector-port",
+        "9390",
+        "--persist-to",
+        ".wrangler/state"
+      ],
+      "port": 8790
+    }
   ]
 }
