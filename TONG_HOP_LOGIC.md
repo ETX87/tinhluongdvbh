@@ -353,7 +353,7 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 - Mỗi kỳ chọn cột giá dùng để tách tiền (mặc định giá Đồng Hành); ô trống thì lấy cột còn lại.
 - Nhập file: mẫu của app hoặc file "BẢNG GIÁ PTDV" của công ty; xem trước rồi mới ghi; mã không có trong file được giữ lại; cột không có trong file giữ giá cũ. Loại của mã mới do máy nhận theo tên / đầu mã, người sửa lại được.
 - Kỳ lương đã khoá đang dùng bảng nào thì bảng đó chỉ xem. Mọi thay đổi cần lý do, có nhật ký.
-- Phần tính Q3 trong app: chưa có (đang làm theo BRD `thiet-ke/tinh-q3-tu-lada.html`, phần 2/5 xong: đã có đơn, chưa tính tiền).
+- Phần tính Q3 trong app: chưa có (đang làm theo BRD `thiet-ke/tinh-q3-tu-lada.html`, phần 3/5 xong: có Q3 tạm, chưa vào bảng lương).
 
 **Chính sách Q3 (v0.014, `lib/chinhSachQ3.ts`, màn Tham số › Chính sách Q3):** mỗi kỳ 1 bộ; kỳ chưa có bộ riêng dùng bộ của kỳ gần nhất trước đó; bộ đang dùng cho kỳ đã khoá thì chỉ xem.
 - Gồm: 2 vùng (tỉnh, ngưỡng 3 bậc, ngày tách và ngưỡng giai đoạn 2, mức gói giá trị cao, thưởng mốc kèm tỷ lệ riêng LV2/LV3), tỷ lệ 4 loại doanh thu × 3 bậc, hệ số nguồn, hệ số năng suất, tỷ lệ thử việc, nguồn đơn Lada, ngưỡng cờ.
@@ -392,8 +392,18 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 
 **Đơn Q3 từ Lada (v0.015, `lib/lada.ts`, `lib/keoQ3.ts`, màn Kỳ lương › Q3 doanh thu):**
 - Đơn thuộc kỳ theo **ngày hẹn**. Lấy đơn trạng thái Thành công, tỉnh và nguồn đơn theo chính sách Q3 của kỳ. Tên tỉnh bỏ tiền tố "Thành phố / Tỉnh" trước khi so.
-- Mã ca = `SC…` trong "Admin Ghi chú". Tài khoản = phần trong ngoặc của tên thợ; không có ngoặc thì tên bỏ dấu, nối gạch.
+- Mã ca = `SC…` trong "Admin Ghi chú"; không có thì nhận mã cũ (7 số đầu 1, hoặc T + 5 số). Tài khoản = phần trong ngoặc của tên thợ; không có ngoặc thì tên bỏ dấu, nối gạch.
 - Máy kéo 06:15–06:59 (giờ VN), mỗi kỳ 1 lần / ngày, lỗi thử lại tối đa 3 lượt: tháng này, thêm tháng trước tới ngày 15. Làm lương / Quản trị kéo tay lúc nào cũng được; 1 kỳ chỉ 1 lượt cùng lúc.
 - Chỉ ghi khi kéo đủ cả kỳ. Đơn không còn trên Lada → giữ dòng, `con = 0`, không tính. Số đơn giảm quá "Cờ số đơn giảm" của chính sách → không ghi, chờ xác nhận có lý do. Kỳ đã khoá / chưa có chính sách → không kéo.
 - So với DVBH: cộng mọi đơn cùng mã ca rồi so với tiền sản phẩm + linh kiện + dịch vụ của ca (kỳ này và 2 kỳ liền kề): khớp · lệch · không có mã ca · không thấy ca · chưa có ca của kỳ.
 - Không lưu tên, SĐT, địa chỉ khách.
+
+**Tính Q3 tạm (v0.016, `lib/tinhQ3.ts`, tab Người):** tính trực tiếp mỗi lần mở, không lưu; chưa vào bảng lương.
+- Tách 1 đơn: màng RO + lõi Korihome = giá Bảng giá Q3 × số lượng (không vượt tổng đơn). Đơn có gói dịch vụ → phần còn lại là tiền gói (từ mức "gói giá trị cao" của vùng thì là gói cao). Không có gói → hàng thường.
+- Mã màng / Korihome chưa có giá → tiền nằm ở loại còn lại, đơn bị đánh dấu "thiếu giá" (đơn 0đ không đánh dấu).
+- Vùng của người = nơi có nhiều đơn hơn (bằng nhau thì miền Bắc). Doanh thu gộp theo "Doanh thu tính cho" ở danh sách người xử lý riêng.
+- Bậc xét trên tổng doanh thu; tỷ lệ của bậc áp cho **toàn bộ** doanh thu từng loại, nhân hệ số nguồn và hệ số năng suất. Vùng có ngày tách: xét bậc riêng 2 giai đoạn bằng 2 bộ ngưỡng.
+- Thưởng mốc = tỷ lệ mốc cao nhất đạt được × tổng doanh thu cả tháng (LV2 / LV3 dùng tỷ lệ riêng nếu có); không nhân hệ số.
+- Thử việc: tỷ lệ thử việc × doanh thu, không bậc, không mốc. Hỗ trợ tối thiểu: dưới ngưỡng vẫn hưởng bậc 1. Không tính Q3: 0đ.
+- Mỗi dòng tiền làm tròn tới đồng rồi mới cộng.
+- **Xem trước ảnh hưởng** (form Chính sách Q3): tính thử bản đang sửa trên 1 kỳ đã có đơn, so với bản đang lưu; không ghi gì. Thêm tỉnh / nguồn đơn mới thì phải lưu rồi kéo lại mới có số đủ.

@@ -38,3 +38,7 @@
 .gd-p .moc-ds .so.ok{background:var(--teal-500,#2fb350);color:#fff;box-shadow:none}
 .gd-p .moc-ds .so.cur{background:var(--amber-500,#ff9500);color:#fff;box-shadow:none}
 @media (max-width:979px){.gd-p .moc-ds .d{grid-template-columns:26px 1fr auto}.gd-p .moc-ds .d .an{display:none}}
+/* tab chu tren thanh tren: chu tab dang chon theo mau thuong hieu (--brand-ink la trang), khong bi o tim / nut ep mat tab */
+.gd .tabs button.on{color:var(--brand)}
+@media (min-width:980px){.gd .top .tabs{flex-shrink:0!important}}
+@media (min-width:980px) and (max-width:1500px){.gd .top:has(.tabs) .kychon .tt,.gd .top:has(.tabs) .rl.gt{display:none}}   /* nhuong cho cho tab + cong cu bang; trang thai ky van xem o Tien do ky */

@@ -50,6 +50,8 @@ function* dongXml(xml: string): Generator<Map<string, string>> {
 }
 const chuan = (s: unknown) => String(s ?? "").normalize("NFC").trim();
 const ngay = (s: string) => { const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : null; };
+/** Ma ca trong ghi chu: SC… ; ca tiep nhan truoc giua T10/2026 dung ma cu (7 so dau 1, hoac T + 5 so) */
+export const maCa = (ghi: string) => ghi.match(/SC\d{5,}/)?.[0] ?? ghi.match(/(?<![\dA-Za-z])(?:1\d{6}|T\d{5})(?![\dA-Za-z])/)?.[0] ?? null;
 /** Lada (va app khac) ghi ten tinh 2 kieu: "Hà Nội" / "Thành phố Hà Nội" -> bo tien to */
 const tenTinh = (s: string) => s.replace(/^(Thành phố|Tỉnh|TP\.?)\s+/i, "");
 /** "DVBH-(ten.mb1) KTV …" -> "ten.mb1"; tai khoan khong co ID trong ngoac -> ten bo dau noi gach (vd "bh-tram-…-101058") */
@@ -79,7 +81,7 @@ export async function docFileLada(buf: ArrayBuffer): Promise<DonLada[]> {
     const id = g("id"), hen = ngay(g("hen"));
     if (!id || !hen) continue;
     const t = g("tong").replace(/[^\d-]/g, "");
-    ra.push({ id_lada: id, ma_ca: g("ghi").match(/SC\d{5,}/)?.[0] ?? null, ktv: g("ktv").slice(0, 150), tai_khoan: idTaiKhoan(g("ktv")) || "khong-ro", tinh: tenTinh(g("tinh")), ngay_hen: hen, ngay_chot: ngay(g("chot")),
+    ra.push({ id_lada: id, ma_ca: maCa(g("ghi")), ktv: g("ktv").slice(0, 150), tai_khoan: idTaiKhoan(g("ktv")) || "khong-ro", tinh: tenTinh(g("tinh")), ngay_hen: hen, ngay_chot: ngay(g("chot")),
       nguon_lead: g("nguon"), loai_lead: g("loai") || null, trang_thai: g("tt"), san_pham: tachSanPham(g("sp")), tong: t ? Number(t) : 0 });
   }
   if (!c) throw new Error("LADA_FILE_HONG");

@@ -115,11 +115,25 @@ function tuForm(f: F, soMoc: number): unknown {
     nguon_lead: (f.nguon_lead ?? "").split("\n").map((s) => s.trim()).filter(Boolean), canh_bao: { sat_nguong: dp(f.cb_nguong), don_giam: dp(f.cb_giam) } };
 }
 
+interface AnhHuong { ky_thu: string; cac_ky: string[]; so_don: number; truoc: { tong: number; nguoi: number } | null; sau: { tong: number; nguoi: number }; them_pham_vi: string[];
+  doi: { tai_khoan: string; ten: string | null; ktv: string | null; dt: number; truoc: number; sau: number }[] }
+/** Ket qua tinh thu: tong + tung nguoi doi so (backend /q3-chinh-sach/xem-truoc) */
+function HopAnhHuong({ x, onKy }: { x: AnhHuong; onKy: (ky: string) => void }) {
+  const dau = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${tien(Math.abs(n))}`, chenh = x.sau.tong - (x.truoc?.tong ?? 0);
+  return <div className="card" style={{ marginTop: 10, fontSize: 13.5 }}>
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}><b>Tính thử trên</b><select value={x.ky_thu} onChange={(e) => onKy(e.target.value)} title="Kỳ tính thử" style={{ width: "auto" }}>{x.cac_ky.map((k) => <option key={k} value={k}>{kyNhan(k)}</option>)}</select><span className="ghichu">{x.so_don.toLocaleString("vi-VN")} đơn</span></div>
+    <p style={{ margin: "8px 0 4px" }}>{x.truoc ? <>Tổng Q3 {tien(x.truoc.tong)} → <b>{tien(x.sau.tong)}</b> ({chenh ? dau(chenh) : "không đổi"}) · số người đạt {x.truoc.nguoi} → <b>{x.sau.nguoi}</b></> : <>Kỳ này chưa có chính sách cũ để so. Tổng Q3 <b>{tien(x.sau.tong)}</b> · {x.sau.nguoi} người đạt</>}</p>
+    {x.them_pham_vi.length > 0 && <p className="so-duong" style={{ margin: "4px 0" }}>Tỉnh / nguồn đơn mới thêm ({x.them_pham_vi.join(", ")}) chưa có đơn trong kỳ thử, nên số trên còn thiếu. Lưu xong cần kéo lại từ Lada.</p>}
+    {x.doi.length ? <div style={{ maxHeight: 260, overflow: "auto" }}>{x.doi.map((d) => <div key={d.tai_khoan} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "5px 0", borderTop: "1px solid #f0f0f3" }}><span style={{ minWidth: 0, overflowWrap: "anywhere" }}><b>{d.tai_khoan}</b> <span className="ghichu">{d.ten ?? ""} · doanh thu {tien(d.dt)}</span></span><span style={{ textAlign: "right", whiteSpace: "nowrap" }}>{tien(d.truoc)} → <b>{tien(d.sau)}</b><br /><span className="ghichu">{dau(d.sau - d.truoc)}</span></span></div>)}</div> : <p className="ghichu" style={{ margin: 0 }}>Không ai đổi số.</p>}
+  </div>;
+}
+
 function TamSua({ ky, cu, tinh, onClose, onXong }: { ky: string | null; cu: Cs | null; tinh: string[]; onClose: () => void; onXong: (k?: string) => void }) {
   const toast = useToast();
   const soMoc = Math.max(SO_MOC, (cu?.vung.bac.moc.length ?? 0) + 1, (cu?.vung.nam.moc.length ?? 0) + 1);
   const [f, setF] = useState<F>(() => raForm(cu)), [k, setK] = useState(ky ? hienKy(ky) : ""), [lyDo, setLyDo] = useState(""), [loi, setLoi] = useState<string[]>([]);
-  const o = (n: string, nhan: string, kieu: "numeric" | "decimal" | "text" = "numeric") => <label key={n}>{nhan}<input inputMode={kieu} value={f[n] ?? ""} onChange={(e) => setF({ ...f, [n]: e.target.value })} /></label>;
+  const [ah, setAh] = useState<AnhHuong | null>(null);
+  const o = (n: string, nhan: string, kieu: "numeric" | "decimal" | "text" = "numeric") => <label key={n}>{nhan}<input inputMode={kieu} value={f[n] ?? ""} onChange={(e) => { setF({ ...f, [n]: e.target.value }); setAh(null); }} /></label>;
   const ok = async () => {
     const kk = docKy(k);
     if (!kyDung(kk)) return toast("Nhập kỳ dạng tháng/năm, vd 11/2026");
@@ -127,11 +141,20 @@ function TamSua({ ky, cu, tinh, onClose, onXong }: { ky: string | null; cu: Cs |
     try { const r = await api.post<{ khong_doi?: boolean }>("/q3-chinh-sach/ghi", { ky: kk, du_lieu: tuForm(f, soMoc), ly_do: lyDo }); toast(r.khong_doi ? "Không có gì thay đổi" : "Đã lưu chính sách Q3"); onXong(kk); }
     catch (e) { const l = loiDs(e); if (l) setLoi(l); else toast(loiVN(e)); }
   };
+  const xemTruoc = async (kyThu?: string) => {
+    const kk = docKy(k);
+    if (!kyDung(kk)) return toast("Nhập kỳ dạng tháng/năm, vd 11/2026");
+    setLoi([]);
+    try { setAh(await api.post<AnhHuong>("/q3-chinh-sach/xem-truoc", { ky: kk, du_lieu: tuForm(f, soMoc), ky_thu: kyThu })); }
+    catch (e) { setAh(null); const l = loiDs(e); if (l) setLoi(l); else toast(loiVN(e)); }
+  };
   const h = (t: string) => <h4 style={{ margin: "16px 0 6px", fontSize: 14 }}>{t}</h4>;
   return (
     <TamTruot tieuDe={ky ? `Sửa chính sách Q3 · ${kyNhan(ky)}` : "Nhập chính sách Q3"} onClose={onClose} nutOk="Lưu" onOk={ok} rong={760}>
       <p className="ghichu">Tiền gõ số đồng, tỷ lệ gõ phần trăm (vd 7 hoặc 1,5). 4 tỉnh áp Q3: {tinh.join(", ")}.</p>
       <div className="form-luoi">{!ky && <label>Áp từ kỳ (tháng/năm)<input value={k} onChange={(e) => setK(e.target.value)} placeholder="vd 11/2026" /></label>}<label>Lý do (bắt buộc)<input value={lyDo} onChange={(e) => setLyDo(e.target.value)} /></label></div>
+      <div style={{ marginTop: 10 }}><button className="btn sm" onClick={() => xemTruoc()}>Xem trước ảnh hưởng</button> <span className="ghichu">Tính thử trên đơn đã kéo, chưa lưu gì.</span></div>
+      {ah && <HopAnhHuong x={ah} onKy={xemTruoc} />}
       <HopLoi ds={loi} />
       {(["bac", "nam"] as const).map((v) => <div key={v}>{h(f[`${v}_ten`] || v)}
         <div className="form-luoi">{o(`${v}_ten`, "Tên vùng", "text")}{o(`${v}_tinh`, "Tỉnh (cách nhau dấu phẩy)", "text")}{o(`${v}_goi`, "Gói giá trị cao từ")}</div>
@@ -144,7 +167,7 @@ function TamSua({ ky, cu, tinh, onClose, onXong }: { ky: string | null; cu: Cs |
       {TEN_LOAI.map(([l, t]) => <div key={l} style={{ display: "grid", gridTemplateColumns: "minmax(0,1.6fr) repeat(3,minmax(0,1fr))", gap: 8, marginBottom: 6, alignItems: "end" }} className="form-luoi"><span style={{ fontSize: 13.5, paddingBottom: 8 }}>{t}</span>{[0, 1, 2].map((i) => o(`tl_${l}${i}`, l === "thuong" ? `Bậc ${i + 1}` : "", "decimal"))}</div>)}
       {h("Hệ số, nguồn đơn, cảnh báo")}
       <div className="form-luoi">{o("he_so_nguon", "Hệ số nguồn", "decimal")}{o("he_so_nang_suat", "Hệ số năng suất", "decimal")}{o("thu_viec", "Thử việc (% mọi doanh thu)", "decimal")}{o("cb_nguong", "Cờ sát ngưỡng ± %", "decimal")}{o("cb_giam", "Cờ số đơn giảm quá %", "decimal")}
-        <label style={{ gridColumn: "1 / -1" }}>Nguồn đơn Lada được tính (mỗi dòng 1 nguồn)<textarea value={f.nguon_lead ?? ""} onChange={(e) => setF({ ...f, nguon_lead: e.target.value })} /></label></div>
+        <label style={{ gridColumn: "1 / -1" }}>Nguồn đơn Lada được tính (mỗi dòng 1 nguồn)<textarea value={f.nguon_lead ?? ""} onChange={(e) => { setF({ ...f, nguon_lead: e.target.value }); setAh(null); }} /></label></div>
     </TamTruot>
   );
 }

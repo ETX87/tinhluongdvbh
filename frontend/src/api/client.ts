@@ -33,6 +33,8 @@ const THONG_DIEP: Record<string, string> = {
   KHONG_DUOC: "Không thực hiện được.",
   DA_CO: "Đã có.",
   CHUA_CO_CHINH_SACH: "Kỳ này chưa có chính sách Q3 — tạo ở Tham số › Chính sách Q3.",
+  CHUA_CO_DON_Q3: "Chưa kỳ nào có đơn Q3 để tính thử — kéo đơn ở Kỳ lương › Q3 doanh thu trước.",
+  CHUA_CO_BANG_GIA_Q3: "Kỳ tính thử chưa có bảng giá Q3 — tạo ở Tham số › Bảng giá Q3.",
   DANG_KEO: "Đang có người (hoặc máy) kéo kỳ này, chờ vài phút.",
   CHUA_CO_KHOA_LADA: "Chưa có khoá đọc Lada cho app này — báo Quản trị.",
   LADA_HTTP_401: "Lada từ chối khoá đọc (sai hoặc hết hạn) — báo Quản trị.",

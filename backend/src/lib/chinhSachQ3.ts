@@ -68,7 +68,7 @@ export function gonChinhSach(d: any): ChinhSachQ3 {
 export interface NguoiQ3 { tai_khoan: string; tinh_cho: string | null; hang: string; che_do: string; ghi_chu: string | null }
 /** Chinh sach ap cho `ky` (ban cua chinh ky do hoac ky gan nhat truoc) + danh sach nguoi cung ban */
 export async function napChinhSach(db: D1Database, ky: string) {
-  const r = await db.prepare("SELECT ky, du_lieu, tao_boi, tao_luc, sua_boi, sua_luc FROM q3_chinh_sach WHERE ky <= ? ORDER BY ky DESC LIMIT 1").bind(ky).first<any>();
+  const r = await db.prepare("SELECT ky, du_lieu, tao_boi, tao_luc, sua_boi, sua_luc FROM q3_chinh_sach WHERE ky <= ? ORDER BY ky DESC LIMIT 1").bind(ky).first<{ ky: string; du_lieu: string; tao_boi: string; tao_luc: string; sua_boi: string | null; sua_luc: string | null }>();
   if (!r) return null;
   const nguoi = (await db.prepare(`SELECT q.tai_khoan, q.tinh_cho, q.hang, q.che_do, q.ghi_chu, q.sua_boi, q.sua_luc, n.ten FROM q3_nguoi q LEFT JOIN nhan_su n ON n.id = q.tai_khoan COLLATE NOCASE
     WHERE q.ky = ? ORDER BY q.tai_khoan`).bind(r.ky).all()).results as unknown as (NguoiQ3 & { ten: string | null; sua_boi: string; sua_luc: string })[];

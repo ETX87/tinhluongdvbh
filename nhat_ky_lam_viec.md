@@ -7,7 +7,7 @@
 **Các phần (mỗi phần 1 commit, chưa deploy tới khi duyệt trên Mây):**
 1. Chính sách Q3 theo kỳ + danh sách người (hạng, thử việc, gán tài khoản) — **xong, v0.014, chưa deploy**
 2. Kéo đơn Lada, nối ca DVBH — **xong, v0.015, chưa deploy** (bản thật cần khoá đọc Lada riêng)
-3. Tách tiền, tính Q3 tạm, xem trước ảnh hưởng khi đổi chính sách
+3. Tách tiền, tính Q3 tạm, xem trước ảnh hưởng khi đổi chính sách — **xong, v0.016, chưa deploy**
 4. Cờ cảnh báo
 5. Duyệt, đưa vào khoản Q3 của bảng lương
 
@@ -25,6 +25,15 @@ form mở rồi lưu không sửa = không đổi gì · sửa 1 tỷ lệ rồi
 So DVBH T10: 1.067 khớp, 4 lệch, 1 không thấy ca, 552 đơn không có mã ca (phần lớn thuộc 1 tài khoản dùng chung của trạm). Lada giả lập 29/29 (sai khoá, bận, mất mạng, file hỏng, đổi cột, đứt giữa chừng, giảm đơn, 2 lượt cùng lúc, kỳ khoá, lịch).
 Quyền: Xem / HCNS / Duyệt bấm kéo → 403. 390px không tràn.
 **Cần hỏi:** T11 có 124 đơn trên Lada mà file Q3 làm tay không có, trong đó 98 đơn của 1 tài khoản thợ PTDV không có mã ca.
+
+**Phần 3 đã làm (v0.016, yêu cầu "Làm tiếp phần 3"):** `lib/tinhQ3.ts` (tách tiền, ra bậc, ra tiền), tab **Người** ở Kỳ lương › Q3 doanh thu, nút **Xem trước ảnh hưởng** trong form Chính sách Q3, đọc thêm mã ca kiểu cũ trong ghi chú Lada.
+- **Who:** mọi vai trò xem Q3 tạm; Làm lương / Quản trị xem trước khi đổi chính sách. **When:** số tính lại ngay khi có đơn mới, đổi giá, đổi chính sách. **Where:** Q3 doanh thu › Người; Tham số › Chính sách Q3 › Sửa.
+- **What:** Q3 tạm từng người, tách 4 loại doanh thu, bậc, thưởng mốc, còn thiếu bao nhiêu để lên bậc. Chưa vào bảng lương (phần 5). **Why:** thay file Excel khó dò; mỗi số truy được tới đơn.
+- **How:** bấm 1 người → "vì sao ra số này" → Xem đơn. Đổi chính sách: sửa ô → Xem trước ảnh hưởng (chọn được kỳ thử) → Lưu. Chưa có bảng giá / chính sách → màn báo rõ.
+**Kiểm thử phần 3:** máy tính của app = bản tính Python độc lập, lệch 0đ ở cả 54 người T11 và 50 người T10 · T11 đúng bằng tổng đã phân tích trước · tổng 4 loại = tổng tiền đơn ở mọi đơn · 20 phép thử biên (đúng ngưỡng, ngày 23 / 24,
+LV2, thử việc, hỗ trợ, loại, gán người, thiếu giá, mã ca cũ) · xem trước 8 phép thử, không ghi gì · chạy máy tính này trên doanh thu DVBH đầy đủ T10: 3 / 4 người lệch −0,4% đến +2,8% so với tiền đã trả, 1 người cao hơn 13,1% (chưa rõ, chờ file Q3 T10).
+**Phát hiện:** Q3 T10 tính từ Lada thấp hơn thực trả vì (1) Lada thiếu nhiều đơn của ca làm ngày 1–8/10, từ 9/10 đủ khoảng 95–99% doanh thu ở 3 người đã dò; (2) doanh thu của 1 trạm nằm ở 3 tài khoản thợ, chưa gán về người đứng tên.
+**Cần chốt:** gán 3 tài khoản thợ trạm về ai (đổi đáng kể Q3 T10 và T11).
 
 ## 2026-12-25 – TDH-060 · BRD tính Q3 tự động từ Lada (tài liệu, bản 1)
 

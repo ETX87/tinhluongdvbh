@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiLoi, loiVN } from "../api/client";
 import { BangDemo } from "../gd/Bang";
@@ -7,11 +8,12 @@ import { TamTruot, useThanhTren, useToast } from "../gd/ThanhTren";
 import { ThanhViec } from "../components/ThanhViec";
 import { VaiTroToi, useQuyen } from "../lib/quyen";
 import { gioDu, kyNhan, ngayDu, tien, useKy } from "../lib/ky";
+import { CHE_DO, LOAI_Q3, TamNguoiQ3, trangThaiQ3, type NguoiQ3, type TienLoai } from "../components/NguoiQ3";
 
 interface Sp { ma: string | null; ten: string; sl: number; duoi: string | null }
-interface Don { id_lada: string; ma_ca: string | null; tai_khoan: string; ktv: string; tinh: string; ngay_hen: string; ngay_chot: string | null; nguon_lead: string; loai_lead: string | null; san_pham: Sp[]; tong: number; con: number; them_luc: string; doi_luc: string | null; tong_dvbh: number | null; kiem: string }
+interface Don { id_lada: string; ma_ca: string | null; tai_khoan: string; ktv: string; tinh: string; ngay_hen: string; ngay_chot: string | null; nguon_lead: string; loai_lead: string | null; san_pham: Sp[]; tong: number; con: number; them_luc: string; doi_luc: string | null; tong_dvbh: number | null; kiem: string; tinh_cho: string; tach: TienLoai | null; thieu_gia: string[] }
 interface Lan { id: number; bat_dau: string; xong_luc: string | null; boi: string; trang_thai: string; so_don: number | null; them: number | null; doi: number | null; mat: number | null; chi_tiet: string | null }
-interface Dl { rows: Don[]; lan_keo: Lan[]; khoa: boolean; co_khoa_lada: boolean; co_chinh_sach: boolean }
+interface Dl { rows: Don[]; nguoi: NguoiQ3[]; ky_chinh_sach: string | null; ky_gia: string | null; lan_keo: Lan[]; khoa: boolean; co_khoa_lada: boolean; co_chinh_sach: boolean }
 interface Kq { trang_thai: "ok" | "cho_xac_nhan"; so_don: number; them: number; doi: number; mat: number; cu?: number }
 const KIEM: Record<string, [string, string, string]> = {
   khop: ["Khớp DVBH", "b-ok", "Tổng tiền đơn bằng tổng tiền ca trong app"],
@@ -26,16 +28,22 @@ const so = (n: number) => n.toLocaleString("vi-VN");
 /** chi_tiet cua lan keo: "MA_LOI" hoac "MA_LOI: noi dung" -> cau tieng Viet */
 const loiLan = (s: string | null) => { const m = (s ?? "").match(/^([A-Z0-9_]+)(?:: (.*))?$/); return m ? loiVN(new ApiLoi(0, m[1], m[2] ? { chi_tiet: m[2] } : undefined)) : s ?? ""; };
 
-/** Q3 doanh thu, tab Don: don Lada cua ky + so voi ca DVBH (backend routes/q3Don.ts, BRD thiet-ke/tinh-q3-tu-lada.html buoc 2). */
+/** Q3 doanh thu: tab Nguoi (Q3 tam tung nguoi) + tab Don (don Lada, so voi ca DVBH). Backend routes/q3Don.ts, lib/tinhQ3.ts; BRD thiet-ke/tinh-q3-tu-lada.html buoc 2, 3. */
 export default function Q3DoanhThu() {
   const { ky } = useKy();
   const { nhap } = useQuyen();
   const qc = useQueryClient();
   const toast = useToast();
+  const [sp, setSp] = useSearchParams(), tab = sp.get("tab") === "don" ? "don" : "nguoi", locNguoi = sp.get("nguoi");
+  const datSp = (t: string, ng?: string) => { const n = new URLSearchParams(sp); n.set("tab", t); if (ng) n.set("nguoi", ng); else n.delete("nguoi"); setSp(n, { replace: true }); };
+  const [xemNg, setXemNg] = useState<NguoiQ3 | null>(null);
   const [ban, setBan] = useState(false), [xem, setXem] = useState<Don | null>(null), [tam, setTam] = useState<null | "lich_su" | "giam">(null);
   const q = useQuery({ queryKey: ["q3-don", ky], queryFn: () => api.get<Dl>(`/q3-don?ky=${ky}`), enabled: !!ky });
-  const d = q.data, rows = d?.rows ?? [], cuoi = d?.lan_keo[0], xongCuoi = d?.lan_keo.find((x) => x.trang_thai === "ok");
-  useThanhTren({ tieuDe: "Q3 doanh thu", phu: ky ? `${kyNhan(ky)}${d?.khoa ? " · đã khoá" : ""}` : undefined }, [ky, d?.khoa]);
+  const d = q.data, rows = d?.rows ?? [], ng = d?.nguoi ?? [], cuoi = d?.lan_keo[0], xongCuoi = d?.lan_keo.find((x) => x.trang_thai === "ok");
+  useThanhTren({ tieuDe: "Q3 doanh thu", phu: ky ? `${kyNhan(ky)}${d?.khoa ? " · đã khoá" : ""}` : undefined, tab, onTab: (t) => datSp(t),
+    tabs: [{ k: "nguoi", l: "Người", c: so(ng.length) }, { k: "don", l: "Đơn", c: so(rows.filter((x) => x.con).length) }] }, [ky, d, tab, sp.toString()]);
+  const n = useMemo(() => ({ dat: ng.filter((x) => x.q3 > 0).length, tong: ng.reduce((s, x) => s + x.q3, 0), sat: ng.filter((x) => trangThaiQ3(x)[0] === "Dưới ngưỡng").length, thieuGia: rows.filter((x) => x.thieu_gia.length).length }), [ng, rows]);
+  const rowsHien = useMemo(() => (locNguoi ? rows.filter((x) => x.tinh_cho === locNguoi && x.tach) : rows), [rows, locNguoi]);
   const k = useMemo(() => {
     const con = rows.filter((r) => r.con), dem = (x: string) => con.filter((r) => r.kiem === x).length, khop = dem("khop"), lech = dem("lech");
     return { con: con.length, tong: con.reduce((s, r) => s + r.tong, 0), khop, lech, khongMa: dem("khong_ma"), khongThay: dem("khong_thay"), chuaCo: dem("chua_co"), mat: rows.length - con.length, nguoi: new Set(con.map((r) => r.tai_khoan)).size };
@@ -52,16 +60,40 @@ export default function Q3DoanhThu() {
   const choXn = cuoi?.trang_thai === "cho_xac_nhan", chan = !d ? "Đang tải…" : d.khoa ? "Kỳ đã khoá — đơn giữ nguyên, không kéo nữa" : !d.co_khoa_lada ? "Chưa có khoá đọc Lada cho app này — báo Quản trị" : !d.co_chinh_sach ? "Kỳ này chưa có chính sách Q3 — tạo ở Tham số › Chính sách Q3" : null;
   return (
     <div className="gd-p">
-      <div className="g5" style={{ marginBottom: 10 }}>
+      {tab === "nguoi" ? <div className="g5" style={{ marginBottom: 10 }}>
+        <Kpi l="Q3 tạm tính" v={tien(n.tong)} s={`${so(n.dat)} người đạt · chưa duyệt`} cls={n.dat ? "ok" : ""} />
+        <Kpi l="Dưới ngưỡng" v={so(n.sat)} s="bấm từng người xem còn thiếu bao nhiêu" />
+        <Kpi l="Đơn thiếu giá" v={so(n.thieuGia)} s="mã màng / Korihome chưa có trong bảng giá" cls={n.thieuGia ? "cam" : ""} onClick={() => datSp("don")} />
+        <Kpi l="Đang dùng" v={d?.ky_chinh_sach ? `Chính sách ${d.ky_chinh_sach.slice(4)}/${d.ky_chinh_sach.slice(0, 4)}` : "Chưa có chính sách"} s={d?.ky_gia ? `Bảng giá Q3 ${d.ky_gia.slice(4)}/${d.ky_gia.slice(0, 4)}` : "Chưa có bảng giá Q3 — chưa tính được"} cls={d && (!d.ky_gia || !d.ky_chinh_sach) ? "cam" : ""} />
+      </div> : <div className="g5" style={{ marginBottom: 10 }}>
         <Kpi l="Đơn trong kỳ" v={so(k.con)} s={`${so(k.nguoi)} tài khoản · ${tien(k.tong)} đ`} />
         <Kpi l="Khớp tiền với DVBH" v={k.khop + k.lech ? `${(Math.floor((k.khop / (k.khop + k.lech)) * 1000) / 10).toLocaleString("vi-VN")}%` : "—"} s={k.khop + k.lech ? `${so(k.khop)} khớp · ${so(k.lech)} lệch` : "chưa có ca để so"} cls={k.lech ? "cam" : k.khop ? "ok" : ""} />
         <Kpi l="Không so được" v={so(k.khongMa + k.khongThay + k.chuaCo)} s={k.chuaCo ? `${so(k.khongMa)} không mã · ${so(k.chuaCo)} chưa có ca của kỳ` : `${so(k.khongMa)} không mã ca · ${so(k.khongThay)} không thấy ca`} cls={k.khongMa + k.khongThay ? "cam" : ""} />
         <Kpi l="Lần kéo đủ gần nhất" v={xongCuoi ? gioDu(xongCuoi.xong_luc).replace(/\/\d{4}/, "") : "Chưa kéo"} s={xongCuoi ? `${xongCuoi.boi} · ${k.mat ? `${so(k.mat)} đơn không còn trên Lada` : "không mất đơn nào"}` : "máy kéo 06:15 mỗi ngày"} onClick={() => setTam("lich_su")} />
-      </div>
+      </div>}
       {cuoi?.trang_thai === "loi" && <p className="so-duong" style={{ margin: "0 2px 8px" }}><b>Lần kéo {gioDu(cuoi.bat_dau)} bị lỗi:</b> {loiLan(cuoi.chi_tiet)} Bảng dưới vẫn là số của lần kéo đủ trước đó.</p>}
       {choXn && <p className="so-duong" style={{ margin: "0 2px 8px" }}><b>Số đơn giảm bất thường nên chưa ghi.</b> {cuoi!.chi_tiet}. Kiểm Lada rồi kéo lại, hoặc xác nhận để ghi.</p>}
+      {tab === "nguoi" ? <><p className="ghichu" style={{ margin: "0 2px 8px" }}>Số tạm, tính lại ngay khi có đơn mới, đổi giá hoặc đổi chính sách. Chưa vào bảng lương. Bấm 1 người để xem vì sao ra số này.</p>
+      <BangDemo<NguoiQ3> id="q3-nguoi-tinh" dong={ng} tieuDe="Q3 theo người" khoa={(r) => r.tai_khoan} bam={(r) => setXemNg(r)} soDongTrang={[50, 100]} tenFile={`q3-nguoi-${ky ?? ""}`}
+        cot={[
+          { k: "tai_khoan", l: "Người", t: "text", m: "title", v: (r) => `${r.tai_khoan} ${r.ten ?? r.ktv ?? ""}`, r: (r) => <span className="o-gon" title={r.ten ?? r.ktv ?? ""}><b>{r.tai_khoan}</b> <span className="ghichu">{r.ten ?? r.ktv ?? ""}</span></span> },
+          { k: "vung", l: "Vùng", t: "set", m: "meta", v: (r) => (r.vung === "bac" ? "Miền Bắc" : "Miền Nam") },
+          { k: "dt", l: "Doanh thu", t: "num", al: "r", m: "meta", r: (r) => tien(r.dt) },
+          { k: "q3", l: "Q3 tạm", t: "num", al: "r", m: "amt", r: (r) => <b>{tien(r.q3)}</b> },
+          { k: "tt", l: "Trạng thái", t: "set", m: "badge", v: (r) => trangThaiQ3(r)[0], r: (r) => <span className={`badge ${trangThaiQ3(r)[1]}`}>{trangThaiQ3(r)[0]}</span> },
+          { k: "bac", l: "Bậc", t: "set", v: (r) => (r.giai_doan.length ? r.giai_doan.map((g) => (g.ho_tro ? "1 (hỗ trợ)" : g.bac || "—")).join(" · ") : "—") },
+          ...LOAI_Q3.map(([l, t]) => ({ k: `l_${l}`, l: t, t: "num" as const, al: "r" as const, v: (r: NguoiQ3) => r.loai[l], r: (r: NguoiQ3) => (r.loai[l] ? tien(r.loai[l]) : "—") })),
+          { k: "moc", l: "Thưởng mốc", t: "num", al: "r", v: (r) => r.moc?.tien ?? 0, r: (r) => (r.moc ? tien(r.moc.tien) : "—") },
+          { k: "so_don", l: "Số đơn", t: "num", al: "r" },
+          { k: "so_khong_ma", l: "Đơn không mã ca", t: "num", al: "r" },
+          { k: "so_thieu_gia", l: "Đơn thiếu giá", t: "num", al: "r" },
+          { k: "hang", l: "Hạng", t: "set" }, { k: "che_do", l: "Chế độ", t: "set", v: (r) => CHE_DO[r.che_do] ?? r.che_do },
+        ]}
+        chanCot={(rs) => ({ dt: tien(rs.reduce((s, x) => s + x.dt, 0)), moc: tien(rs.reduce((s, x) => s + (x.moc?.tien ?? 0), 0)), q3: tien(rs.reduce((s, x) => s + x.q3, 0)) })}
+        trong={q.isLoading ? "Đang tải…" : chan ?? (!d?.ky_gia ? "Chưa có bảng giá Q3 cho kỳ này — tạo ở Tham số › Bảng giá Q3" : "Chưa có đơn — bấm Kéo từ Lada")} /></> : <>
+      {locNguoi && <p style={{ margin: "0 2px 8px" }}><button className="btn sm" onClick={() => datSp("don")} title="Bỏ lọc theo người">Đơn tính cho: <b>{locNguoi}</b> ×</button></p>}
       <p className="ghichu" style={{ margin: "0 2px 8px" }}>Đơn Lada trạng thái Thành công, ngày hẹn trong kỳ, tại 4 tỉnh áp Q3 và đúng nguồn đơn của chính sách. Bấm 1 dòng để xem sản phẩm.</p>
-      <BangDemo<Don> id="q3-don" dong={rows} tieuDe="Đơn Q3" khoa={(r) => r.id_lada} bam={(r) => setXem(r)} soDongTrang={[50, 100, 200]} tenFile={`q3-don-${ky ?? ""}`}
+      <BangDemo<Don> id="q3-don" dong={rowsHien} tieuDe="Đơn Q3" khoa={(r) => r.id_lada} bam={(r) => setXem(r)} soDongTrang={[50, 100, 200]} tenFile={`q3-don-${ky ?? ""}`}
         cot={[
           { k: "id_lada", l: "ID Lada", t: "text", m: "title" },
           { k: "ma_ca", l: "Mã ca", t: "text", v: (r) => r.ma_ca ?? "", r: (r) => r.ma_ca ?? "—" },
@@ -73,15 +105,18 @@ export default function Q3DoanhThu() {
           { k: "tong", l: "Tổng tiền", t: "num", al: "r", m: "amt", r: (r) => <b>{tien(r.tong)}</b> },
           { k: "tong_dvbh", l: "Tiền ca DVBH", t: "num", al: "r", v: (r) => r.tong_dvbh ?? "", r: (r) => (r.tong_dvbh == null ? "—" : tien(r.tong_dvbh)) },
           { k: "kiem", l: "So với DVBH", t: "set", m: "badge", v: (r) => KIEM[r.kiem][0], r: (r) => <span className={`badge ${KIEM[r.kiem][1]}`} title={KIEM[r.kiem][2]}>{KIEM[r.kiem][0]}</span> },
+          ...LOAI_Q3.map(([l, t]) => ({ k: `t_${l}`, l: t, t: "num" as const, al: "r" as const, v: (r: Don) => r.tach?.[l] ?? 0, r: (r: Don) => (r.tach?.[l] ? tien(r.tach[l]) : "—") })),
+          { k: "thieu_gia", l: "Mã thiếu giá", t: "text", v: (r) => r.thieu_gia.join(", "), r: (r) => (r.thieu_gia.length ? <span className="badge b-warn">{r.thieu_gia.join(", ")}</span> : "—") },
           { k: "so_sp", l: "Số sản phẩm", t: "num", al: "r", v: (r) => r.san_pham.length },
           { k: "sp", l: "Sản phẩm", t: "text", v: (r) => r.san_pham.map((x) => `${x.ma ?? ""} ${x.ten} x${x.sl}`).join("; "), r: (r) => <span className="o-gon">{r.san_pham.map((x) => x.ten).join("; ")}</span> },
           { k: "nguon_lead", l: "Nguồn đơn", t: "set" },
           { k: "loai_lead", l: "Loại lead", t: "set", v: (r) => r.loai_lead ?? "" },
         ]}
-        trong={q.isLoading ? "Đang tải…" : chan ?? "Chưa có đơn — bấm Kéo từ Lada"} />
-      {nhap && <ThanhViec buoc="Đơn Q3" vaiTro={<VaiTroToi />} moTa={ban ? "Đang kéo từ Lada, thường dưới 1 phút" : chan ?? "Máy tự kéo 06:15 mỗi ngày; bấm khi cần số mới ngay"}
+        trong={q.isLoading ? "Đang tải…" : chan ?? "Chưa có đơn — bấm Kéo từ Lada"} /></>}
+      {nhap && <ThanhViec buoc={tab === "nguoi" ? "Q3 tạm tính" : "Đơn Q3"} vaiTro={<VaiTroToi />} moTa={ban ? "Đang kéo từ Lada, thường dưới 1 phút" : chan ?? "Máy tự kéo 06:15 mỗi ngày; bấm khi cần số mới ngay"}
         chinh={choXn && !chan ? { label: "Ghi dù số đơn giảm…", onClick: () => setTam("giam"), tat: ban } : { label: ban ? "Đang kéo…" : rows.length ? "Kéo lại từ Lada" : "Kéo từ Lada", onClick: () => keo(), tat: ban || !!chan }}
         phu={[...(choXn && !chan && !ban ? [{ label: "Kéo lại từ Lada", onClick: () => keo() }] : []), { label: "Lịch sử kéo", onClick: () => setTam("lich_su") }]} />}
+      {xemNg && <TamNguoiQ3 x={xemNg} onClose={() => setXemNg(null)} onDon={() => { const t = xemNg.tai_khoan; setXemNg(null); datSp("don", t); }} />}
       {xem && <TamDon x={xem} onClose={() => setXem(null)} />}
       {tam === "giam" && <TamGiam ban={ban} chiTiet={cuoi?.chi_tiet ?? ""} onClose={() => setTam(null)} onOk={keo} />}
       {tam === "lich_su" && <TamTruot tieuDe={`Lịch sử kéo · ${ky ? kyNhan(ky) : ""}`} onClose={() => setTam(null)} rong={560}>
@@ -95,7 +130,8 @@ export default function Q3DoanhThu() {
 
 function TamDon({ x, onClose }: { x: Don; onClose: () => void }) {
   const [n, , y] = KIEM[x.kiem];
-  const dong: [string, string][] = [["Mã ca", x.ma_ca ?? "không có"], ["Tài khoản", x.tai_khoan], ["Tên trên Lada", x.ktv], ["Tỉnh", x.tinh], ["Ngày hẹn", ngayDu(x.ngay_hen)], ["Ngày chốt", ngayDu(x.ngay_chot)], ["Nguồn đơn", x.nguon_lead], ["Tổng tiền đơn", `${tien(x.tong)} đ`], ["Tiền ca DVBH", x.tong_dvbh == null ? "—" : `${tien(x.tong_dvbh)} đ`], ["So với DVBH", n]];
+  const dong: [string, string][] = [["Mã ca", x.ma_ca ?? "không có"], ["Tài khoản", x.tai_khoan], ["Tên trên Lada", x.ktv], ["Tỉnh", x.tinh], ["Ngày hẹn", ngayDu(x.ngay_hen)], ["Ngày chốt", ngayDu(x.ngay_chot)], ["Nguồn đơn", x.nguon_lead], ["Tổng tiền đơn", `${tien(x.tong)} đ`], ["Tiền ca DVBH", x.tong_dvbh == null ? "—" : `${tien(x.tong_dvbh)} đ`], ["So với DVBH", n],
+    ...(x.tach ? LOAI_Q3.filter(([l]) => x.tach![l]).map(([l, t]): [string, string] => [`Tách: ${t.toLowerCase()}`, `${tien(x.tach![l])} đ`]) : []), ...(x.thieu_gia.length ? [["Mã thiếu giá", x.thieu_gia.join(", ")] as [string, string]] : [])];
   return (
     <TamTruot tieuDe={`Đơn ${x.id_lada}`} onClose={onClose} rong={560}>
       {dong.map(([a, b]) => <div key={a} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "6px 0", borderBottom: "1px solid #f0f0f3", fontSize: 13.5 }}><span className="ghichu">{a}</span><b style={{ textAlign: "right", minWidth: 0, overflowWrap: "anywhere" }}>{b}</b></div>)}

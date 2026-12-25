@@ -1,5 +1,13 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## v0.016 · Tính Q3 tạm + xem trước ảnh hưởng (25/12/2026, chưa deploy) — phần 3/5
+- `lib/tinhQ3.ts` (hàm thuần): `tachDon`, `trongPhamVi`, `tinhQ3(don, chinhSach, nguoi, bangGia)` → `KqNguoi[]` (giai_doan, moc, thu_viec, con_thieu). Không lưu bảng; phần 5 chụp bản duyệt.
+- GET `/q3-don` trả thêm `nguoi`, `ky_chinh_sach`, `ky_gia`; mỗi đơn có `tinh_cho`, `tach`, `thieu_gia` (~1,4 MB / kỳ, ~0,3 giây).
+- POST `/q3-chinh-sach/xem-truoc` {ky, du_lieu, ky_thu?} — quyền `nhap`, không ghi. Lỗi `CHUA_CO_DON_Q3`, `CHUA_CO_BANG_GIA_Q3`.
+- `maCa` (lib/lada.ts): SC… rồi mới tới mã cũ (`1` + 6 số, `T` + 5 số).
+- FE: `components/NguoiQ3.tsx`; màn Q3 dùng `?tab=nguoi|don&nguoi=`. `theme.css`: tab trên thanh trên không bị ép mất chỗ.
+- Mốc kiểm khi sửa cách tính: script và số thật ở `.tmp/` + `seed/PHAN_TICH_Q3.md` (không commit).
+
 ## v0.015 · Kéo đơn Q3 từ Lada (25/12/2026, chưa deploy) — phần 2/5 của BRD `thiet-ke/tinh-q3-tu-lada.html`
 - Migration 0013: `q3_don` (khoá ky + id_lada, `san_pham` JSON [{ma, ten, sl, duoi}], `con`) · `q3_lan_keo` (dang_chay|ok|loi|cho_xac_nhan).
 - `lib/lada.ts`: POST `/api/v1/export-excel-order-hidden-phone` (biến `CENTER3T_API_BASE`, secret `CENTER3T_API_TOKEN`), lát 4 ngày hẹn, thử lại 3 lần khi 429 / 5xx / mất mạng; tự giải nén xlsx (không thêm thư viện). Thiếu cột → `LADA_DOI_COT`.
