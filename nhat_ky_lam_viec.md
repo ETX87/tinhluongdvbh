@@ -1,5 +1,16 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-25 – TDH-060 · Tính Q3 tự động từ Lada: chốt BRD bản 2, chia 5 phần
+
+**Yêu cầu nguyên văn:** "Đồng ý cả 8" (8 câu ở BRD `thiet-ke/tinh-q3-tu-lada.html` bản 1)
+
+**Các phần (mỗi phần 1 commit, chưa deploy tới khi duyệt trên Mây):**
+1. Chính sách Q3 theo kỳ + danh sách người (hạng, thử việc, gán tài khoản) — (đang làm)
+2. Kéo đơn Lada, nối ca DVBH (cần khoá đọc Lada)
+3. Tách tiền, tính Q3 tạm, xem trước ảnh hưởng khi đổi chính sách
+4. Cờ cảnh báo
+5. Duyệt, đưa vào khoản Q3 của bảng lương
+
 ## 2026-12-25 – TDH-060 · BRD tính Q3 tự động từ Lada (tài liệu, bản 1)
 
 **Yêu cầu nguyên văn:** "viết BRD phần tính Q3 tự động từ Lada"

@@ -56,7 +56,7 @@ MB = ('<div class="mb"><div class="top"><span>Q3 · 12/2026</span><span class="c
       '<div class="ft"><span class="on">Duyệt (1)</span><span>Trả lại…</span></div></div>')
 
 BRD = {
-    "ten": "Tính Q3 tự động từ Lada", "ban": 1, "ngay": "25/12/2026", "lan": "đầy đủ", "ma_may": "TDH-060", "thay": "Bản đầu", "trang_thai": "Chờ chốt",
+    "ten": "Tính Q3 tự động từ Lada", "ban": 2, "ngay": "25/12/2026", "lan": "đầy đủ", "ma_may": "TDH-060", "thay": "Thay bản 1", "trang_thai": "Đã chốt nội dung · chờ duyệt trên Mây",
     "phu": "App Tính lương BO Bảo hành › Kỳ lương › <b>Q3 doanh thu</b> (màn mới) và Tham số › <b>Chính sách Q3</b> (màn mới). Tên người, mã đơn, doanh thu trong hình là minh hoạ. "
            "Ngưỡng, tỷ lệ thưởng và số tiền thật để ở bản nội bộ, không ghi ở đây vì kho mã công khai.",
     "hien_trang": [
@@ -123,18 +123,12 @@ BRD = {
         ("Cách kiểm", "Công thức: 88 / 88 và 39 / 39 khoản của bảng cũ. T10: đúng 4 người, <b>giải thích được mọi khoản lệch</b> trước khi dùng thật. T11: khớp với file Q3 đã sửa đúng dòng. "
                       "Giả lập Lada lỗi, đơn giảm bất thường, mã chưa có giá, đơn đổi sau duyệt. Điện thoại 390px."),
     ],
-    "da_chot": {"ngay": "25/12/2026", "y": ["Dữ liệu tính Q3 lấy từ Lada, không lấy từ DVBH.", "Q3 chỉ áp 4 tỉnh: Hà Nội, HCM, Bình Dương, Đồng Nai.", "Bảng giá linh kiện là cài đặt đổi được theo từng kỳ (đã có trên app, v0.013)."]},
-    "xin_chot": [
-        "<b>Miền Nam có xét bậc riêng cho đơn từ ngày 24 không?</b>" + ab("A · Không tách", "Cả tháng cộng 1 lần rồi xét bậc.", "T10: 1 người miền Nam lệch khoảng 5% so với số đã trả.", "B · Tách 1–23 và 24–cuối tháng", "Hai giai đoạn, mỗi giai đoạn 1 bộ ngưỡng.", "T10: cùng người đó chỉ lệch 0,1%.") + "Em đề xuất <b>B</b>.",
-        "<b>Hệ số nguồn khách KRF?</b>" + ab("A · Theo văn bản chính sách (nhỏ hơn 1)", "Q3 giảm tương ứng cho mọi người.", "Không khớp số đã trả T10.", "B · Bằng 1 như đang làm", "Giữ cách tính thực tế.", "T10 khớp với hệ số 1.") + "Em đề xuất <b>B</b>, và sửa lại văn bản cho khớp.",
-        "<b>Hệ số năng suất?</b> Văn bản: số ca thành công chia ngày công, tối đa 1. File đang gõ tay bằng 1 cho mọi người. Em đề xuất giữ <b>bằng 1</b> tới khi có dữ liệu ngày công trong app.",
-        "<b>Đơn thuộc kỳ nào?</b>" + ab("A · Theo ngày chốt đơn", "Đơn làm cuối tháng, chốt đầu tháng sau ⇒ sang kỳ sau.", "T11 có 58 đơn bị đẩy sang T12.", "B · Theo ngày hẹn trên Lada", "Cả 1.823 đơn trong file T11 có ngày hẹn thuộc T11.", "Đúng cách chọn đơn của file hiện tại.") + "Em đề xuất <b>B</b>.",
-        "<b>Lõi Korihome tính tỷ lệ riêng gồm những lõi nào?</b> File cũ chỉ tính lõi số 1 và số 2; tên trong chính sách là “lõi Korihome” nói chung. Em đề xuất <b>mọi lõi Korihome</b>; ảnh hưởng rất nhỏ.",
-        "<b>Ai được hưởng Q3, và 1 người có nhiều tài khoản Lada thì sao?</b> T10 đã trả cho 3 KTV và 1 CTV. Có trạm dùng nhiều tài khoản thợ trên Lada. Em đề xuất: KTV + CTV + Trạm ở 4 tỉnh đều xét; "
-        "tài khoản thợ của trạm <b>không tự gộp</b>, Làm lương gán tay; loại tài khoản dùng chung của công ty.",
-        "<b>Ai duyệt Q3, và HCNS còn nhập khoản Q3 tay không?</b> Em đề xuất <b>Vũ (Quản lý duyệt)</b> duyệt, hạn ngày 9; tắt nhập tay Q3 khi phần này chạy.",
-        "<b>Các vai trò khác có được xem Q3 từng người không?</b> Hiện mọi vai trò đã duyệt đều xem được bảng lương. Em đề xuất giữ như vậy; nếu muốn kín hơn thì chỉ Làm lương, Quản lý duyệt, Quản trị.",
-        "<b>Cần anh cung cấp:</b> khoá đọc Lada cho app Tính lương (dùng chung khoá của app Khiếu nại hay xin khoá riêng — em đề xuất <b>khoá riêng</b> để thu hồi được từng app), và <b>file Q3 T10</b> để giải thích khoản lệch 17,5%.",
-    ],
-    "ban_cu": [],
+    "da_chot": {"ngay": "25/12/2026", "y": [
+        "Dữ liệu tính Q3 lấy từ Lada, không lấy từ DVBH. Chỉ áp 4 tỉnh: Hà Nội, HCM, Bình Dương, Đồng Nai.", "Bảng giá linh kiện là cài đặt đổi được theo từng kỳ (đã có trên app, v0.013).",
+        "Miền Nam <b>tách 2 giai đoạn</b> 1–23 và 24–cuối tháng, xét bậc riêng.", "Hệ số nguồn khách KRF = <b>1</b> như đang làm; sửa lại văn bản chính sách cho khớp.",
+        "Hệ số năng suất = <b>1</b> cho tới khi app có dữ liệu ngày công.", "Đơn thuộc kỳ theo <b>ngày hẹn</b> trên Lada.", "<b>Mọi lõi Korihome</b> tính tỷ lệ riêng (cùng nhóm màng RO).",
+        "KTV, CTV, Trạm ở 4 tỉnh đều xét. Tài khoản thợ của trạm <b>không tự gộp</b>, Làm lương gán tay; loại tài khoản dùng chung của công ty.",
+        "<b>Vũ (Quản lý duyệt)</b> duyệt Q3, hạn ngày 9; tắt nhập tay khoản Q3 khi phần này chạy.", "Mọi vai trò xem được Q3 từng người (như bảng lương hiện nay)."]},
+    "xin_chot": ["<b>Còn cần cung cấp:</b> khoá đọc Lada riêng cho app Tính lương; file Q3 T10 để giải thích khoản lệch 17,5% của 1 người trước khi dùng tính lương thật."],
+    "ban_cu": ['<a href="tinh-q3-tu-lada-v1.html">bản 1 (25/12/2026, trước khi chốt)</a>'],
 }
