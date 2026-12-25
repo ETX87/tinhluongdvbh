@@ -1,5 +1,12 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## v0.013 · Bảng giá Q3 theo kỳ (25/12/2026, chưa deploy)
+- Migration 0011: `gia_q3_ky` (ky, cot_gia dong_hanh|niem_yet) · `gia_q3` (PK ky, ma; loai thuong|mang_ro|korihome|goi_dv|phi_dv; gia_ny, gia_dh).
+- `lib/giaQ3.ts`: `loaiTheoTen` (đầu mã 201201 = màng RO; tên "Lõi lọc RO…" cũng là màng), `kyGiaQ3` (lùi về kỳ trước), `kyKhoaDungGia`, `giaDung`, `napGiaQ3` (dùng cho phần tính Q3 sau này).
+- `routes/giaQ3.ts`: GET `/gia-q3`; POST `/gia-q3/nhap` (`xem_truoc`), `/sua`, `/sao`, `/cai-dat` — quyền `nhap`. Ghi 500 dòng / câu qua `json_each`.
+- FE `lib/docGiaQ3.ts` quét mọi sheet: mẫu app · "Mã vật tư/mã catalog" + "Giá NY" · "Mã SP" + "Giá Đề Xuất" (chỉ gói / phí dịch vụ). Cột nút Excel trên màn = cột file mẫu.
+- File giá, đơn Lada, phân tích Q3 nằm ở `seed/` (không commit).
+
 ## v0.012 · Màn theo vai trò M1–M5 (18/12/2026) — chi tiết `KE_HOACH_MAN_HINH_VAI_TRO.md`
 - Migration 0010: `chi_tra` (PK ky, ktv_id) · `phan_hoi` (giai_doan tam_tinh|phieu_luong, loai dong_y|khieu_nai|hoa_don|giai_trinh, trang_thai moi|dang_xu_ly|chap_nhan|tu_choi|xong)
   · `the_phat` (trang_thai ghi_nhan|da_giai_trinh|chot|huy, chot_tien).

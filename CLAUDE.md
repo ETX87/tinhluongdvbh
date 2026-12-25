@@ -25,6 +25,7 @@ python scripts/nap_t10_luong.py   # file lương CTV/Trạm T10 ĐÃ CHỐT (.xl
 ## Luật bắt buộc
 
 1. **Bump `APP_VERSION`** (`frontend/src/version.ts`, +0.001) trước mỗi lần deploy. **Commit trước, deploy sau**; commit xong `git push etx87 main` (repo công khai `ETX87/tinhluongdvbh`, tạo 18/12/2026).
+   Mã việc dùng chung khi app chưa triển khai: **`TDH-060`** (chủ hệ thống 25/12/2026) ở đầu tiêu đề commit + nhật ký.
 2. Mỗi lần đổi code: cập nhật `nhat_ky_lam_viec.md` (mục mới ở ĐẦU) + `TONG_HOP_LOGIC.md` (+ `SRS_tong_hop.md` nếu yêu cầu đổi) + `CLAUDE-full.md` trong CÙNG commit.
 3. **Không đẩy dữ liệu thật**: Excel / báo cáo HTML / ảnh / `seed/` nằm trong `.gitignore` (tên KTV, số tiền). Không ghi khoá / mật khẩu vào tài liệu.
 4. Khoá bí mật (`SESSION_SECRET`, `GOOGLE_CLIENT_*`, `DVBH_TINH_LUONG_API_KEY`): `dat-khoa tinhluongdvbh <TEN>` — kho `etx87-khoa` trước, Cloudflare sau
@@ -60,6 +61,7 @@ python scripts/nap_t10_luong.py   # file lương CTV/Trạm T10 ĐÃ CHỐT (.xl
 | **Khoá kỳ** (chặn mọi thao tác ghi sau "Chi · khoá kỳ") · chi trả | `routes/api.ts` (middleware, `KHOA_NGOAI_LE`) · `routes/chiTra.ts` |
 | Sửa tham số / đơn giá / phiên bản trên app | `routes/thamSoSua.ts` (`BANG_SUA`) |
 | **Cổng CTV / Trạm** (link ký HMAC, không đăng nhập) · phản hồi · thẻ phạt (KSNB) | `lib/congMa.ts` · `routes/cong.ts` · `routes/phanHoi.ts` · `routes/thePhat.ts` |
+| Bảng giá linh kiện tính Q3 theo kỳ | `lib/giaQ3.ts` · `routes/giaQ3.ts` |
 | Cổng DVBH + bảng trường cần / có | `backend/src/lib/dvbh.ts` (`TRUONG_CAN`, `keoCaDvbh`) |
 | Khoá đơn giá trong bảng mã | `backend/src/lib/thamSo.ts` (`DON_GIA_NHAN`) = `scripts/nap_t10.py` (`DON_GIA`) |
 | Lược đồ | `migrations/` |

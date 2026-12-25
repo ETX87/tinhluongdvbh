@@ -347,6 +347,14 @@ Chấp nhận KHÔNG tự sửa tiền — sửa ở Rà ngoại lệ / Các kho
 KSNB chốt (giữ hoặc sửa mức, sửa cần lý do) hoặc huỷ (lý do). Thẻ chốt = 1 khoản "Phạt thẻ" của kỳ (nguồn `the_phat:<id>`); huỷ / chốt lại thì khoản đổi theo; khoản này
 không xoá được ở màn Các khoản. Với Trạm, phạt thẻ không trừ trong thực lĩnh (như file tay — trừ riêng).
 
+**Bảng giá linh kiện tính Q3 (v0.013, `lib/giaQ3.ts`, màn Tham số › Bảng giá Q3):** Q3 chỉ áp 4 tỉnh Hà Nội, HCM, Bình Dương, Đồng Nai (chủ hệ thống chốt 25/12/2026) và có tỷ lệ riêng
+theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền theo linh kiện). Lada không có tiền từng món nên cần bảng giá:
+- Mỗi mã có loại (linh kiện thường / màng RO / lõi Korihome / gói dịch vụ / phí dịch vụ), giá niêm yết (gồm VAT), giá Đồng Hành. Mỗi kỳ 1 bảng; kỳ chưa có bảng dùng bảng của kỳ gần nhất trước đó.
+- Mỗi kỳ chọn cột giá dùng để tách tiền (mặc định giá Đồng Hành); ô trống thì lấy cột còn lại.
+- Nhập file: mẫu của app hoặc file "BẢNG GIÁ PTDV" của công ty; xem trước rồi mới ghi; mã không có trong file được giữ lại; cột không có trong file giữ giá cũ. Loại của mã mới do máy nhận theo tên / đầu mã, người sửa lại được.
+- Kỳ lương đã khoá đang dùng bảng nào thì bảng đó chỉ xem. Mọi thay đổi cần lý do, có nhật ký.
+- Phần tính Q3 trong app: chưa có.
+
 **Tiền đò phà (v0.006):**
 - **Khai:** theo mã ca. KTV và bảng lương (lọc nước / điều hoà) lấy theo ca. Bắt buộc có link ảnh vé / biên lai hoặc mô tả; số tiền > 0 và ≤ 5 triệu.
   Người khai: Quản trị, Làm lương, Rà công ca (nhập thay KTV).

@@ -13,6 +13,7 @@ import TamTinhTram from "./pages/TamTinhTram";
 import ChiTra from "./pages/ChiTra";
 import PhanHoi from "./pages/PhanHoi";
 import ThePhat from "./pages/ThePhat";
+import GiaQ3 from "./pages/GiaQ3";
 import HopThu from "./pages/HopThu";
 import { HangSo, MaDichVu, MaTieuChuan } from "./pages/ThamSo";
 import NhanSu from "./pages/NhanSu";
@@ -69,6 +70,7 @@ function AppChinh() {
         <Route path="/tham-so" element={<MaDichVu />} />
         <Route path="/tham-so/tieu-chuan" element={<MaTieuChuan />} />
         <Route path="/tham-so/hang-so" element={<HangSo />} />
+        <Route path="/tham-so/gia-q3" element={<GiaQ3 />} />
         <Route path="/nhan-su" element={<NhanSu />} />
         <Route path="/nguon" element={<NguonDuLieu />} />
         <Route path="/tai-khoan" element={<ChiQuanTri><TaiKhoan /></ChiQuanTri>} />

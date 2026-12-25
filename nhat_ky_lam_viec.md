@@ -1,5 +1,27 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-25 – TDH-060 · v0.013 (chưa deploy) · Bảng giá linh kiện tính Q3, đổi theo từng kỳ
+
+**Yêu cầu nguyên văn:** "đây là bảng giá tham khảo, xây dựng bảng giá này thành setting có thể thay đổi theo từng kỳ Q3" · "Q3 này chỉ tập trung ở 1 số tỉnh chứ không phải toàn quốc" → "Đúng 4 tỉnh"
+
+**5W1H:** *Ai:* Làm lương sửa, mọi vai trò xem. *Khi nào:* trước khi tính Q3 mỗi kỳ, hoặc khi công ty đổi giá. *Ở đâu:* Tham số › Bảng giá Q3. *Làm gì:* giá niêm yết + giá Đồng Hành + loại
+của từng mã linh kiện, mỗi kỳ 1 bảng. *Vì sao:* Lada chỉ có mã + số lượng + tổng đơn, không có tiền từng món, mà màng RO / Korihome / gói có tỷ lệ Q3 riêng.
+*Thế nào:* nhập file công ty hoặc file mẫu → xem trước thay đổi → ghi; tạo bảng giá kỳ mới bằng cách sao; sửa từng mã có lý do.
+
+**Đã làm:** migration 0011 (`gia_q3_ky`, `gia_q3`), `lib/giaQ3.ts`, `routes/giaQ3.ts`, màn `GiaQ3.tsx`, bộ đọc file `lib/docGiaQ3.ts` (nhận cả sheet ẩn).
+**Kiểm thử (máy local):** phân quyền ghi (Xem / HCNS / Duyệt bị chặn) · xem trước không ghi · file lỗi không ghi gì · nhập lại y hệt = 0 thay đổi · sửa kỳ sau không đụng kỳ trước ·
+kỳ chưa có bảng dùng bảng gần nhất trước đó · kỳ lương khoá thì khoá luôn bảng giá đang dùng · 11/11 mã màng / Korihome trên đơn T11 nhận đúng loại · điện thoại 390px.
+**Còn lại:** phần tính Q3 từ Lada (kéo đơn, tính, cảnh báo) chưa có trong app.
+
+## 2026-12-25 – TDH-060 · Phân tích đánh giá ca, tỷ lệ khớp, BRD đánh giá ca tự động, phân tích Q3 (tài liệu)
+
+**Yêu cầu nguyên văn:** "phân tích và liệt kê các vấn đề 1 case phải được đánh giá để có thể tính lương" · "tất cả các luồng đánh giá này, luồng nào tự động được, tôi cần xây giao diện minh bạch để xác định tắt bật hoặc thay đổi khi cần" ·
+"rà soát data thực tế để phân tích cách đánh giá chính xác cho từng tiêu chí… ghi rõ tỷ lệ khớp bao nhiêu %" · "đây là data tính Q3, giúp tôi phân tích tiếp phần này" · "app này chưa triển khai nên dùng chung mã" (TDH-060)
+
+**Đã làm:** `PHAN_TICH_DANH_GIA_CA.md` (13 nhóm tiêu chí) · `PHAN_TICH_TY_LE_KHOP.md` (đo trên T10: đề xuất máy tự chốt 88,2% ca, đúng 96,3%) · BRD bản 1 `thiet-ke/danh-gia-ca-tu-dong.html` (chờ chốt) ·
+phân tích Q3 giữ nội bộ ở `seed/` (có chính sách thưởng, số tiền từng người).
+**Còn lại:** chủ hệ thống chốt 6 câu cuối BRD; chưa viết code phần đánh giá ca tự động.
+
 ## 2026-12-24 – MAY-00973 · Đính chính: việc này thuộc app DVBH, không thuộc app Tính lương
 
 Chủ hệ thống xác nhận MAY-00973 là file Excel "Chỉ số KPI tháng theo khu vực" tải từ app DVBH. BRD bản 1–3 trong `de_xuat_may/` sai phạm vi, không dùng.
