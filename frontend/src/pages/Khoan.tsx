@@ -10,7 +10,7 @@ import { docFile, taiMau } from "../lib/docExcel";
 
 interface Khoan { id: number; ktv_id: string; ten: string | null; loai_nguoi: string | null; loai: string; so_tien: number; ghi_chu: string | null; nguon: string;
   tao_boi: string | null; tao_luc: string | null }
-interface Dl { rows: Khoan[]; ten_khoan: Record<string, string>; loai_duoc_nhap: string[]; khoa: boolean }
+interface Dl { rows: Khoan[]; ten_khoan: Record<string, string>; loai_duoc_nhap: string[]; khoa: boolean; q3_tu_dong?: boolean }
 const MAP: Record<string, string> = { "ID KTV": "ktv_id", "Loại khoản": "loai", "Số tiền": "so_tien", "Ghi chú": "ghi_chu" };
 
 /** Cac khoan theo nguoi (Q3, tru tien LK, truy linh / thu, phat the...) - thay file gui qua Zalo / mail. */
@@ -46,6 +46,7 @@ export default function Khoan() {
         <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 13, maxHeight: 180, overflow: "auto" }}>{loi.ds.map((x, i) => <li key={i}>Dòng dữ liệu thứ {x.dong}: {x.loi}</li>)}</ul>
         <button className="lnk" onClick={() => setLoi(null)}>Đóng ×</button>
       </div>}
+      {d?.q3_tu_dong && <p className="ghichu" style={{ margin: "0 2px 8px" }}>Q3 kỳ này do máy tính và duyệt ở Kỳ lương › Q3 doanh thu, không nhập tay ở đây.</p>}
       <BangDemo<Khoan> id="khoan" dong={d?.rows ?? []} tieuDe="Khoản" khoa={(r) => r.id} chon={coThe ? chon : undefined} onChon={coThe ? setChon : undefined}
         soDongTrang={[20, 50, 100, 500]} tenFile={`khoan-${ky}`}
         cot={[
@@ -55,7 +56,7 @@ export default function Khoan() {
           { k: "loai", l: "Loại khoản", t: "set", m: "badge", v: (r) => ten[r.loai] ?? r.loai },
           { k: "so_tien", l: "Số tiền", t: "num", al: "r", m: "amt", r: (r) => <b>{tien(r.so_tien)}</b> },
           { k: "ghi_chu", l: "Ghi chú", t: "text", r: (r) => <span className="o-gon" title={r.ghi_chu ?? ""}>{r.ghi_chu ?? ""}</span> },
-          { k: "nguon", l: "Nguồn", t: "set", v: (r) => (r.nguon.startsWith("excel:") ? "File Excel" : r.nguon === "tay" ? "Nhập tay" : r.nguon) },
+          { k: "nguon", l: "Nguồn", t: "set", v: (r) => (r.nguon.startsWith("excel:") ? "File Excel" : r.nguon === "tay" ? "Nhập tay" : r.nguon.startsWith("q3:") ? "Q3 đã duyệt" : r.nguon.startsWith("q3_chenh:") ? "Q3 chênh kỳ trước" : r.nguon) },
           { k: "tao_boi", l: "Người nhập", t: "set", m: "meta", v: (r) => r.tao_boi ?? "" },
           { k: "tao_luc", l: "Lúc", t: "date", v: (r) => r.tao_luc?.slice(0, 10) ?? "", r: (r) => gioDu(r.tao_luc) },
         ]}

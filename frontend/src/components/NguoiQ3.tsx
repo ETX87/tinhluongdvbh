@@ -16,10 +16,10 @@ const pt = (n: number) => `${(Math.round(n * 10000) / 100).toLocaleString("vi-VN
 const TEN = Object.fromEntries(LOAI_Q3) as Record<LoaiQ3, string>;
 const O = { padding: "6px 4px", borderBottom: "1px solid #f0f0f3" } as const, P = { ...O, textAlign: "right", whiteSpace: "nowrap" } as const;
 
-export function TamNguoiQ3({ x, onClose, onDon }: { x: NguoiQ3; onClose: () => void; onDon: () => void }) {
+export function TamNguoiQ3({ x, onClose, onDon }: { x: NguoiQ3; onClose: () => void; onDon?: () => void }) {
   const tach = x.giai_doan.length > 1;
   return (
-    <TamTruot tieuDe={`${x.ten ?? x.ktv ?? x.tai_khoan} · Q3 tạm`} onClose={onClose} nutOk={`Xem ${x.so_don.toLocaleString("vi-VN")} đơn`} onOk={onDon} rong={600}>
+    <TamTruot tieuDe={`${x.ten ?? x.ktv ?? x.tai_khoan} · Q3 tạm`} onClose={onClose} nutOk={onDon ? `Xem ${x.so_don.toLocaleString("vi-VN")} đơn` : undefined} onOk={onDon} rong={600}>
       <p style={{ margin: "0 0 4px", fontSize: 24, fontWeight: 700 }}>{tien(x.q3)} đ</p>
       <p className="ghichu" style={{ marginTop: 0 }}>{x.tai_khoan} · {x.vung === "bac" ? "Miền Bắc" : "Miền Nam"} · {x.hang} · {CHE_DO[x.che_do] ?? x.che_do} · doanh thu {tien(x.dt)} đ
         {(x.gom.length > 1 || x.gom[0] !== x.tai_khoan) && <> · gộp từ {x.gom.join(", ")}</>}</p>

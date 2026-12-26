@@ -85,7 +85,7 @@ export function DaiLuong({ tieuDe = "Theo giai đoạn", defs, dem, loi, chon, o
   );
 }
 
-export interface MocLuong { k: string; l: string; tt: "done" | "cur" | ""; ngay?: string; loi?: number; tip?: string; nhanLoi?: string /* thay chu "N loi" (vd "Quá hạn 3 ngày") */ }
+export interface MocLuong { k: string; l: string; tt: "done" | "cur" | ""; ngay?: string; loi?: number; tip?: string; anNhan?: boolean /* khong hien the "Dung han" (khong biet han / gio xong) */; nhanLoi?: string /* thay chu "N loi" (vd "Quá hạn 3 ngày") */ }
 /** luong chi tiet (demo flowPO): moc da qua xanh la (✓ + ngay), dang xu ly cam (Han ...), chua toi xam; cham do = so loi */
 /** v0.185: onChon -> bam moc = loc danh sach ben duoi theo giai doan (chon = moc dang loc, bam lai = bo loc) */
 export function LuongMoc({ ds, chon, onChon }: { ds: MocLuong[]; chon?: string | null; onChon?: (k: string | null) => void }) {
@@ -98,7 +98,7 @@ Bấm để ${chon === m.k ? "bỏ lọc" : "lọc danh sách bên dưới theo 
           <div className="dot">{m.tt === "done" ? "✓" : i + 1}{(m.loi ?? 0) > 0 && <span className="ex">{m.nhanLoi ? "!" : m.loi}</span>}</div>
           <div className="k">{m.k}</div><div className="nm">{m.k} · {m.l}</div>
           <div className="dl tnum">{m.tt === "done" ? m.ngay : m.tt === "cur" && m.ngay ? `Hạn ${m.ngay}` : ""}</div>
-          {m.tt && <span className={`tg ${m.loi ? "late" : m.tt === "cur" ? "wait" : "ok"}`}>{m.loi ? (m.nhanLoi ?? `${m.loi} lỗi`) : m.tt === "cur" ? "Đang xử lý" : "Đúng hạn"}</span>}
+          {m.tt && !(m.anNhan && !m.loi) && <span className={`tg ${m.loi ? "late" : m.tt === "cur" ? "wait" : "ok"}`}>{m.loi ? (m.nhanLoi ?? `${m.loi} lỗi`) : m.tt === "cur" ? "Đang xử lý" : "Đúng hạn"}</span>}
         </div>
       ))}
     </div>

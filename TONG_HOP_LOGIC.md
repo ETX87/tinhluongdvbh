@@ -228,7 +228,7 @@ Kết quả cuối = kết quả máy, cho tới khi người rà sửa.
 **Các khoản theo người (v0.005):** Q3, thưởng tháng/quý, truy lĩnh / truy thu, phạt thẻ, linh kiện mua thiếu / thu hồi / cắt mã / Sanaky, cọc, thu hộ, khoản tính riêng, khoản điều hoà.
 - **Cách nhập:** nhập tay, hoặc file Excel theo mẫu (cột: ID KTV, Loại khoản, Số tiền, Ghi chú; loại ghi bằng mã hoặc tên tiếng Việt).
 - **Kiểm từng dòng:** ID có trong danh bạ, loại hợp lệ và được phép, số tiền khác 0. File có dòng lỗi thì **không nạp dòng nào**, báo lỗi theo từng dòng.
-- **Quyền:** Quản trị và Làm lương nhập mọi loại. HCNS chỉ nhập: Q3, LK mua thiếu / thu hồi / cắt mã / Sanaky, cọc, thu hộ.
+- **Quyền:** Quản trị và Làm lương nhập mọi loại. HCNS chỉ nhập: Q3 (khi kỳ chưa có chính sách Q3), LK mua thiếu / thu hồi / cắt mã / Sanaky, cọc, thu hộ.
 - **Xoá:** bắt buộc lý do; nhật ký giữ số đã xoá.
 - **Khoá:** kỳ đã qua mốc "Chi · khoá kỳ" thì không thêm / xoá được.
 
@@ -353,7 +353,7 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 - Mỗi kỳ chọn cột giá dùng để tách tiền (mặc định giá Đồng Hành); ô trống thì lấy cột còn lại.
 - Nhập file: mẫu của app hoặc file "BẢNG GIÁ PTDV" của công ty; xem trước rồi mới ghi; mã không có trong file được giữ lại; cột không có trong file giữ giá cũ. Loại của mã mới do máy nhận theo tên / đầu mã, người sửa lại được.
 - Kỳ lương đã khoá đang dùng bảng nào thì bảng đó chỉ xem. Mọi thay đổi cần lý do, có nhật ký.
-- Phần tính Q3 trong app: chưa có (đang làm theo BRD `thiet-ke/tinh-q3-tu-lada.html`, phần 4/5 xong: có Q3 tạm và cờ, chưa vào bảng lương).
+- Phần tính Q3 trong app: chưa có (đang làm theo BRD `thiet-ke/tinh-q3-tu-lada.html`, đủ 5 / 5 phần, chưa chạy trên bản thật).
 
 **Chính sách Q3 (v0.014, `lib/chinhSachQ3.ts`, màn Tham số › Chính sách Q3):** mỗi kỳ 1 bộ; kỳ chưa có bộ riêng dùng bộ của kỳ gần nhất trước đó; bộ đang dùng cho kỳ đã khoá thì chỉ xem.
 - Gồm: 2 vùng (tỉnh, ngưỡng 3 bậc, ngày tách và ngưỡng giai đoạn 2, mức gói giá trị cao, thưởng mốc kèm tỷ lệ riêng LV2/LV3), tỷ lệ 4 loại doanh thu × 3 bậc, hệ số nguồn, hệ số năng suất, tỷ lệ thử việc, nguồn đơn Lada, ngưỡng cờ.
@@ -398,7 +398,7 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 - So với DVBH: cộng mọi đơn cùng mã ca rồi so với tiền sản phẩm + linh kiện + dịch vụ của ca (kỳ này và 2 kỳ liền kề): khớp · lệch · không có mã ca · không thấy ca · chưa có ca của kỳ.
 - Không lưu tên, SĐT, địa chỉ khách.
 
-**Tính Q3 tạm (v0.016, `lib/tinhQ3.ts`, tab Người):** tính trực tiếp mỗi lần mở, không lưu; chưa vào bảng lương.
+**Tính Q3 tạm (v0.016, `lib/tinhQ3.ts`, tab Người):** tính trực tiếp mỗi lần mở, không lưu; chỉ vào bảng lương sau khi duyệt.
 - Tách 1 đơn: màng RO + lõi Korihome = giá Bảng giá Q3 × số lượng (không vượt tổng đơn). Đơn có gói dịch vụ → phần còn lại là tiền gói (từ mức "gói giá trị cao" của vùng thì là gói cao). Không có gói → hàng thường.
 - Mã màng / Korihome chưa có giá → tiền nằm ở loại còn lại, đơn bị đánh dấu "thiếu giá" (đơn 0đ không đánh dấu).
 - Vùng của người = nơi có nhiều đơn hơn (bằng nhau thì miền Bắc). Doanh thu gộp theo "Doanh thu tính cho" ở danh sách người xử lý riêng.
@@ -423,3 +423,12 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 - Tài khoản "Không tính Q3" thì không bật cờ nào.
 - Quyết định gắn với số liệu lúc xử lý: số đổi → cờ mở lại, quyết định hết hiệu lực. Riêng "đơn không có mã ca" áp cho cả kỳ.
 - Đóng / mở lại đều cần lý do; nhật ký ghi tổng Q3 trước và sau. Kỳ đã khoá thì không xử lý được.
+
+**Duyệt Q3 và đưa vào bảng lương (v0.018, `lib/duyetQ3.ts`, tab Duyệt):**
+- **Gửi (Làm lương):** cả kỳ một lần. Cần đủ: có chính sách và bảng giá; đã kéo đơn ít nhất 1 lần sau ngày cuối tháng; hết cờ chặn; không còn khoản Q3 nhập tay trong kỳ; người nhận có trong danh sách KTV / CTV / Trạm. Gửi lại thì ghi đè, trừ người đã duyệt.
+- **Duyệt (Quản lý duyệt, Quản trị):** từng người. Số duyệt phải bằng số đã gửi và bằng số tính lại lúc bấm; người còn cờ chặn thì không duyệt được. Làm lương không tự duyệt.
+- **Trả lại:** kèm lý do, Làm lương sửa rồi gửi lại. **Bỏ duyệt:** chỉ Quản trị, gỡ luôn khoản; không bỏ được khi kỳ sau đã duyệt.
+- **Khoản Q3:** duyệt xong app ghi khoản loại Q3 (nguồn `q3:<kỳ>`), không xoá được ở màn Các khoản. Cần Tính lại lương để vào bảng CTV / Trạm. KTV: khoản lưu sẵn, chờ bảng lương KTV.
+- **Đơn đổi sau duyệt:** số đã duyệt giữ nguyên; kỳ sau đề nghị thêm "chênh lệch" = Q3 tính lại của kỳ trước − Q3 đã duyệt kỳ trước (có thể âm), kèm danh sách đơn đổi, ghi thành khoản riêng (nguồn `q3_chenh:<kỳ trước>`). Người đang chờ / bị trả lại ở kỳ trước thì không tự đưa sang.
+- **Nhập tay Q3:** tắt từ kỳ có chính sách Q3 áp dụng; kỳ trước đó nhập tay như cũ.
+- **Cổng CTV / Trạm:** phiếu lương hiện số đơn, doanh thu theo loại, thưởng mốc, chênh lệch của Q3 đã duyệt.

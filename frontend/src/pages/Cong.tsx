@@ -12,7 +12,7 @@ interface Tt { loai: "LN" | "DH"; thue_suat: number; tam_tinh: BoSo; chenh: BoSo
 interface Ph { id: number; giai_doan: string; loai: string; noi_dung: string | null; ca_ids: string[]; so_hd: string | null; ngay_hd: string | null; so_tien: number | null;
   trang_thai: string; tra_loi: string | null; xu_ly_luc: string | null; tao_luc: string }
 interface Tp { id: number; ca_id: string | null; loai_vi_pham: string; so_tien: number; mo_ta: string | null; trang_thai: string; giai_trinh: string | null; chot_tien: number | null; ly_do: string | null }
-interface Dl { ky: string; ktv_id: string; ten: string | null; loai: string | null; tram: boolean; co_tam_tinh: boolean; co_phieu: boolean; khoa: boolean;
+interface Dl { ky: string; ktv_id: string; ten: string | null; loai: string | null; tram: boolean; co_tam_tinh: boolean; co_phieu: boolean; q3?: { q3: number; chenh: number; dt: number; so_don: number; loai: Record<"thuong" | "mang" | "goi_thuong" | "goi_cao", number> | null; moc: number } | null; khoa: boolean;
   han_tam_tinh: string; han_phieu: string; mo_tam_tinh: boolean; mo_phieu: boolean; tam_tinh: Tt[]; phieu: Record<string, number | null> | null;
   bang_ke: { tong: Record<string, [number, number]>; tong_ca: number; tien_truoc_kpi: number } | null; phan_hoi: Ph[]; the_phat: Tp[] }
 
@@ -86,6 +86,7 @@ export default function Cong({ ma }: { ma: string }) {
         <Dong a="Di chuyển sau KPI" b={t(p.di_chuyen_sau_kpi)} />
         <Dong a="Thưởng hoàn thành sớm" b={t(p.thuong_som)} />
         {!!Number(p.q3) && <Dong a="Q3" b={t(p.q3)} />}
+        {d.q3 && !!Number(p.q3) && <div style={{ padding: "0 0 6px 12px", color: "#6e6e73", fontSize: 13.5 }}>{d.q3.so_don.toLocaleString("vi-VN")} đơn · doanh thu {t(d.q3.dt)}{d.q3.loai && ([["thuong", "hàng thường"], ["mang", "màng RO, Korihome"], ["goi_thuong", "gói thường"], ["goi_cao", "gói giá trị cao"]] as const).filter(([k]) => d.q3!.loai![k]).map(([k, l]) => <div key={k}>{l}: {t(d.q3!.loai![k])}</div>)}{!!d.q3.moc && <div>thưởng mốc: {t(d.q3.moc)}</div>}{!!d.q3.chenh && <div>chênh lệch tháng trước: {d.q3.chenh > 0 ? "+ " : "− "}{t(Math.abs(d.q3.chenh))}</div>}</div>}
         {!!(Number(p.truy_linh_thue) || Number(p.truy_linh_khong_thue)) && <Dong a="Truy lĩnh" b={t(Number(p.truy_linh_thue || 0) + Number(p.truy_linh_khong_thue || 0))} />}
         <Dong a="Tổng trước thuế" b={t(p.tong_truoc_thue)} dam />
         {d.tram ? <Dong a={`VAT ${Math.round(Number(p.vat_ty_le || 0) * 100)}%`} b={t(p.vat)} /> : <Dong a="Thuế TNCN" b={"− " + t(p.tncn)} />}

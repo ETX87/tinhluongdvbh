@@ -35,6 +35,8 @@ const THONG_DIEP: Record<string, string> = {
   CHUA_CO_CHINH_SACH: "Kỳ này chưa có chính sách Q3 — tạo ở Tham số › Chính sách Q3.",
   CHUA_CO_DON_Q3: "Chưa kỳ nào có đơn Q3 để tính thử — kéo đơn ở Kỳ lương › Q3 doanh thu trước.",
   CHUA_CO_BANG_GIA_Q3: "Kỳ tính thử chưa có bảng giá Q3 — tạo ở Tham số › Bảng giá Q3.",
+  CHUA_GUI_DUOC: "Chưa gửi duyệt được.",
+  CHUA_DUYET_DUOC: "Chưa duyệt được, đã tải lại số mới.",
   CO_DA_DOI: "Số liệu của cờ vừa đổi, đã tải lại — xem lại rồi xử lý.",
   DANG_KEO: "Đang có người (hoặc máy) kéo kỳ này, chờ vài phút.",
   CHUA_CO_KHOA_LADA: "Chưa có khoá đọc Lada cho app này — báo Quản trị.",

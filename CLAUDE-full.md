@@ -1,5 +1,13 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## v0.018 · Duyệt Q3, vào bảng lương (26/12/2026, chưa deploy) — phần 5/5
+- Migration 0015 `q3_duyet` (khoá ky + tai_khoan; `du_lieu` = bản chụp {nguoi, don, chenh}).
+- `lib/duyetQ3.ts`: `xemDuyet(db, ky)` (dòng đề nghị + `vuong` = lý do chưa gửi được), `soDon`, `laNguonQ3`. `chenhKyTruoc` chỉ chạy khi kỳ trước đã có người duyệt trên app.
+- `routes/duyetQ3.ts`: GET `/q3-duyet?ky=`; POST `/gui` (`nhap`), `/duyet` + `/tra-lai` (`q3_duyet` = Duyet, Admin), `/bo` (Admin). Khoản ghi bằng INSERT … SELECT có điều kiện `cho_duyet` trong cùng batch với đổi trạng thái → bấm 2 lần không nhân đôi.
+- `q3TuDong` (lib/chinhSachQ3.ts) tắt nhập tay khoản `q3`. Bản thật chưa nạp chính sách thì vẫn nhập tay như cũ.
+- FE `components/DuyetQ3.tsx`; `LuongMoc` thêm `anNhan`. Cổng: `cong.ts` trả `q3`.
+- Thử: chép `.wrangler/state` ra `.tmp/` trước, trả lại sau (luồng ghi vào `khoan_ky`).
+
 ## v0.017 · Cờ cảnh báo Q3 (26/12/2026, chưa deploy) — phần 4/5
 - Migration 0014 `q3_co_xu_ly` (khoá ky + loai + khoa; `van_tay` = số liệu lúc xử lý).
 - `lib/coQ3.ts` (hàm thuần): `apXuLy` (sửa tiền / bỏ đơn) → `tinhQ3` → `taoCo`. `CACH_CO` = cách xử lý hợp lệ từng loại. `thieu_gia`, `tk_la` không có dòng xử lý: đóng bằng `/gia-q3/sua`, `/q3-chinh-sach/nguoi`.

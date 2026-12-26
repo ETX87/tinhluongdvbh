@@ -37,17 +37,20 @@ app.get("/:ma", async (c) => {
   const n = await nguoi(c);
   if (!n) return c.json({ error: "LINK_HET_HAN" }, 404);
   const db = c.env.DB, tt = await trangThai(db, n.ky), tram = n.loai === "3. Trạm";
-  const [ln, ph, tp] = await db.batch([
+  const [ln, ph, tp, q3] = await db.batch([
     db.prepare("SELECT ket_qua FROM luong_nguoi WHERE ky = ? AND LOWER(ktv_id) = LOWER(?)").bind(n.ky, n.ktv_id),
     db.prepare("SELECT id, giai_doan, loai, noi_dung, ca_ids, so_hd, ngay_hd, so_tien, trang_thai, tra_loi, xu_ly_luc, tao_luc FROM phan_hoi WHERE ky = ? AND LOWER(ktv_id) = LOWER(?) ORDER BY id DESC").bind(n.ky, n.ktv_id),
     db.prepare("SELECT id, ca_id, loai_vi_pham, so_tien, mo_ta, trang_thai, giai_trinh, chot_tien, ly_do, tao_luc FROM the_phat WHERE ky = ? AND LOWER(ktv_id) = LOWER(?) ORDER BY id").bind(n.ky, n.ktv_id),
+    db.prepare("SELECT q3, chenh, dt, du_lieu FROM q3_duyet WHERE ky = ? AND LOWER(ktv_id) = LOWER(?) AND trang_thai = 'da_duyet'").bind(n.ky, n.ktv_id),
   ]);
+  const q = q3.results[0] as any, qn = q ? JSON.parse(q.du_lieu).nguoi : null;
   const kq = (ln.results[0] as any)?.ket_qua ? JSON.parse((ln.results[0] as any).ket_qua) : null;
   const tamTinh = tram && tt.co_tam_tinh ? (await bangTamTinh(db, n.ky)).filter((d) => d.ktv_id.toLowerCase() === n.ktv_id.toLowerCase()) : [];
   const bk = (tt.co_tam_tinh || tt.co_phieu) ? (await bangKeLN(db, n.ky, n.ktv_id)).get(n.ktv_id.toLowerCase()) ?? null : null;
   return c.json({
     ky: n.ky, ktv_id: n.ktv_id, ten: n.ten, loai: n.loai, tram, ...tt, hom_nay: homNayVN(),
     tam_tinh: tamTinh, phieu: tt.co_phieu && kq ? Object.fromEntries(KHOAN_PHIEU.map((k) => [k, kq[k] ?? null])) : null, bang_ke: bk,
+    q3: tt.co_phieu && q ? { q3: q.q3, chenh: q.chenh, dt: q.dt, so_don: qn?.so_don ?? 0, loai: qn?.loai ?? null, moc: qn?.moc?.tien ?? 0 } : null,
     phan_hoi: ph.results.map((x: any) => ({ ...x, ca_ids: x.ca_ids ? JSON.parse(x.ca_ids) : [] })), the_phat: tp.results,
   });
 });

@@ -7,6 +7,8 @@ import type { Hono, Context } from "hono";
 import type { Env } from "../types";
 import { kyHopLe, nowVN, kyKhoa } from "../lib/ky";
 import { KHOAN } from "../lib/tinhLuong";
+import { q3TuDong } from "../lib/chinhSachQ3";
+import { laNguonQ3 } from "../lib/duyetQ3";
 
 type C = Context<{ Bindings: Env }>;
 export const LOAI_HCNS = ["q3", "mua_lk_thieu", "lk_thu_hoi", "cat_ma", "snk", "coc", "thu_ho"];
@@ -20,7 +22,8 @@ export function dangKyKhoan(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Databa
     const vt = c.get("user").vai_tro;
     const rs = await c.env.DB.prepare(
       `SELECT k.*, n.ten, n.loai AS loai_nguoi FROM khoan_ky k LEFT JOIN nhan_su n ON n.id = k.ktv_id WHERE k.ky = ? ORDER BY k.loai, k.ktv_id`).bind(ky).all();
-    return c.json({ rows: rs.results, ten_khoan: KHOAN, loai_duoc_nhap: Object.keys(KHOAN).filter((l) => duocNhap(vt, l)), khoa: await kyKhoa(c.env.DB, ky) });
+    const q3May = await q3TuDong(c.env.DB, ky);
+    return c.json({ q3_tu_dong: q3May, rows: rs.results, ten_khoan: KHOAN, loai_duoc_nhap: Object.keys(KHOAN).filter((l) => duocNhap(vt, l) && !(l === "q3" && q3May)), khoa: await kyKhoa(c.env.DB, ky) });
   });
 
   /** Them nhieu dong (tay: 1 dong; Excel: nhieu dong). Kiem tung dong, co loi -> tra danh sach loi, khong ghi. */
@@ -30,7 +33,7 @@ export function dangKyKhoan(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Databa
     if (b.dong.length > 5000) return c.json({ error: "QUA_NHIEU_DONG", toi_da: 5000 }, 400);
     const db = c.env.DB;
     if (await kyKhoa(db, b.ky)) return c.json({ error: "KY_DA_KHOA" }, 409);
-    const vt = c.get("user").vai_tro;
+    const vt = c.get("user").vai_tro, q3May = await q3TuDong(db, b.ky);
     const ns = new Map(((await db.prepare("SELECT id FROM nhan_su").all()).results as any[]).map((x) => [String(x.id).toLowerCase(), x.id as string]));
     const tenLoai = new Map(Object.entries(KHOAN).flatMap(([k, l]) => [[k, k], [l.toLowerCase(), k]]));
     const loi: { dong: number; loi: string }[] = []; const tot: { ktv_id: string; loai: string; so_tien: number; ghi_chu: string | null }[] = [];
@@ -42,11 +45,12 @@ export function dangKyKhoan(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Databa
       if (!id) loi.push({ dong: so, loi: `ID KTV "${d.ktv_id ?? ""}" không có trong danh bạ` });
       if (!loai) loi.push({ dong: so, loi: `Loại khoản "${d.loai ?? ""}" không hợp lệ` });
       else if (!duocNhap(vt, loai)) loi.push({ dong: so, loi: `Vai trò của bạn không được nhập loại "${KHOAN[loai]}"` });
+      else if (loai === "q3" && q3May) loi.push({ dong: so, loi: "Q3 kỳ này do máy tính và duyệt ở Kỳ lương › Q3 doanh thu, không nhập tay" });
       if (!Number.isFinite(tien) || tien === 0) loi.push({ dong: so, loi: "Số tiền phải là số khác 0" });
       if (id && loai && Number.isFinite(tien) && tien !== 0) tot.push({ ktv_id: id, loai, so_tien: tien, ghi_chu: d.ghi_chu == null ? null : String(d.ghi_chu).slice(0, 500) });
     });
     if (loi.length) return c.json({ error: "DU_LIEU_LOI", loi: loi.slice(0, 200), so_loi: loi.length }, 400);
-    const luc = nowVN(), ai = c.get("user").email, nguon = (b.nguon ?? "tay").slice(0, 120).replace(/^the_phat:/, "tay:");
+    const luc = nowVN(), ai = c.get("user").email, nguon = (b.nguon ?? "tay").slice(0, 120).replace(/^(the_phat|q3|q3_chenh):/, "tay:");
     const st: D1PreparedStatement[] = [];
     for (let i = 0; i < tot.length; i += 300) st.push(db.prepare(
       `INSERT INTO khoan_ky (ky, ktv_id, loai, so_tien, ghi_chu, nguon, tao_boi, tao_luc)
@@ -72,6 +76,8 @@ export function dangKyKhoan(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Databa
     // khoan sinh tu the phat (routes/thePhat.ts) chi doi qua man The phat - tranh lech the <-> khoan
     const tuThe = ds.filter((x) => String(x.nguon ?? "").startsWith("the_phat:"));
     if (tuThe.length) return c.json({ error: "KHONG_DUOC", chi_tiet: `${tuThe.length} khoản sinh từ thẻ phạt — huỷ ở màn Thẻ phạt` }, 409);
+    const tuQ3 = ds.filter((x) => laNguonQ3(x.nguon));
+    if (tuQ3.length) return c.json({ error: "KHONG_DUOC", chi_tiet: `${tuQ3.length} khoản Q3 đã duyệt — Quản trị bỏ duyệt ở Kỳ lương › Q3 doanh thu` }, 409);
     await db.prepare("DELETE FROM khoan_ky WHERE ky = ?1 AND id IN (SELECT value FROM json_each(?2))").bind(b.ky, JSON.stringify(ds.map((x) => x.id))).run();
     await ghiNhatKy(db, { nguoi: c.get("user").email, hanh_dong: "Xoá khoản theo người", ky: b.ky, doi_tuong: `${ds.length} khoản`,
       truoc: ds.map((x) => [x.ktv_id, x.loai, x.so_tien, x.nguon]), ly_do: b.ly_do.trim() });

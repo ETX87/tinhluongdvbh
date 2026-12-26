@@ -8,6 +8,7 @@ import { TamTruot, useThanhTren, useToast } from "../gd/ThanhTren";
 import { ThanhViec } from "../components/ThanhViec";
 import { VaiTroToi, useQuyen } from "../lib/quyen";
 import { gioDu, kyNhan, ngayDu, tien, useKy } from "../lib/ky";
+import { TabDuyet, useDuyetQ3 } from "../components/DuyetQ3";
 import { TamCo, TEN_CO, coXuLyDuoc, trangThaiCo, type Co } from "../components/CoQ3";
 import { CHE_DO, LOAI_Q3, TamNguoiQ3, trangThaiQ3, type NguoiQ3, type TienLoai } from "../components/NguoiQ3";
 
@@ -29,21 +30,22 @@ const so = (n: number) => n.toLocaleString("vi-VN");
 /** chi_tiet cua lan keo: "MA_LOI" hoac "MA_LOI: noi dung" -> cau tieng Viet */
 const loiLan = (s: string | null) => { const m = (s ?? "").match(/^([A-Z0-9_]+)(?:: (.*))?$/); return m ? loiVN(new ApiLoi(0, m[1], m[2] ? { chi_tiet: m[2] } : undefined)) : s ?? ""; };
 
-/** Q3 doanh thu: tab Nguoi (Q3 tam tung nguoi) + tab Don (don Lada, so voi ca DVBH) + tab Co (canh bao). Backend routes/q3Don.ts, lib/tinhQ3.ts, lib/coQ3.ts; BRD thiet-ke/tinh-q3-tu-lada.html buoc 2-4. */
+/** Q3 doanh thu: tab Nguoi (Q3 tam tung nguoi) + tab Don (don Lada, so voi ca DVBH) + tab Co (canh bao) + tab Duyet. Backend routes/q3Don.ts, lib/tinhQ3.ts, lib/coQ3.ts; BRD thiet-ke/tinh-q3-tu-lada.html buoc 2-4. */
 export default function Q3DoanhThu() {
   const { ky } = useKy();
   const { nhap } = useQuyen();
   const qc = useQueryClient();
   const toast = useToast();
-  const [sp, setSp] = useSearchParams(), tab = ["don", "co"].includes(sp.get("tab") ?? "") ? sp.get("tab")! : "nguoi", locNguoi = sp.get("nguoi");
+  const [sp, setSp] = useSearchParams(), tab = ["don", "co", "duyet"].includes(sp.get("tab") ?? "") ? sp.get("tab")! : "nguoi", locNguoi = sp.get("nguoi");
   const datSp = (t: string, ng?: string) => { const n = new URLSearchParams(sp); n.set("tab", t); if (ng) n.set("nguoi", ng); else n.delete("nguoi"); setSp(n, { replace: true }); };
   const [xemNg, setXemNg] = useState<NguoiQ3 | null>(null);
   const [chonCo, setChonCo] = useState<Set<string | number>>(new Set()), [xemCo, setXemCo] = useState<Co[] | null>(null);
   const [ban, setBan] = useState(false), [xem, setXem] = useState<Don | null>(null), [tam, setTam] = useState<null | "lich_su" | "giam">(null);
   const q = useQuery({ queryKey: ["q3-don", ky], queryFn: () => api.get<Dl>(`/q3-don?ky=${ky}`), enabled: !!ky });
   const d = q.data, rows = d?.rows ?? [], ng = d?.nguoi ?? [], co = d?.co ?? [], cuoi = d?.lan_keo[0], xongCuoi = d?.lan_keo.find((x) => x.trang_thai === "ok");
+  const dy = useDuyetQ3(ky).data, soCho = dy?.rows.filter((x) => x.trang_thai === "cho_duyet").length ?? 0;
   useThanhTren({ tieuDe: "Q3 doanh thu", phu: ky ? `${kyNhan(ky)}${d?.khoa ? " · đã khoá" : ""}` : undefined, tab, onTab: (t) => datSp(t),
-    tabs: [{ k: "nguoi", l: "Người", c: so(ng.length) }, { k: "don", l: "Đơn", c: so(rows.filter((x) => x.con).length) }, { k: "co", l: "Cờ", c: so(co.filter((x) => x.chan && !x.xu_ly).length), red: co.some((x) => x.chan && !x.xu_ly) }] }, [ky, d, tab, sp.toString()]);
+    tabs: [{ k: "nguoi", l: "Người", c: so(ng.length) }, { k: "don", l: "Đơn", c: so(rows.filter((x) => x.con).length) }, { k: "co", l: "Cờ", c: so(co.filter((x) => x.chan && !x.xu_ly).length), red: co.some((x) => x.chan && !x.xu_ly) }, { k: "duyet", l: "Duyệt", c: soCho ? so(soCho) : "", red: soCho > 0 }] }, [ky, d, tab, soCho, sp.toString()]);
   const n = useMemo(() => ({ dat: ng.filter((x) => x.q3 > 0).length, tong: ng.reduce((s, x) => s + x.q3, 0), sat: ng.filter((x) => trangThaiQ3(x)[0] === "Dưới ngưỡng").length, thieuGia: rows.filter((x) => x.thieu_gia.length).length }), [ng, rows]);
   const rowsHien = useMemo(() => (locNguoi ? rows.filter((x) => x.tinh_cho === locNguoi && x.tach) : rows), [rows, locNguoi]);
   const cm = useMemo(() => {
@@ -63,13 +65,14 @@ export default function Q3DoanhThu() {
       const r = await api.post<Kq>("/q3-don/keo", lyDo ? { ky, cho_giam: true, ly_do: lyDo } : { ky });
       if (r.trang_thai === "ok") { setTam(null); toast(r.them || r.doi || r.mat ? `Đã kéo ${so(r.so_don)} đơn: thêm ${so(r.them)}, đổi ${so(r.doi)}, mất ${so(r.mat)}` : `Đã kéo ${so(r.so_don)} đơn, không có gì thay đổi`); }
     } catch (e) { toast(loiVN(e)); }
-    finally { setBan(false); qc.invalidateQueries({ queryKey: ["q3-don", ky] }); }
+    finally { setBan(false); qc.invalidateQueries({ queryKey: ["q3-don", ky] }); qc.invalidateQueries({ queryKey: ["q3-duyet"] }); }
   };
   const choXn = cuoi?.trang_thai === "cho_xac_nhan", chan = !d ? "Đang tải…" : d.khoa ? "Kỳ đã khoá — đơn giữ nguyên, không kéo nữa" : !d.co_khoa_lada ? "Chưa có khoá đọc Lada cho app này — báo Quản trị" : !d.co_chinh_sach ? "Kỳ này chưa có chính sách Q3 — tạo ở Tham số › Chính sách Q3" : null;
   return (
     <div className="gd-p">
+      {tab === "duyet" && ky ? <TabDuyet ky={ky} coDon={rows.some((x) => x.con)} onTab={datSp} /> : <>
       {tab === "nguoi" ? <div className="g5" style={{ marginBottom: 10 }}>
-        <Kpi l="Q3 tạm tính" v={tien(n.tong)} s={`${so(n.dat)} người đạt · chưa duyệt`} cls={n.dat ? "ok" : ""} />
+        <Kpi l="Q3 tạm tính" v={tien(n.tong)} s={`${so(n.dat)} người đạt · tạm tính`} cls={n.dat ? "ok" : ""} />
         <Kpi l="Dưới ngưỡng" v={so(n.sat)} s="bấm từng người xem còn thiếu bao nhiêu" />
         <Kpi l="Đơn thiếu giá" v={so(n.thieuGia)} s="mã màng / Korihome chưa có trong bảng giá" cls={n.thieuGia ? "cam" : ""} onClick={() => datSp("don")} />
         <Kpi l="Đang dùng" v={d?.ky_chinh_sach ? `Chính sách ${d.ky_chinh_sach.slice(4)}/${d.ky_chinh_sach.slice(0, 4)}` : "Chưa có chính sách"} s={d?.ky_gia ? `Bảng giá Q3 ${d.ky_gia.slice(4)}/${d.ky_gia.slice(0, 4)}` : "Chưa có bảng giá Q3 — chưa tính được"} cls={d && (!d.ky_gia || !d.ky_chinh_sach) ? "cam" : ""} />
@@ -86,7 +89,7 @@ export default function Q3DoanhThu() {
       </div>}
       {cuoi?.trang_thai === "loi" && <p className="so-duong" style={{ margin: "0 2px 8px" }}><b>Lần kéo {gioDu(cuoi.bat_dau)} bị lỗi:</b> {loiLan(cuoi.chi_tiet)} Bảng dưới vẫn là số của lần kéo đủ trước đó.</p>}
       {choXn && <p className="so-duong" style={{ margin: "0 2px 8px" }}><b>Số đơn giảm bất thường nên chưa ghi.</b> {cuoi!.chi_tiet}. Kiểm Lada rồi kéo lại, hoặc xác nhận để ghi.</p>}
-      {tab === "nguoi" ? <><p className="ghichu" style={{ margin: "0 2px 8px" }}>Số tạm, tính lại ngay khi có đơn mới, đổi giá hoặc đổi chính sách. Chưa vào bảng lương. Bấm 1 người để xem vì sao ra số này.</p>
+      {tab === "nguoi" ? <><p className="ghichu" style={{ margin: "0 2px 8px" }}>Số tạm, tính lại ngay khi có đơn mới, đổi giá hoặc đổi chính sách. Chỉ vào bảng lương sau khi duyệt ở tab Duyệt. Bấm 1 người để xem vì sao ra số này.</p>
       <BangDemo<NguoiQ3> id="q3-nguoi-tinh" dong={ng} tieuDe="Q3 theo người" khoa={(r) => r.tai_khoan} bam={(r) => setXemNg(r)} soDongTrang={[50, 100]} tenFile={`q3-nguoi-${ky ?? ""}`}
         cot={[
           { k: "tai_khoan", l: "Người", t: "text", m: "title", v: (r) => `${r.tai_khoan} ${r.ten ?? r.ktv ?? ""}`, r: (r) => <span className="o-gon" title={r.ten ?? r.ktv ?? ""}><b>{r.tai_khoan}</b> <span className="ghichu">{r.ten ?? r.ktv ?? ""}</span></span> },
@@ -146,9 +149,10 @@ export default function Q3DoanhThu() {
       {nhap && !(tab === "co" && coChon.length > 0) && <ThanhViec buoc={tab === "nguoi" ? "Q3 tạm tính" : tab === "co" ? (cm.chan ? `Còn ${so(cm.chan)} cờ chặn` : "Hết cờ chặn") : "Đơn Q3"} vaiTro={<VaiTroToi />} moTa={ban ? "Đang kéo từ Lada, thường dưới 1 phút" : chan ?? "Máy tự kéo 06:15 mỗi ngày; bấm khi cần số mới ngay"}
         chinh={choXn && !chan ? { label: "Ghi dù số đơn giảm…", onClick: () => setTam("giam"), tat: ban } : { label: ban ? "Đang kéo…" : rows.length ? "Kéo lại từ Lada" : "Kéo từ Lada", onClick: () => keo(), tat: ban || !!chan }}
         phu={[...(choXn && !chan && !ban ? [{ label: "Kéo lại từ Lada", onClick: () => keo() }] : []), { label: "Lịch sử kéo", onClick: () => setTam("lich_su") }]} />}
+      </>}
       {xemNg && <TamNguoiQ3 x={xemNg} onClose={() => setXemNg(null)} onDon={() => { const t = xemNg.tai_khoan; setXemNg(null); datSp("don", t); }} />}
       {xemCo && ky && <TamCo ds={xemCo} dung={{ ky, kyCs: d?.ky_chinh_sach ?? null, kyGia: d?.ky_gia ?? null, sua: nhap && !d?.khoa, goiY: ng.filter((x) => !co.some((z) => z.loai === "tk_la" && z.khoa === x.tai_khoan)).map((x) => ({ id: x.tai_khoan, ten: x.ten ?? x.ktv })) }}
-        onClose={() => setXemCo(null)} onXong={() => { setXemCo(null); setChonCo(new Set()); qc.invalidateQueries({ queryKey: ["q3-don"] }); }} onDon={(u) => { setXemCo(null); datSp("don", u); }} />}
+        onClose={() => setXemCo(null)} onXong={() => { setXemCo(null); setChonCo(new Set()); qc.invalidateQueries({ queryKey: ["q3-don"] }); qc.invalidateQueries({ queryKey: ["q3-duyet"] }); }} onDon={(u) => { setXemCo(null); datSp("don", u); }} />}
       {xem && <TamDon x={xem} onClose={() => setXem(null)} />}
       {tam === "giam" && <TamGiam ban={ban} chiTiet={cuoi?.chi_tiet ?? ""} onClose={() => setTam(null)} onOk={keo} />}
       {tam === "lich_su" && <TamTruot tieuDe={`Lịch sử kéo · ${ky ? kyNhan(ky) : ""}`} onClose={() => setTam(null)} rong={560}>

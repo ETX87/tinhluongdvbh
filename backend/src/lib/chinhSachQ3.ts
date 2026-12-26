@@ -74,6 +74,8 @@ export async function napChinhSach(db: D1Database, ky: string) {
     WHERE q.ky = ? ORDER BY q.tai_khoan`).bind(r.ky).all()).results as unknown as (NguoiQ3 & { ten: string | null; sua_boi: string; sua_luc: string })[];
   return { ...r, du_lieu: JSON.parse(r.du_lieu) as ChinhSachQ3, nguoi };
 }
+/** Ky da co chinh sach Q3 -> Q3 do may tinh + duyet, tat nhap tay khoan q3 (chot 25/12/2026). Ky chua co chinh sach: van nhap tay nhu cu. */
+export const q3TuDong = async (db: D1Database, ky: string) => !!(await db.prepare("SELECT 1 FROM q3_chinh_sach WHERE ky <= ? LIMIT 1").bind(ky).first());
 /** Ban chinh sach dang duoc ky luong DA KHOA dung -> khong sua */
 export async function kyKhoaDungChinhSach(db: D1Database, ky: string) {
   return (await db.prepare(`SELECT m.ky FROM ky_moc m WHERE m.moc = 'chi_khoa' AND m.xong_luc IS NOT NULL AND m.ky >= ?1

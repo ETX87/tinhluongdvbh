@@ -7,7 +7,7 @@ export const TEN_VAI_TRO: Record<string, string> = {
   Admin: "Quản trị", "Lam luong": "Làm lương", "Ra cong ca": "Rà công ca", HCNS: "HCNS", KSNB: "CSKH / KSNB", B2B: "B2B", "Dao tao": "Đào tạo", Duyet: "Quản lý duyệt", Xem: "Chỉ xem",
 };
 export const TEN_TRANG_THAI: Record<string, string> = { "Cho duyet": "Chờ duyệt", "Da duyet": "Đang dùng", Khoa: "Đã khoá" };
-export type Quyen = "xem" | "nhap" | "quan_tri" | "ra_soat" | "khoan" | "do_pha" | "ds_ca" | "moc" | "chi" | "phan_hoi" | "the_phat";
+export type Quyen = "xem" | "nhap" | "quan_tri" | "ra_soat" | "khoan" | "do_pha" | "ds_ca" | "moc" | "chi" | "phan_hoi" | "the_phat" | "q3_duyet";
 export function coQuyen(vaiTro: string | null | undefined, q: Quyen) {
   if (!VAI_TRO.includes(vaiTro as any)) return false;
   if (vaiTro === "Admin") return true;
@@ -18,6 +18,7 @@ export function coQuyen(vaiTro: string | null | undefined, q: Quyen) {
   if (q === "do_pha") return vaiTro === "Lam luong" || vaiTro === "Ra cong ca" || vaiTro === "Duyet";
   if (q === "chi") return vaiTro === "Lam luong" || vaiTro === "HCNS";             // ghi nhan da chi (routes/chiTra.ts)
   if (q === "phan_hoi") return vaiTro === "Lam luong";                            // xu ly phan hoi / khieu nai CTV-Tram (routes/phanHoi.ts)
+  if (q === "q3_duyet") return vaiTro === "Duyet";                                // duyet / tra lai Q3 (routes/duyetQ3.ts) - Lam luong gui, khong tu duyet
   if (q === "the_phat") return vaiTro === "KSNB";                                 // ghi nhan / chot the phat (routes/thePhat.ts)
   if (q === "moc") return vaiTro === "Lam luong" || vaiTro === "Ra cong ca" || vaiTro === "HCNS";
   if (q === "ds_ca") return vaiTro === "Lam luong" || vaiTro === "Ra cong ca" || vaiTro === "B2B";   // loai duoc sua: routes/dsCa.ts LOAI_CA[].quyen
@@ -27,7 +28,7 @@ export const MeCtx = createContext<Me | null>(null);
 export function useQuyen() {
   const me = useContext(MeCtx);
   return { me, nhap: coQuyen(me?.vai_tro, "nhap"), quanTri: coQuyen(me?.vai_tro, "quan_tri"), raSoat: coQuyen(me?.vai_tro, "ra_soat"), khoan: coQuyen(me?.vai_tro, "khoan"), dsCa: coQuyen(me?.vai_tro, "ds_ca"),
-    chi: coQuyen(me?.vai_tro, "chi"), phanHoi: coQuyen(me?.vai_tro, "phan_hoi"), thePhat: coQuyen(me?.vai_tro, "the_phat") };
+    chi: coQuyen(me?.vai_tro, "chi"), phanHoi: coQuyen(me?.vai_tro, "phan_hoi"), thePhat: coQuyen(me?.vai_tro, "the_phat"), q3Duyet: coQuyen(me?.vai_tro, "q3_duyet") };
 }
 /** Nhan vai tro cua nguoi dang dang nhap (dung cho o "vai tro" tren thanh viec) */
 export function VaiTroToi() {
