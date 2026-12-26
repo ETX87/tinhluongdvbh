@@ -37,6 +37,7 @@ Thay 52 bước tính lương làm tay bằng Excel / Zalo / mail của BO Bảo
 Mọi vai trò đã duyệt đều xem được các màn (gồm bảng lương). CTV / Trạm không đăng nhập — dùng link riêng trong mail (cổng `/p/…`). KTV: đợt S4.
 
 ## 3. Màn hình chính
+> v0.017 thêm: tab **Cờ** (7 loại cờ cảnh báo Q3, 4 loại chặn duyệt, xử lý từng cờ hoặc nhiều cờ cùng loại, kèm lý do).
 > v0.016 thêm: tab **Người** (Q3 tạm từng người, vì sao ra số này, xem đơn) và **Xem trước ảnh hưởng** khi sửa chính sách Q3. Q3 chưa vào bảng lương.
 > v0.015 thêm: màn **Q3 doanh thu** (đơn Lada của kỳ, so tiền với ca DVBH, lịch sử kéo; máy kéo 06:15 mỗi ngày). Làm lương kéo tay, mọi vai trò xem. Chưa tính tiền Q3.
 > v0.014 thêm: màn **Chính sách Q3** theo kỳ (ngưỡng, tỷ lệ, thưởng mốc, ngày tách, người xử lý riêng). BRD tính Q3 tự động từ Lada: `thiet-ke/tinh-q3-tu-lada.html` (đã chốt nội dung).

@@ -353,7 +353,7 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 - Mỗi kỳ chọn cột giá dùng để tách tiền (mặc định giá Đồng Hành); ô trống thì lấy cột còn lại.
 - Nhập file: mẫu của app hoặc file "BẢNG GIÁ PTDV" của công ty; xem trước rồi mới ghi; mã không có trong file được giữ lại; cột không có trong file giữ giá cũ. Loại của mã mới do máy nhận theo tên / đầu mã, người sửa lại được.
 - Kỳ lương đã khoá đang dùng bảng nào thì bảng đó chỉ xem. Mọi thay đổi cần lý do, có nhật ký.
-- Phần tính Q3 trong app: chưa có (đang làm theo BRD `thiet-ke/tinh-q3-tu-lada.html`, phần 3/5 xong: có Q3 tạm, chưa vào bảng lương).
+- Phần tính Q3 trong app: chưa có (đang làm theo BRD `thiet-ke/tinh-q3-tu-lada.html`, phần 4/5 xong: có Q3 tạm và cờ, chưa vào bảng lương).
 
 **Chính sách Q3 (v0.014, `lib/chinhSachQ3.ts`, màn Tham số › Chính sách Q3):** mỗi kỳ 1 bộ; kỳ chưa có bộ riêng dùng bộ của kỳ gần nhất trước đó; bộ đang dùng cho kỳ đã khoá thì chỉ xem.
 - Gồm: 2 vùng (tỉnh, ngưỡng 3 bậc, ngày tách và ngưỡng giai đoạn 2, mức gói giá trị cao, thưởng mốc kèm tỷ lệ riêng LV2/LV3), tỷ lệ 4 loại doanh thu × 3 bậc, hệ số nguồn, hệ số năng suất, tỷ lệ thử việc, nguồn đơn Lada, ngưỡng cờ.
@@ -407,3 +407,19 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 - Thử việc: tỷ lệ thử việc × doanh thu, không bậc, không mốc. Hỗ trợ tối thiểu: dưới ngưỡng vẫn hưởng bậc 1. Không tính Q3: 0đ.
 - Mỗi dòng tiền làm tròn tới đồng rồi mới cộng.
 - **Xem trước ảnh hưởng** (form Chính sách Q3): tính thử bản đang sửa trên 1 kỳ đã có đơn, so với bản đang lưu; không ghi gì. Thêm tỉnh / nguồn đơn mới thì phải lưu rồi kéo lại mới có số đủ.
+
+**Cờ cảnh báo Q3 (v0.017, `lib/coQ3.ts`, tab Cờ):** cờ tính lại từ đơn mỗi lần mở; app chỉ lưu quyết định của người (`q3_co_xu_ly`).
+
+| Cờ | Khi nào bật | Chặn duyệt | Cách xử lý |
+|---|---|---|---|
+| Tiền Lada khác DVBH | Tổng đơn cùng mã ca lệch từ 1đ so với ca | Có | Dùng tiền Lada, hoặc DVBH (phần chênh đặt vào đơn lớn nhất của ca) |
+| Sát ngưỡng | Doanh thu cách bậc / mốc thưởng không quá tỷ lệ "Cờ sát ngưỡng" của chính sách | Có | Xác nhận |
+| Linh kiện chưa có giá | Mã màng RO / Korihome trên đơn có tiền mà bảng giá trống | Có, nếu có người đạt bậc hoặc sát ngưỡng | Nhập giá (ghi vào Bảng giá Q3) |
+| Tài khoản chưa nối được người | Không có trong nhân sự và danh sách người xử lý riêng; hoặc gán cho người không tồn tại | Có, nếu có tiền | Gán người · người riêng · không tính Q3 (ghi vào Chính sách Q3) |
+| Đơn không có mã ca | Gom theo tài khoản | Không | Vẫn tính · bỏ (áp cả kỳ, gồm đơn kéo thêm sau) |
+| Không thấy ca trong app | Có mã nhưng không có ca ở kỳ này và 2 kỳ liền kề | Không | Xác nhận |
+| Chưa kiểm DVBH | App chưa có ca của kỳ | Không | Tự mất khi có ca |
+
+- Tài khoản "Không tính Q3" thì không bật cờ nào.
+- Quyết định gắn với số liệu lúc xử lý: số đổi → cờ mở lại, quyết định hết hiệu lực. Riêng "đơn không có mã ca" áp cho cả kỳ.
+- Đóng / mở lại đều cần lý do; nhật ký ghi tổng Q3 trước và sau. Kỳ đã khoá thì không xử lý được.

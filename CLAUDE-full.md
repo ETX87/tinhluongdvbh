@@ -1,5 +1,12 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## v0.017 · Cờ cảnh báo Q3 (26/12/2026, chưa deploy) — phần 4/5
+- Migration 0014 `q3_co_xu_ly` (khoá ky + loai + khoa; `van_tay` = số liệu lúc xử lý).
+- `lib/coQ3.ts` (hàm thuần): `apXuLy` (sửa tiền / bỏ đơn) → `tinhQ3` → `taoCo`. `CACH_CO` = cách xử lý hợp lệ từng loại. `thieu_gia`, `tk_la` không có dòng xử lý: đóng bằng `/gia-q3/sua`, `/q3-chinh-sach/nguoi`.
+- `routes/q3Don.ts`: `tinhKyQ3(db, ky)` = toàn bộ Q3 + cờ của 1 kỳ, phần 5 dùng để chụp bản duyệt. POST `/q3-co/xu-ly` {ky, muc[{loai, khoa, cach, van_tay}], ly_do}, `/q3-co/mo-lai` — quyền `nhap`. Vân tay khác hiện tại → 409 `CO_DA_DOI`.
+- Mỗi đơn trả thêm `tong_lada`, `bo`; "Xem trước ảnh hưởng" cũng áp các quyết định này.
+- FE: `components/CoQ3.tsx` (`TamCo`); tab `?tab=co`.
+
 ## v0.016 · Tính Q3 tạm + xem trước ảnh hưởng (25/12/2026, chưa deploy) — phần 3/5
 - `lib/tinhQ3.ts` (hàm thuần): `tachDon`, `trongPhamVi`, `tinhQ3(don, chinhSach, nguoi, bangGia)` → `KqNguoi[]` (giai_doan, moc, thu_viec, con_thieu). Không lưu bảng; phần 5 chụp bản duyệt.
 - GET `/q3-don` trả thêm `nguoi`, `ky_chinh_sach`, `ky_gia`; mỗi đơn có `tinh_cho`, `tach`, `thieu_gia` (~1,4 MB / kỳ, ~0,3 giây).

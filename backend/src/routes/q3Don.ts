@@ -1,15 +1,16 @@
-/** Man Ky luong > Q3 doanh thu, tab Don + Nguoi (BRD buoc 2, 3). Xem: moi vai tro. Keo: quyen "nhap". Logic: lib/keoQ3.ts, lib/lada.ts, lib/tinhQ3.ts. */
+/** Man Ky luong > Q3 doanh thu, tab Nguoi + Don + Co (BRD buoc 2, 3, 4). Xem: moi vai tro. Keo, xu ly co: quyen "nhap". Logic: lib/keoQ3.ts, lib/lada.ts, lib/tinhQ3.ts, lib/coQ3.ts. */
 import type { Hono, Context } from "hono";
 import type { Env } from "../types";
-import { kyCong, kyHopLe, kyKhoa } from "../lib/ky";
+import { kyCong, kyHopLe, kyKhoa, nowVN } from "../lib/ky";
 import { keoQ3 } from "../lib/keoQ3";
 import { gonChinhSach, kiemChinhSach, napChinhSach } from "../lib/chinhSachQ3";
 import { kyGiaQ3, napGiaQ3 } from "../lib/giaQ3";
-import { tachDon, tinhQ3, trongPhamVi, type BangGia, type DonTinh } from "../lib/tinhQ3";
+import { tachDon, tinhQ3, trongPhamVi, type BangGia } from "../lib/tinhQ3";
+import { CACH_CO, apXuLy, donTinh, taoCo, type DonKiem, type XuLy } from "../lib/coQ3";
 
 type C = Context<{ Bindings: Env }>;
 /** Ket qua so tong tien voi ca DVBH: khop | lech | khong_ma | khong_thay (co ma nhung khong co ca trong app) | chua_co (app chua co ca ky nay) */
-export async function donQ3(db: D1Database, ky: string) {
+export async function donQ3(db: D1Database, ky: string): Promise<DonKiem[]> {
   const [d, ca, co] = await db.batch([
     db.prepare("SELECT id_lada, ma_ca, tai_khoan, ktv, tinh, ngay_hen, ngay_chot, nguon_lead, loai_lead, san_pham, tong, con, them_luc, doi_luc FROM q3_don WHERE ky = ? ORDER BY ngay_hen DESC, id_lada DESC").bind(ky),
     db.prepare(`SELECT id, dt_sp + dt_lk + dt_dv AS tong FROM ca_ky WHERE ky IN (?1, ?2, ?3) AND id IN (SELECT ma_ca FROM q3_don WHERE ky = ?2 AND con = 1 AND ma_ca IS NOT NULL)`).bind(kyCong(ky, -1), ky, kyCong(ky, 1)),
@@ -30,19 +31,58 @@ async function tenNguoi(db: D1Database, ids: string[]) {
   return new Map(r.map((x) => [x.id, x.ten]));
 }
 
+const napXuLy = async (db: D1Database, ky: string) => (await db.prepare("SELECT loai, khoa, cach, van_tay, ly_do, boi, luc FROM q3_co_xu_ly WHERE ky = ?").bind(ky).all()).results as unknown as XuLy[];
+/** Q3 tam + co cua 1 ky, tinh truc tiep tu don (phan 5 dung lai de chup ban duyet) */
+export async function tinhKyQ3(db: D1Database, ky: string) {
+  const [ds, cs, gia, xl] = await Promise.all([donQ3(db, ky), napChinhSach(db, ky), napGiaQ3(db, ky), napXuLy(db, ky)]);
+  const G = gia && bangGia(gia), ap = apXuLy(ds, xl), kq = cs && G ? tinhQ3(donTinh(ap), cs.du_lieu, cs.nguoi, G) : [];
+  const ten = await tenNguoi(db, [...new Set([...kq.map((x) => x.tai_khoan), ...ds.map((x) => x.tai_khoan)])]);
+  const cho = new Map((cs?.nguoi ?? []).filter((x) => x.tinh_cho && x.che_do !== "loai").map((x) => [x.tai_khoan.toLowerCase(), x.tinh_cho!.toLowerCase()]));
+  const rows = ap.map((d) => {
+    const v = cs && G && trongPhamVi(d, cs.du_lieu) ? tachDon(d, G, (cs.du_lieu.vung.bac.tinh.includes(d.tinh) ? cs.du_lieu.vung.bac : cs.du_lieu.vung.nam).goi_cao_tu) : null;
+    return { ...d, tinh_cho: cho.get(d.tai_khoan) ?? d.tai_khoan, tach: d.bo ? null : v?.loai ?? null, thieu_gia: d.bo ? [] : v?.thieu_gia ?? [] };
+  });
+  const co = cs && G ? taoCo(ds, cs.du_lieu, cs.nguoi, kq, new Map(rows.filter((x) => x.thieu_gia.length).map((x) => [x.id_lada, x.thieu_gia])), new Set(ten.keys()), xl) : [];
+  return { rows, nguoi: kq.map((x) => ({ ...x, ten: ten.get(x.tai_khoan) ?? null })), co, cs, gia };
+}
+const tongQ3 = (k: { nguoi: { q3: number }[] }) => k.nguoi.reduce((s, x) => s + x.q3, 0);
+
 export function dangKyQ3Don(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Database, x: any) => Promise<void>) {
   r.get("/q3-don", async (c: C) => {
     const ky = c.req.query("ky") ?? "", db = c.env.DB;
     if (!kyHopLe(ky)) return c.json({ error: "KY_SAI" }, 400);
-    const [ds, lan, khoa, cs, gia] = await Promise.all([donQ3(db, ky), db.prepare("SELECT * FROM q3_lan_keo WHERE ky = ? ORDER BY id DESC LIMIT 20").bind(ky).all(), kyKhoa(db, ky), napChinhSach(db, ky), napGiaQ3(db, ky)]);
-    // Q3 tam tinh truc tiep moi lan mo (doi gia / chinh sach la doi ngay); ban da duyet chup rieng o phan 5
-    const G = gia && bangGia(gia), kq = cs && G ? tinhQ3(ds as DonTinh[], cs.du_lieu, cs.nguoi, G) : [], ten = await tenNguoi(db, kq.map((x) => x.tai_khoan));
-    const cho = new Map((cs?.nguoi ?? []).filter((x) => x.tinh_cho && x.che_do !== "loai").map((x) => [x.tai_khoan.toLowerCase(), x.tinh_cho!.toLowerCase()]));
-    const rows = ds.map((d: any) => {
-      const v = cs && G && trongPhamVi(d, cs.du_lieu) ? tachDon(d, G, (cs.du_lieu.vung.bac.tinh.includes(d.tinh) ? cs.du_lieu.vung.bac : cs.du_lieu.vung.nam).goi_cao_tu) : null;
-      return { ...d, tinh_cho: cho.get(d.tai_khoan) ?? d.tai_khoan, tach: v?.loai ?? null, thieu_gia: v?.thieu_gia ?? [] };
-    });
-    return c.json({ rows, nguoi: kq.map((x) => ({ ...x, ten: ten.get(x.tai_khoan) ?? null })), lan_keo: lan.results, khoa, co_khoa_lada: !!c.env.CENTER3T_API_TOKEN, co_chinh_sach: !!cs, ky_chinh_sach: cs?.ky ?? null, ky_gia: gia?.ky ?? null });
+    // tinh truc tiep moi lan mo (doi gia / chinh sach / xu ly co la doi ngay); ban da duyet chup rieng o phan 5
+    const [k, lan, khoa] = await Promise.all([tinhKyQ3(db, ky), db.prepare("SELECT * FROM q3_lan_keo WHERE ky = ? ORDER BY id DESC LIMIT 20").bind(ky).all(), kyKhoa(db, ky)]);
+    return c.json({ rows: k.rows, nguoi: k.nguoi, co: k.co, lan_keo: lan.results, khoa, co_khoa_lada: !!c.env.CENTER3T_API_TOKEN, co_chinh_sach: !!k.cs, ky_chinh_sach: k.cs?.ky ?? null, ky_gia: k.gia?.ky ?? null });
+  });
+  /** Dong co (1 hoac nhieu co cung luc). Chi nhan co dang mo va cach xu ly hop le; van tay lay tu so HIEN TAI, khong tin so FE gui. */
+  r.post("/q3-co/xu-ly", async (c: C) => {
+    const b = await c.req.json<{ ky: string; muc: { loai: string; khoa: string; cach: string; van_tay: string }[]; ly_do: string }>(), db = c.env.DB;
+    if (!kyHopLe(b.ky)) return c.json({ error: "KY_SAI" }, 400);
+    if (!(b.ly_do ?? "").trim()) return c.json({ error: "CAN_LY_DO" }, 400);
+    if (!Array.isArray(b.muc) || !b.muc.length || b.muc.length > 500 || b.muc.some((x) => !CACH_CO[x?.loai]?.includes(x.cach))) return c.json({ error: "THAM_SO_SAI" }, 400);
+    const truoc = await tinhKyQ3(db, b.ky), C0 = new Map(truoc.co.map((x) => [`${x.loai}|${x.khoa}`, x])), ds = [...new Map(b.muc.map((x) => [`${x.loai}|${x.khoa}`, x])).values()];
+    const lech = ds.filter((x) => C0.get(`${x.loai}|${x.khoa}`)?.van_tay !== x.van_tay);
+    if (lech.length) return c.json({ error: "CO_DA_DOI", chi_tiet: lech.slice(0, 3).map((x) => x.khoa).join(", ") }, 409);
+    const ai = c.get("user").email, luc = nowVN(), lyDo = b.ly_do.trim().slice(0, 500);
+    await db.prepare(`INSERT INTO q3_co_xu_ly (ky, loai, khoa, cach, van_tay, ly_do, boi, luc) SELECT ?1, json_extract(value,'$.loai'), json_extract(value,'$.khoa'), json_extract(value,'$.cach'), json_extract(value,'$.van_tay'), ?2, ?3, ?4 FROM json_each(?5) WHERE true
+      ON CONFLICT (ky, loai, khoa) DO UPDATE SET cach = excluded.cach, van_tay = excluded.van_tay, ly_do = excluded.ly_do, boi = excluded.boi, luc = excluded.luc`).bind(b.ky, lyDo, ai, luc, JSON.stringify(ds.map(({ loai, khoa, cach, van_tay }) => ({ loai, khoa, cach, van_tay })))).run();
+    const sau = await tinhKyQ3(db, b.ky), tong = { tong_truoc: tongQ3(truoc), tong_sau: tongQ3(sau) };
+    await ghiNhatKy(db, { nguoi: ai, hanh_dong: "Xử lý cờ Q3", ky: b.ky, doi_tuong: ds.slice(0, 20).map((x) => x.khoa).join(", "), truoc: { q3: tong.tong_truoc, xu_ly: ds.map((x) => C0.get(`${x.loai}|${x.khoa}`)?.xu_ly).filter(Boolean) }, sau: { q3: tong.tong_sau, xu_ly: ds.map((x) => ({ loai: x.loai, khoa: x.khoa, cach: x.cach })) }, ly_do: lyDo });
+    return c.json({ ok: true, so_co: ds.length, ...tong });
+  });
+  /** Mo lai co da dong (bo quyet dinh) */
+  r.post("/q3-co/mo-lai", async (c: C) => {
+    const b = await c.req.json<{ ky: string; loai: string; khoa: string; ly_do: string }>(), db = c.env.DB;
+    if (!kyHopLe(b.ky)) return c.json({ error: "KY_SAI" }, 400);
+    if (!(b.ly_do ?? "").trim()) return c.json({ error: "CAN_LY_DO" }, 400);
+    const cu = (await napXuLy(db, b.ky)).find((x) => x.loai === b.loai && x.khoa === b.khoa);
+    if (!cu) return c.json({ error: "KHONG_TIM_THAY" }, 404);
+    const truoc = tongQ3(await tinhKyQ3(db, b.ky));
+    await db.prepare("DELETE FROM q3_co_xu_ly WHERE ky = ? AND loai = ? AND khoa = ?").bind(b.ky, b.loai, b.khoa).run();
+    const sau = tongQ3(await tinhKyQ3(db, b.ky));
+    await ghiNhatKy(db, { nguoi: c.get("user").email, hanh_dong: "Mở lại cờ Q3", ky: b.ky, doi_tuong: b.khoa, truoc: { q3: truoc, xu_ly: cu }, sau: { q3: sau }, ly_do: b.ly_do.trim() });
+    return c.json({ ok: true, tong_truoc: truoc, tong_sau: sau });
   });
   /** Xem truoc anh huong khi doi chinh sach: tinh thu tren 1 ky da co don (mac dinh ky gan nhat), KHONG ghi gi. Truoc = ban dang luu ap cho ky b.ky. */
   r.post("/q3-chinh-sach/xem-truoc", async (c: C) => {
@@ -53,10 +93,10 @@ export function dangKyQ3Don(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Databa
     const cac = ((await db.prepare("SELECT DISTINCT ky FROM q3_don WHERE con = 1 ORDER BY ky DESC LIMIT 12").all()).results as { ky: string }[]).map((x) => x.ky), kyThu = b.ky_thu ?? cac[0];
     if (!kyThu || !cac.includes(kyThu)) return c.json({ error: "CHUA_CO_DON_Q3" }, 409);
     const [don, cu, kg] = await Promise.all([
-      db.prepare("SELECT id_lada, ma_ca, tai_khoan, ktv, tinh, ngay_hen, nguon_lead, san_pham, tong, con FROM q3_don WHERE ky = ? AND con = 1").bind(kyThu).all(), napChinhSach(db, b.ky), kyGiaQ3(db, kyThu)]);
+      donQ3(db, kyThu), napChinhSach(db, b.ky), kyGiaQ3(db, kyThu)]);
     const gia = kg ? await napGiaQ3(db, kyThu) : null;
     if (!gia) return c.json({ error: "CHUA_CO_BANG_GIA_Q3" }, 409);
-    const ds = (don.results as any[]).map((x) => ({ ...x, san_pham: JSON.parse(x.san_pham) })) as DonTinh[], G = bangGia(gia), moi = gonChinhSach(b.du_lieu), ng = cu?.nguoi ?? [];
+    const ds = donTinh(apXuLy(don, await napXuLy(db, kyThu))).filter((x) => x.con), G = bangGia(gia), moi = gonChinhSach(b.du_lieu), ng = cu?.nguoi ?? [];
     const T = new Map((cu ? tinhQ3(ds, cu.du_lieu, ng, G) : []).map((x) => [x.tai_khoan, x])), S = new Map(tinhQ3(ds, moi, ng, G).map((x) => [x.tai_khoan, x])), ids = [...new Set([...T.keys(), ...S.keys()])];
     const ten = await tenNguoi(db, ids), dem = (m: typeof T) => ({ tong: [...m.values()].reduce((s, x) => s + x.q3, 0), nguoi: [...m.values()].filter((x) => x.q3 > 0).length });
     const doi = ids.map((id) => ({ tai_khoan: id, ten: ten.get(id) ?? null, ktv: (S.get(id) ?? T.get(id))!.ktv, dt: (S.get(id) ?? T.get(id))!.dt, truoc: T.get(id)?.q3 ?? 0, sau: S.get(id)?.q3 ?? 0 })).filter((x) => x.truoc !== x.sau).sort((x, y) => Math.abs(y.sau - y.truoc) - Math.abs(x.sau - x.truoc));

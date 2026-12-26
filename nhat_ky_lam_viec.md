@@ -8,7 +8,7 @@
 1. Chính sách Q3 theo kỳ + danh sách người (hạng, thử việc, gán tài khoản) — **xong, v0.014, chưa deploy**
 2. Kéo đơn Lada, nối ca DVBH — **xong, v0.015, chưa deploy** (bản thật cần khoá đọc Lada riêng)
 3. Tách tiền, tính Q3 tạm, xem trước ảnh hưởng khi đổi chính sách — **xong, v0.016, chưa deploy**
-4. Cờ cảnh báo
+4. Cờ cảnh báo — **xong 26/12/2026, v0.017, chưa deploy**
 5. Duyệt, đưa vào khoản Q3 của bảng lương
 
 **Phần 1 đã làm (v0.014):** migration 0012 (`q3_chinh_sach`, `q3_nguoi`), `lib/chinhSachQ3.ts`, `routes/chinhSachQ3.ts`, màn Tham số › Chính sách Q3 (xem, sửa, sao kỳ, nhập từ file, người xử lý riêng).
@@ -34,6 +34,14 @@ Quyền: Xem / HCNS / Duyệt bấm kéo → 403. 390px không tràn.
 LV2, thử việc, hỗ trợ, loại, gán người, thiếu giá, mã ca cũ) · xem trước 8 phép thử, không ghi gì · chạy máy tính này trên doanh thu DVBH đầy đủ T10: 3 / 4 người lệch −0,4% đến +2,8% so với tiền đã trả, 1 người cao hơn 13,1% (chưa rõ, chờ file Q3 T10).
 **Phát hiện:** Q3 T10 tính từ Lada thấp hơn thực trả vì (1) Lada thiếu nhiều đơn của ca làm ngày 1–8/10, từ 9/10 đủ khoảng 95–99% doanh thu ở 3 người đã dò; (2) doanh thu của 1 trạm nằm ở 3 tài khoản thợ, chưa gán về người đứng tên.
 **Cần chốt:** gán 3 tài khoản thợ trạm về ai (đổi đáng kể Q3 T10 và T11).
+
+**Phần 4 đã làm (26/12/2026, v0.017, yêu cầu "Làm tiếp phần 4"):** migration 0014 (`q3_co_xu_ly`), `lib/coQ3.ts`, tab **Cờ** ở Kỳ lương › Q3 doanh thu, cột "Cờ chặn" ở tab Người.
+- **Who:** Làm lương / Quản trị xử lý; mọi vai trò xem. **When:** từ ngày 1 tới ngày 7, sau khi đủ đơn của tháng. **Where:** Q3 doanh thu › Cờ.
+- **What:** 7 loại cờ. Chặn duyệt: tiền Lada khác DVBH, sát ngưỡng, linh kiện chưa có giá (của người đạt bậc hoặc sát ngưỡng), tài khoản chưa nối được người. Không chặn: đơn không có mã ca, không thấy ca, chưa kiểm DVBH. **Why:** người chỉ vào chỗ máy không chắc.
+- **How:** bấm cờ (hoặc tick nhiều cờ cùng loại) → chọn cách xử lý → lý do → máy tính lại ngay. Đã đóng vẫn mở lại được. Số liệu đổi sau khi đóng thì cờ tự mở lại và quyết định cũ hết hiệu lực.
+**Khác BRD:** tài khoản lạ chỉ có đơn 0đ thì không chặn duyệt (không ảnh hưởng tiền); thêm cờ khi gán doanh thu cho người không tồn tại.
+**Kiểm thử phần 4:** 19 phép thử trên dữ liệu T10 / T11 thật ở máy (đóng / mở lại trả đúng số cũ, chênh doanh thu đúng bằng phần chênh DVBH, quyền 403, số cũ bị từ chối) · 21 phép thử biên · thao tác trên màn, 390px không tràn. Chưa xử lý cờ nào thì Q3 T10, T11 không đổi so với phần 3.
+T10 có 16 cờ chặn, T11 chủ yếu là tài khoản chưa nối được người (T11 chưa có ca DVBH trong app nên chưa so được tiền).
 
 ## 2026-12-25 – TDH-060 · BRD tính Q3 tự động từ Lada (tài liệu, bản 1)
 
