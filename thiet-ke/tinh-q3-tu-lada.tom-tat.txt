@@ -1,0 +1,30 @@
+TÍNH Q3 TỰ ĐỘNG TỪ LADA - APP TÍNH LƯƠNG BO BẢO HÀNH (TDH-060)
+Loại việc: đụng tiền lương, xin Giám đốc duyệt.
+
+1. HIỆN TRẠNG
+- Q3 đang tính bằng file Excel dán tay. File T11/2026 bị dán lệch 1 dòng nên 79% doanh thu tính sai người, và hoa hồng của mọi người ra 0đ.
+- DVBH chỉ có tổng tiền mỗi ca, không tách được màng RO, lõi Korihome, gói dịch vụ (các loại có tỷ lệ riêng). Lada có đủ từng món.
+
+2. CÁCH LÀM
+- Máy kéo đơn Lada lúc 06:15 mỗi ngày (chỉ đọc), chỉ 4 tỉnh: Hà Nội, HCM, Bình Dương, Đồng Nai.
+- Máy tách tiền theo bảng giá và tính Q3 từng người theo chính sách của kỳ. Mức thưởng hiện hành giữ nguyên.
+- Chỗ máy không chắc thì bật cờ (tiền lệch DVBH, sát ngưỡng, thiếu giá, tài khoản lạ). Làm lương xử lý, hạn ngày 7.
+- Làm lương gửi, Quản lý duyệt (Vũ) duyệt từng người, hạn ngày 9. Duyệt xong app tự ghi khoản Q3 vào kỳ lương.
+- Đơn đổi sau khi duyệt: giữ số đã duyệt, phần chênh chuyển sang kỳ sau.
+
+3. ẢNH HƯỞNG
+- Bỏ file Q3 Excel và tắt nhập tay khoản Q3 ở kỳ đã có chính sách Q3. HCNS không nhập Q3 nữa.
+- Quản lý duyệt có thêm quyền duyệt / trả lại Q3.
+- Không đổi công thức các khoản lương khác.
+- App chưa có bảng lương KTV: Q3 của KTV tạm thời xuất Excel để đưa vào bảng lương KTV.
+- App không lưu tên, SĐT, địa chỉ khách.
+
+4. CHI PHÍ
+- Không phát sinh dịch vụ ngoài. Cần cấp 1 khoá đọc Lada riêng cho app.
+- Phần mềm đã làm xong và thử trên máy (v0.018), chưa đưa lên bản thật, chờ duyệt.
+
+5. CÁCH KIỂM
+- Đã kiểm trên máy: công thức khớp 88/88 khoản hoa hồng của bảng cũ T11/2024. Đơn T10 kéo về trùng 1.624/1.624 đơn của file xuất từ Lada, không lệch tiền.
+- So với Q3 T10 đã trả (tính trên doanh thu DVBH): 3/4 người lệch từ -0,4% đến +2,8%. 1 người máy cao hơn 13,1%, chưa rõ nguyên nhân, cần file Q3 T10 để đối chiếu.
+- Trước khi dùng trả lương: giải thích được khoản lệch trên, và chốt cách tính cho tài khoản thợ của trạm.
+- Kỳ đầu chạy thật: đối chiếu số app với số tính tay từng người rồi mới duyệt.

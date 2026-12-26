@@ -50,6 +50,7 @@ T10 có 16 cờ chặn, T11 chủ yếu là tài khoản chưa nối được ng
 **Kiểm thử phần 5:** 29 phép thử cả luồng trên bản sao dữ liệu (đã trả lại nguyên trạng): quyền từng vai trò, 2 người bấm duyệt cùng lúc chỉ ra 1 khoản, đổi chính sách sau gửi bị chặn, trả lại / gửi lại, chênh kỳ sau, bỏ duyệt, kỳ khoá ·
 Tính lại lương T10: chỉ đúng khoản Q3 của người được duyệt đổi, mọi người và khoản khác giữ nguyên · 390px không tràn.
 **Giới hạn:** app chưa có bảng lương KTV nên khoản Q3 của KTV mới được lưu sẵn, chưa vào bảng lương nào (3 / 4 người đạt Q3 T10 là KTV) — lấy số bằng nút Excel.
+**Tóm tắt gửi Mây (yêu cầu "Soạn tóm tắt"):** `thiet-ke/tinh-q3-tu-lada.tom-tat.txt`, đính kèm BRD `thiet-ke/tinh-q3-tu-lada.html` bản 2.
 **Trước khi chạy thật:** duyệt trên Mây (đụng tiền lương) · khoá đọc Lada riêng · nạp bảng giá + chính sách Q3 trên bản thật · file Q3 T10 để giải thích khoản lệch 13,1% của 1 người.
 
 ## 2026-12-25 – TDH-060 · BRD tính Q3 tự động từ Lada (tài liệu, bản 1)
