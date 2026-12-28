@@ -1,6 +1,6 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
-## v0.018 · Duyệt Q3, vào bảng lương (26/12/2026, chưa deploy) — phần 5/5
+## v0.018 · Duyệt Q3, vào bảng lương (26/12/2026, deploy 28/12/2026 cùng v0.018) — phần 5/5
 - Migration 0015 `q3_duyet` (khoá ky + tai_khoan; `du_lieu` = bản chụp {nguoi, don, chenh}).
 - `lib/duyetQ3.ts`: `xemDuyet(db, ky)` (dòng đề nghị + `vuong` = lý do chưa gửi được), `soDon`, `laNguonQ3`. `chenhKyTruoc` chỉ chạy khi kỳ trước đã có người duyệt trên app.
 - `routes/duyetQ3.ts`: GET `/q3-duyet?ky=`; POST `/gui` (`nhap`), `/duyet` + `/tra-lai` (`q3_duyet` = Duyet, Admin), `/bo` (Admin). Khoản ghi bằng INSERT … SELECT có điều kiện `cho_duyet` trong cùng batch với đổi trạng thái → bấm 2 lần không nhân đôi.
@@ -8,14 +8,14 @@
 - FE `components/DuyetQ3.tsx`; `LuongMoc` thêm `anNhan`. Cổng: `cong.ts` trả `q3`.
 - Thử: chép `.wrangler/state` ra `.tmp/` trước, trả lại sau (luồng ghi vào `khoan_ky`).
 
-## v0.017 · Cờ cảnh báo Q3 (26/12/2026, chưa deploy) — phần 4/5
+## v0.017 · Cờ cảnh báo Q3 (26/12/2026, deploy 28/12/2026 cùng v0.018) — phần 4/5
 - Migration 0014 `q3_co_xu_ly` (khoá ky + loai + khoa; `van_tay` = số liệu lúc xử lý).
 - `lib/coQ3.ts` (hàm thuần): `apXuLy` (sửa tiền / bỏ đơn) → `tinhQ3` → `taoCo`. `CACH_CO` = cách xử lý hợp lệ từng loại. `thieu_gia`, `tk_la` không có dòng xử lý: đóng bằng `/gia-q3/sua`, `/q3-chinh-sach/nguoi`.
 - `routes/q3Don.ts`: `tinhKyQ3(db, ky)` = toàn bộ Q3 + cờ của 1 kỳ, phần 5 dùng để chụp bản duyệt. POST `/q3-co/xu-ly` {ky, muc[{loai, khoa, cach, van_tay}], ly_do}, `/q3-co/mo-lai` — quyền `nhap`. Vân tay khác hiện tại → 409 `CO_DA_DOI`.
 - Mỗi đơn trả thêm `tong_lada`, `bo`; "Xem trước ảnh hưởng" cũng áp các quyết định này.
 - FE: `components/CoQ3.tsx` (`TamCo`); tab `?tab=co`.
 
-## v0.016 · Tính Q3 tạm + xem trước ảnh hưởng (25/12/2026, chưa deploy) — phần 3/5
+## v0.016 · Tính Q3 tạm + xem trước ảnh hưởng (25/12/2026, deploy 28/12/2026 cùng v0.018) — phần 3/5
 - `lib/tinhQ3.ts` (hàm thuần): `tachDon`, `trongPhamVi`, `tinhQ3(don, chinhSach, nguoi, bangGia)` → `KqNguoi[]` (giai_doan, moc, thu_viec, con_thieu). Không lưu bảng; phần 5 chụp bản duyệt.
 - GET `/q3-don` trả thêm `nguoi`, `ky_chinh_sach`, `ky_gia`; mỗi đơn có `tinh_cho`, `tach`, `thieu_gia` (~1,4 MB / kỳ, ~0,3 giây).
 - POST `/q3-chinh-sach/xem-truoc` {ky, du_lieu, ky_thu?} — quyền `nhap`, không ghi. Lỗi `CHUA_CO_DON_Q3`, `CHUA_CO_BANG_GIA_Q3`.
@@ -23,7 +23,7 @@
 - FE: `components/NguoiQ3.tsx`; màn Q3 dùng `?tab=nguoi|don&nguoi=`. `theme.css`: tab trên thanh trên không bị ép mất chỗ.
 - Mốc kiểm khi sửa cách tính: script và số thật ở `.tmp/` + `seed/PHAN_TICH_Q3.md` (không commit).
 
-## v0.015 · Kéo đơn Q3 từ Lada (25/12/2026, chưa deploy) — phần 2/5 của BRD `thiet-ke/tinh-q3-tu-lada.html`
+## v0.015 · Kéo đơn Q3 từ Lada (25/12/2026, deploy 28/12/2026 cùng v0.018) — phần 2/5 của BRD `thiet-ke/tinh-q3-tu-lada.html`
 - Migration 0013: `q3_don` (khoá ky + id_lada, `san_pham` JSON [{ma, ten, sl, duoi}], `con`) · `q3_lan_keo` (dang_chay|ok|loi|cho_xac_nhan).
 - `lib/lada.ts`: POST `/api/v1/export-excel-order-hidden-phone` (biến `CENTER3T_API_BASE`, secret `CENTER3T_API_TOKEN`), lát 4 ngày hẹn, thử lại 3 lần khi 429 / 5xx / mất mạng; tự giải nén xlsx (không thêm thư viện). Thiếu cột → `LADA_DOI_COT`.
 - `lib/keoQ3.ts`: `keoQ3` (1 `db.batch` duy nhất), `lichKeoQ3` (gọi từ cron mỗi phút). Lượt `dang_chay` quá 10 phút coi như chết.
@@ -31,7 +31,7 @@
 - Đo: 6.666 đơn thô ≈ 0,8 giây CPU, ~2 giây / kỳ. Mã sản phẩm luôn có chữ số ("Phí trả góp:1" → ma null).
 - Bản thật cần khoá đọc Lada RIÊNG (không dùng chung khoá app Khiếu nại); chưa có khoá thì màn báo rõ, các phần khác vẫn chạy.
 
-## v0.014 · Chính sách Q3 theo kỳ (25/12/2026, chưa deploy) — phần 1/5 của BRD `thiet-ke/tinh-q3-tu-lada.html`
+## v0.014 · Chính sách Q3 theo kỳ (25/12/2026, deploy 28/12/2026 cùng v0.018) — phần 1/5 của BRD `thiet-ke/tinh-q3-tu-lada.html`
 - Migration 0012: `q3_chinh_sach` (ky, du_lieu JSON `ChinhSachQ3`) · `q3_nguoi` (ky, tai_khoan, tinh_cho, hang, che_do chinh_thuc|thu_viec|ho_tro|loai).
 - `lib/chinhSachQ3.ts`: `kiemChinhSach` (danh sách lỗi), `gonChinhSach`, `napChinhSach` (lùi kỳ + danh sách người), `kyKhoaDungChinhSach`, `TINH_Q3`. KHÔNG đặt giá trị mặc định trong mã: kho công khai.
 - `routes/chinhSachQ3.ts`: GET `/q3-chinh-sach`; POST `/ghi`, `/sao`, `/nguoi`, `/nguoi-xoa` — quyền `nhap`.
