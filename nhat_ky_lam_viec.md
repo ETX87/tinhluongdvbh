@@ -1,5 +1,10 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-28 – TDH-060 · Tự động hoá đầu vào lương: đo khả thi, chia 7 phần (tài liệu)
+
+**Yêu cầu nguyên văn:** "1. thiếu KM => tìm phương án tự động đo? => tạo 1 map cơ bản nối các xã trên toàn việt nam sẵn (database) sau đó sử dụng mỗi khi cần đo km. thiếu thì tìm online rồi bổ sung 2. Loại dịch vụ của ca => Tự động hoàn toàn (rà soát và nắm bắt logic - AI học)=> ca nào nghi ngờ mới đẩy sang trạng thái riêng và cho vào danh sách chờ xác nhận. nếu hết hạn không xác nhận thì tính theo đề xuất 3. KPI => xác định các chỉ số => kéo từ dvbh về. 4. Các khoản cộng trừ => sau này sẽ tìm cách tự động => vẫn để chờ import 5. Q3 => cho bật tự động để tính 6. Danh sách theo ca => cũng tự tính auto (ai học) => vẫn đẩy riêng danh sách các ca nghi ngờ và cho phép bổ sung theo từng ca."
+**Kết quả:** `KE_HOACH_TU_DONG_HOA.md` (số đo, 7 phần, phụ thuộc). Chưa đổi mã.
+
 ## 2026-12-28 – TDH-060 · v0.022 · Chạy thử T11, bỏ ca gọi điện tư vấn, cập nhật bảng km (chưa deploy)
 
 **Yêu cầu nguyên văn:** "đây là file T11" (file "0.0 (TỔNG) Phí dịch vụ bảo hành" 11.2026, để ngoài kho)
