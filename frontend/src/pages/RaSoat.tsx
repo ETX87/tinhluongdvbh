@@ -15,7 +15,10 @@ interface Ca {
   km_may: number | null; diem_di: string | null; xa: string | null;
   diem_rui_ro: number | null; can_ra: string | null; trang_thai_ra: string | null; ra_boi: string | null; ra_luc: string | null; ly_do: string | null; nguon: string;
 }
-const TT: Record<string, [string, string]> = { giu_may: ["Giữ như máy", "b-ok"], da_sua: ["Đã sửa", "b-warn"] };
+const TT: Record<string, [string, string]> = { giu_may: ["Giữ như máy", "b-ok"], da_sua: ["Đã sửa", "b-warn"], tu_chot: ["Máy tự chốt (hết hạn)", "b-warn"] };
+interface Cho { han: string | null; cho: number; thieu_so: number; tu_chot: number }
+const ngayVN = (s: string) => s.slice(0, 10).split("-").reverse().join("/");
+const trangThai = (r: Ca) => (r.trang_thai_ra ? TT[r.trang_thai_ra][0] : r.nguon === "excel" ? "Theo file đã chốt" : !r.can_ra ? "Máy chốt" : r.km == null ? "Chờ km" : !r.phan_loai || !r.su_vu_1 ? "Chờ chọn dịch vụ" : "Chờ xác nhận");
 const gon = (s: string | null) => <span className="o-gon" title={s ?? ""}>{s ?? ""}</span>;
 const laDH = (r: Ca) => r.dhkk === "ĐHKK";
 const ketQua = (r: Ca) => (laDH(r) ? `${r.phan_loai_tngs ?? "—"} · ${r.su_vu_tngs ?? "—"}` : `${r.phan_loai ?? "—"} · ${r.su_vu_1 ?? "—"}`);
@@ -37,9 +40,11 @@ export default function RaSoat() {
   const [sua, setSua] = useState<string[] | null>(null);
   const [dang, setDang] = useState(false);
   const [km, setKm] = useState<string[] | null>(null);
-  const q = useQuery({ queryKey: ["ra-soat", ky, tab], queryFn: () => api.get<{ rows: Ca[]; lua_chon: { dich_vu: string[]; su_vu: string[] } }>(`/ra-soat?ky=${ky}${tab === "tat" ? "&tat_ca=1" : ""}`), enabled: !!ky });
+  const q = useQuery({ queryKey: ["ra-soat", ky, tab], queryFn: () => api.get<{ rows: Ca[]; lua_chon: { dich_vu: string[]; su_vu: string[] }; cho: Cho }>(`/ra-soat?ky=${ky}${tab === "tat" ? "&tat_ca=1" : ""}`), enabled: !!ky });
   const rows = q.data?.rows ?? [];
-  const daRa = rows.filter((r) => r.trang_thai_ra).length;
+  const daRa = rows.filter((r) => r.trang_thai_ra === "giu_may" || r.trang_thai_ra === "da_sua").length, cho = q.data?.cho, choXn = cho ? cho.cho - cho.thieu_so : 0;
+  const quaHan = !!cho?.han && cho.han.slice(0, 10) < new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+  const [doiHan, setDoiHan] = useState(false);
   const doiTab = (k: "can" | "tat") => { setTab(k); setChon(new Set()); };
   useThanhTren({ tieuDe: "Rà ngoại lệ", phu: ky ? kyNhan(ky) : undefined,
     truoc: <span className="seg" style={{ flex: "none" }}>{([["can", "Cần rà"], ["tat", "Tất cả"]] as const).map(([k, l]) =>
@@ -63,8 +68,8 @@ export default function RaSoat() {
     { k: "may", l: "Máy đề xuất", t: "set", v: nhanDeXuat },
     { k: "tin_cay", l: "Độ chắc của máy", t: "num", al: "r", v: (r) => (r.tin_cay == null ? null : Math.round(r.tin_cay * 100)), r: (r) => pct(r.tin_cay) },
     { k: "ket_qua", l: "Kết quả hiện tại", t: "set", m: "amt", v: ketQua, r: (r) => <span className={khacMay(r) ? "so-duong" : undefined} title={khacMay(r) ? "Khác máy đề xuất" : undefined}>{ketQua(r)}</span> },
-    { k: "trang_thai_ra", l: "Trạng thái rà", t: "set", m: "meta", v: (r) => (r.trang_thai_ra ? TT[r.trang_thai_ra][0] : "Chưa rà"),
-      r: (r) => (r.trang_thai_ra ? <span className={`badge ${TT[r.trang_thai_ra][1]}`}>{TT[r.trang_thai_ra][0]}</span> : <span className="muted">Chưa rà</span>) },
+    { k: "trang_thai_ra", l: "Trạng thái rà", t: "set", m: "meta", v: trangThai,
+      r: (r) => (r.trang_thai_ra ? <span className={`badge ${TT[r.trang_thai_ra][1]}`}>{trangThai(r)}</span> : <span className={r.can_ra && r.nguon !== "excel" ? "so-duong" : "muted"}>{trangThai(r)}</span>) },
     { k: "luu_y_lk", l: "Lỗi linh kiện (KTV chọn)", t: "text", r: (r) => gon(r.luu_y_lk) },
     { k: "cach_xu_ly", l: "Cách xử lý (KTV ghi)", t: "text", r: (r) => gon(r.cach_xu_ly) },
     { k: "hinh_thuc_bh", l: "Hình thức BH", t: "set", v: (r) => r.hinh_thuc_bh ?? "" },
@@ -85,12 +90,13 @@ export default function RaSoat() {
     <div className="gd-p">
       <div className="g5" style={{ marginBottom: 10 }}>
         <Kpi l={tab === "can" ? "Ca cần rà" : "Ca CTV / Trạm"} v={tien(rows.length)} s={tab === "can" ? "máy đánh dấu" : "lọc nước + điều hoà"} />
-        <Kpi l="Đã rà" v={tien(daRa)} s={rows.length ? `${Math.round((daRa / rows.length) * 100)}%` : ""} cls={daRa === rows.length && rows.length ? "ok" : ""} />
-        <Kpi l="Còn lại" v={tien(rows.length - daRa)} cls={rows.length - daRa ? "cam" : "ok"} />
+        <Kpi l="Chờ xác nhận" v={tien(choXn)} s={cho?.han ? `${quaHan ? "đã hết hạn" : "hạn"} ${ngayVN(cho.han)}` : "chưa đặt hạn"} cls={choXn ? "cam" : "ok"} />
+        <Kpi l="Chờ bổ sung" v={tien(cho?.thieu_so ?? 0)} s="thiếu km / chưa có đề xuất" cls={cho?.thieu_so ? "cam" : "ok"} />
+        <Kpi l="Người đã xác nhận" v={tien(daRa)} s={cho?.tu_chot ? `máy tự chốt ${tien(cho.tu_chot)}` : undefined} />
         <Kpi l="Khác máy đề xuất" v={tien(rows.filter(khacMay).length)} s="kết quả đang khác máy" />
       </div>
       {tab === "can" && lyDoDs.length > 0 && <p className="ghichu" style={{ margin: "0 2px 8px" }}>
-        Máy chốt mặc định mọi ca không nằm trong danh sách này. Lý do: {lyDoDs.map((l) => `${l} (${rows.filter((r) => (r.can_ra ?? "").includes(l)).length})`).join(" · ")}.
+        Ca không nằm trong danh sách này do máy chốt. Hết hạn mà chưa ai xác nhận thì tính theo đề xuất của máy, trừ ca thiếu km hoặc máy chưa có đề xuất. Lý do: {lyDoDs.map((l) => `${l} (${rows.filter((r) => (r.can_ra ?? "").includes(l)).length})`).join(" · ")}.
       </p>}
       <BangDemo id={`ra-soat-${tab}`} cot={cot} dong={rows} tieuDe={tab === "can" ? "Ca cần rà" : "Tất cả ca"} khoa={(r) => r.id}
         chon={raSoat ? chon : undefined} onChon={raSoat ? setChon : undefined} bam={(r) => setMo(r)} soDongTrang={[20, 50, 100, 200, 500]} tenFile={`ra-soat-${ky}-${tab}`}
@@ -99,8 +105,8 @@ export default function RaSoat() {
       {(raSoat || nhap) && <ThanhViec buoc={chon.size ? `Đã chọn ${chon.size} ca` : "Mốc 3 · Rà ngoại lệ"} buocXanh={chon.size > 0} vaiTro={<VaiTroToi />}
         moTa={chon.size ? "Giữ kết quả máy hoặc sửa dịch vụ / sự vụ (có lý do)" : "Tick ca để giữ / sửa hàng loạt · bấm 1 ca để xem cách xử lý đầy đủ"}
         chinh={chon.size && raSoat ? { label: "Giữ như máy", onClick: () => giu(ids) } : nhap ? { label: dang ? "Đang chạy…" : "Máy đề xuất", onClick: () => chay(`/ky/${ky}/de-xuat`, "Máy đề xuất") } : null}
-        phu={chon.size ? [{ label: "Sửa thành…", onClick: () => setSua(ids) }, { label: "Nhập km…", onClick: () => setKm(ids) }, { label: "Bỏ chọn", onClick: () => setChon(new Set()) }]
-          : nhap ? [{ label: "Học mô hình từ kỳ này", onClick: () => chay(`/ky/${ky}/hoc-mo-hinh`, "Đã học") }] : []} />}
+        phu={chon.size && raSoat ? [{ label: "Sửa thành…", onClick: () => setSua(ids) }, { label: "Nhập km…", onClick: () => setKm(ids) }, { label: "Bỏ chọn", onClick: () => setChon(new Set()) }]
+          : nhap ? [...(cho?.han ? [{ label: "Đổi hạn xác nhận…", onClick: () => setDoiHan(true) }] : []), { label: "Học mô hình từ kỳ này", onClick: () => chay(`/ky/${ky}/hoc-mo-hinh`, "Đã học") }] : []} />}
       {mo && <TamTruot tieuDe={<>{mo.id} · {mo.ktv_id}</>} onClose={() => setMo(null)} rong={720}
         ft={raSoat ? <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end", width: "100%" }}>
           <button className="btn" onClick={() => setMo(null)}>Đóng</button>
@@ -110,13 +116,14 @@ export default function RaSoat() {
         <div className="g3">
           <div className="box"><h4>Máy đề xuất</h4><dl><dt>Dịch vụ · sự vụ</dt><dd>{nhanDeXuat(mo)}</dd><dt>Độ chắc của máy</dt><dd>{pct(mo.tin_cay)}</dd>{mo.phan_loai_hoc && <><dt>Theo quy tắc cũ</dt><dd>{mo.phan_loai_may ?? "—"} · {mo.su_vu_may ?? "—"}</dd></>}
             <dt>Điểm rủi ro</dt><dd>{mo.diem_rui_ro?.toFixed(2) ?? "—"}</dd></dl></div>
-          <div className="box"><h4>Kết quả hiện tại</h4><dl><dt>Dịch vụ · sự vụ</dt><dd>{ketQua(mo)}</dd><dt>Trạng thái</dt><dd>{mo.trang_thai_ra ? TT[mo.trang_thai_ra][0] : "Chưa rà"}</dd>
+          <div className="box"><h4>Kết quả hiện tại</h4><dl><dt>Dịch vụ · sự vụ</dt><dd>{ketQua(mo)}</dd><dt>Trạng thái</dt><dd>{trangThai(mo)}</dd>
             <dt>Lý do</dt><dd>{mo.ly_do ?? "—"}</dd></dl></div>
           <div className="box"><h4>Dữ liệu ca</h4><dl><dt>Lỗi LK</dt><dd>{mo.luu_y_lk ?? "—"}</dd><dt>Hình thức</dt><dd>{mo.hinh_thuc_bh ?? "—"}</dd>
             <dt>DT LK · phí DV</dt><dd>{tien(mo.dt_lk)} · {tien(mo.phi_dv)}</dd><dt>Km</dt><dd>{mo.km ?? "—"}</dd><dt>Sản phẩm</dt><dd>{mo.san_pham ?? "—"}</dd></dl></div>
         </div>
         <p className="ghichu">Lý do cần rà: {mo.can_ra ?? "không (máy chốt)"}.</p>
       </TamTruot>}
+      {doiHan && <TamHan ky={ky!} cho={cho!} onClose={() => setDoiHan(false)} onXong={() => { setDoiHan(false); lamMoi(); }} />}
       {km && <TamKm ids={km} ky={ky!} mau={rows.find((r) => r.id === km[0]) ?? null} onClose={() => setKm(null)} onXong={() => { setKm(null); lamMoi(); }} />}
       {sua && <TamSua ids={sua} ky={ky!} luaChon={q.data?.lua_chon ?? { dich_vu: [], su_vu: [] }} goiY={rows.find((r) => r.id === sua[0]) ?? null}
         onClose={() => setSua(null)} onXong={() => { setSua(null); setMo(null); lamMoi(); }} />}
@@ -166,6 +173,27 @@ function TamKm({ ids, ky, mau, onClose, onXong }: { ids: string[]; ky: string; m
         <label>Ghi chú<input value={lyDo} onChange={(e) => setLyDo(e.target.value)} placeholder="vd đo Google Maps" /></label>
       </div>
       <p className="ghichu">Km được lưu vào bảng "Đo KM" theo cặp điểm, kỳ sau máy tự tra. Áp cùng 1 số km cho mọi ca đã chọn — chỉ chọn các ca cùng cặp điểm.</p>
+    </TamTruot>
+  );
+}
+
+function TamHan({ ky, cho, onClose, onXong }: { ky: string; cho: Cho; onClose: () => void; onXong: () => void }) {
+  const toast = useToast();
+  const [han, setHan] = useState(cho.han?.slice(0, 10) ?? "");
+  const [lyDo, setLyDo] = useState("");
+  const ok = async () => {
+    if (!han) return toast("Chọn hạn mới");
+    if (!lyDo.trim()) return toast("Cần nhập lý do đổi hạn");
+    try { const k = await api.post<{ ca_mo_lai: number }>(`/ky/${ky}/han-xac-nhan`, { han, ly_do: lyDo }); toast(`Đã đổi hạn${k.ca_mo_lai ? ` · ${k.ca_mo_lai} ca máy tự chốt quay lại chờ xác nhận` : ""}`); onXong(); }
+    catch (e) { toast(loiVN(e)); }
+  };
+  return (
+    <TamTruot tieuDe="Đổi hạn xác nhận" onClose={onClose} nutOk="Lưu" onOk={ok} z={60}>
+      <div className="form-luoi">
+        <label>Hạn mới (hết ngày)<input type="date" value={han} onChange={(e) => setHan(e.target.value)} /></label>
+        <label>Lý do (bắt buộc)<input value={lyDo} onChange={(e) => setLyDo(e.target.value)} placeholder="vd: TNGS chưa rà xong khu vực MB3" /></label>
+      </div>
+      <p className="ghichu">Ca máy đã tự chốt sẽ quay lại chờ xác nhận. Ca người đã xác nhận giữ nguyên. Qua hạn mới, máy tự chốt tiếp theo đề xuất.</p>
     </TamTruot>
   );
 }

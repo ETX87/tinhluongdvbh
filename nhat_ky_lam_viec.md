@@ -1,5 +1,15 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-28 – TDH-060 · v0.025 · Phần 3/7: ca chờ xác nhận có hạn, hết hạn máy tự chốt (chưa deploy)
+
+**Yêu cầu nguyên văn:** "Làm tiếp phần 3" (điểm 2: "ca nào nghi ngờ mới đẩy sang trạng thái riêng và cho vào danh sách chờ xác nhận. nếu hết hạn không xác nhận thì tính theo đề xuất")
+**Đã làm:** migration 0019 (`ky_luong.han_xac_nhan`), `lib/choXacNhan.ts`, đường `/ky/:ky/han-xac-nhan`, lịch 15 phút 1 lần, màn Rà ngoại lệ.
+- **Who:** TNGS / Rà công ca xác nhận; Làm lương đổi hạn. **When:** từ khi chạy Máy đề xuất tới hết hạn mốc Rà ngoại lệ (ngày 4; kỳ chạy muộn thì còn ít nhất 2 ngày). **Where:** Kỳ lương › Rà ngoại lệ.
+- **What:** ca máy chưa chắc ở trạng thái "Chờ xác nhận"; hết hạn thành "Máy tự chốt (hết hạn)", tính theo đề xuất, có nhật ký. **Why:** lương không bị kẹt vì chờ người.
+- **How:** Giữ như máy / Sửa thành… như cũ. Làm lương bấm Đổi hạn xác nhận, nhập ngày + lý do: ca máy tự chốt quay lại chờ, ca người đã xác nhận giữ nguyên. Ca đã tự chốt vẫn sửa được tới khi khoá kỳ.
+**Không tự chốt:** ca thiếu km, ca máy chưa có đề xuất (điều hoà có lỗi lạ). Mốc Chốt bộ phận bị chặn khi còn ca chờ, trừ khi ghi lý do; đã chốt bộ phận thì không đổi hạn được.
+**Kiểm thử (ca T12 thật, bản sao ở máy):** T12 (học T10, bảng km T10): 1.541 ca cần xem, trong đó 128 ca thiếu km hoặc chưa có đề xuất. 22 / 22 phép thử đạt sau khi sửa chữ hiển thị (quyền, hạn sai, hết hạn, gia hạn, lịch, nhập km, máy không học từ ca tự chốt, T10 không đổi 142 / 142 người); giao diện 1211 và 375px; typecheck, build đạt.
+
 ## 2026-12-28 – TDH-060 · v0.024 · Phần 2/7: máy học loại dịch vụ (chưa deploy)
 
 **Yêu cầu nguyên văn:** "Làm tiếp phần 2" (điểm 2 của mục "Tự động hoá đầu vào lương" cùng ngày)

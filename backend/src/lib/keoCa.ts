@@ -84,6 +84,6 @@ export async function keoCaKy(env: Env, ky: string, choGiam = false): Promise<Kq
   for (let i = 0; i < ds.length; i += 500) st.push(db.prepare(ghi).bind(JSON.stringify(ds.slice(i, i + 500))));
   if (bo.length) st.push(db.prepare("DELETE FROM danh_gia_ca WHERE ky = ? AND id IN (SELECT value FROM json_each(?))").bind(ky, JSON.stringify(bo.map((x) => x.id))));
   await db.batch(st);                                                                   // 1 giao dich: ca_ky va danh_gia_ca luon khop nhau
-  return { trang_thai: "ok", so_ca: ca.length, cu: soCu, them: them.length, doi: doi.length, bo: bo.length, bo_da_ra: bo.filter((x) => x.trang_thai_ra || x.sua_luc).map((x) => x.id as string).slice(0, 200), bo_qua_tien_do: goc.length - xong.length, bo_qua_hinh_thuc: xong.length - lay.length,
+  return { trang_thai: "ok", so_ca: ca.length, cu: soCu, them: them.length, doi: doi.length, bo: bo.length, bo_da_ra: bo.filter((x) => (x.trang_thai_ra && x.trang_thai_ra !== "tu_chot") || x.sua_luc).map((x) => x.id as string).slice(0, 200), bo_qua_tien_do: goc.length - xong.length, bo_qua_hinh_thuc: xong.length - lay.length,
     thieu_nguoi: ca.filter((x) => !x.ktv_id).length, khong_co_danh_ba: [...la].map(([id, so_ca]) => ({ id, so_ca })).sort((a, b) => b.so_ca - a.so_ca).slice(0, 50), cho_xac_nhan_loai: [...cxn].map(([id, so_ca]) => ({ id, so_ca })).sort((a, b) => b.so_ca - a.so_ca).slice(0, 50), thieu_xa: ca.filter((x) => !x.xa).length, la_loi: dg.filter((x) => !bang.has(low(x.luu_y_lk))).length };
 }

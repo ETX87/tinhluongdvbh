@@ -37,6 +37,7 @@ Thay 52 bước tính lương làm tay bằng Excel / Zalo / mail của BO Bảo
 Mọi vai trò đã duyệt đều xem được các màn (gồm bảng lương). CTV / Trạm không đăng nhập — dùng link riêng trong mail (cổng `/p/…`). KTV: đợt S4.
 
 ## 3. Màn hình chính
+> v0.025 thêm: trạng thái chờ xác nhận có hạn, hết hạn máy tự chốt theo đề xuất, đổi hạn, chặn Chốt bộ phận khi còn ca chờ (trừ khi ghi lý do).
 > v0.024 thêm: máy học loại dịch vụ, độ chắc từng ca, chỉ đưa ca ít chắc cho người xem, tự học lại khi khoá kỳ.
 > v0.023 thêm: máy tự khớp km khi tên xã ghi khác kiểu, chỉ để người xem khi số km mâu thuẫn hoặc chưa đo.
 > v0.022 thêm: lấy ca bỏ ca chỉ gọi điện tư vấn (sửa được ở Tham số), báo số ca bỏ qua.

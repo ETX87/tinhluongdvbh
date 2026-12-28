@@ -7,6 +7,7 @@ import { keoCaKy } from "../lib/keoCa";
 import { DON_GIA_NHAN } from "../lib/thamSo";
 import { dangKyLuong } from "./luong";
 import { dangKyRaSoat, hocTuKy } from "./raSoat";
+import { demCho, tuChot } from "../lib/choXacNhan";
 import { dangKyKhoan } from "./khoan";
 import { dangKyDoPha } from "./doPha";
 import { dangKyDsCa } from "./dsCa";
@@ -120,6 +121,9 @@ r.post("/ky/:ky/moc/:moc", async (c) => {
   if (!(await db.prepare("SELECT 1 FROM ky_luong WHERE ky = ?").bind(ky).first())) return c.json({ error: "KY_CHUA_MO" }, 404);
   // chot bo phan khi KPI chua du -> chan, tru khi ghi ly do (ghi chu)
   if (b.xong && moc === "chot_bo_phan" && !(b.ghi_chu ?? "").trim()) {
+    await tuChot(db, ky);
+    const x = await demCho(db, ky);
+    if (x.cho) return c.json({ error: "CON_CHO_XAC_NHAN", chi_tiet: [x.cho - x.thieu_so ? `${x.cho - x.thieu_so} ca chờ xác nhận (hạn ${x.han?.slice(0, 10) ?? "chưa đặt"})` : "", x.thieu_so ? `${x.thieu_so} ca thiếu km hoặc máy chưa có đề xuất` : ""].filter(Boolean).join("; ") }, 409);
     const k = await xemKpi(db, ky);
     if (k.chua_kpi.length || k.thieu_nguon.length) return c.json({ error: "KPI_CHUA_DU", chi_tiet: [k.chua_kpi.length ? `${k.chua_kpi.length} người chưa có KPI` : "", k.thieu_nguon.length ? `chưa nạp: ${k.thieu_nguon.join(", ")}` : ""].filter(Boolean).join("; ") }, 409);
   }

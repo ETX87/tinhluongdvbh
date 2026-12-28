@@ -1,5 +1,11 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## v0.025 · Ca chờ xác nhận có hạn (28/12/2026, chưa deploy)
+- Migration 0019 `ky_luong.han_xac_nhan` (giờ VN, cuối ngày). `trang_thai_ra`: `giu_may` | `da_sua` | `tu_chot`.
+- `lib/choXacNhan.ts`: `datHanNeuChua`, `demCho`, `tuChot`, `giaHan`, `lichTuChot` (cron, chỉ phút chia hết cho 15). `tuChot` còn chạy trong `/tinh-luong`, `/de-xuat`, mốc `chot_bo_phan`.
+- POST `/ky/:ky/han-xac-nhan` {han: YYYY-MM-DD, ly_do} quyền `nhap`. Lỗi `HAN_SAI`, `CAN_LY_DO`, `DA_CHOT_BO_PHAN`, `CON_CHO_XAC_NHAN` (409, mốc chốt bộ phận). GET `/ra-soat` trả thêm `cho`.
+- Máy học chỉ lấy `giu_may`, `da_sua` hoặc kỳ nạp file.
+
 ## v0.024 · Máy học loại dịch vụ (28/12/2026, chưa deploy)
 - Migration 0018: `danh_gia_ca.phan_loai_hoc, su_vu_hoc, tin_cay`; bảng `mo_hinh_dv` (JSON khoảng 0,5–0,9 MB / kỳ; giới hạn 1 dòng D1 là 2 MB).
 - `lib/hocDichVu.ts`: `dacTrungDv`, `hocDv` (hồi quy logistic nhiều lớp, 60 vòng, kết quả lặp lại được), `boDoanDv`. Học 9.100 ca khoảng 4 giây, 16.800 ca khoảng 8 giây ở máy.

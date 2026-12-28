@@ -1,12 +1,13 @@
 /** Dot S2: may de xuat danh gia ca + diem rui ro + ra ngoai le. Logic: lib/deXuat.ts, lib/ruiRo.ts. Dang ky vao router api. */
 import type { Hono, Context } from "hono";
 import type { Env } from "../types";
-import { kyHopLe, nowVN } from "../lib/ky";
+import { homNayVN, kyHopLe, nowVN } from "../lib/ky";
 import { HANG_SO_DE_XUAT_MAC_DINH, HANG_SO_DIA_DIEM_MAC_DINH, deXuat, deXuatThem, napBangDiaDiem, type HangSoDeXuat, type HangSoDiaDiem, type LoiLk } from "../lib/deXuat";
 import { diem, hoc, type MoHinh } from "../lib/ruiRo";
 import { boDoanDv, hocDv, type MoHinhDv } from "../lib/hocDichVu";
 import { vaoBangLuongDH, vaoBangLuongLN } from "../lib/tinhLuong";
 import { mangVe } from "../lib/thuong";
+import { datHanNeuChua, demCho, giaHan, tuChot } from "../lib/choXacNhan";
 
 type C = Context<{ Bindings: Env }>;
 const low = (v: unknown) => (v == null ? "" : String(v).trim().toLowerCase());
@@ -73,7 +74,7 @@ export async function hocTuKy(db: D1Database, ky: string, ai: string, ghiNhatKy:
   for (let i = 0; i < st.length; i += 500) await db.batch(st.slice(i, i + 500));
   // may hoc dich vu: ky nay + toi da 5 ky truoc; chi ca co ket qua cuoi do nguoi chot
   const mau = ((await db.prepare(`SELECT * FROM danh_gia_ca WHERE ky IN (SELECT ky FROM ky_luong WHERE ky <= ? ORDER BY ky DESC LIMIT 6) AND phan_loai IS NOT NULL AND su_vu_1 IS NOT NULL AND phan_loai_may IS NOT NULL
-    AND (nguon = 'excel' OR trang_thai_ra IS NOT NULL) ORDER BY ky, id`).bind(ky).all()).results as any[]).filter(nhanLN);
+    AND (nguon = 'excel' OR trang_thai_ra IN ('giu_may', 'da_sua')) ORDER BY ky, id`).bind(ky).all()).results as any[]).filter(nhanLN);
   let hocDuoc = 0;
   if (mau.length >= 1000) {
     const md = hocDv(mau.map((x) => ({ ca: x, nhan: { dv: x.phan_loai, sv: x.su_vu_1 } })));
@@ -105,7 +106,7 @@ export function dangKyRaSoat(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Datab
       const d = deXuat({ ...x, mang_ve_bh: mv }, bang, h);
       if (d.co.length) soCo++;
       if (x.phan_loai != null) { coMay++; if (low(x.phan_loai) === low(d.phan_loai) && low(x.su_vu_1) === low(d.su_vu)) khopMay++; }
-      const moi = x.nguon === "may" && !x.trang_thai_ra;   // ky moi: ket qua = may cho toi khi nguoi ra
+      const moi = x.nguon === "may" && (!x.trang_thai_ra || x.trang_thai_ra === "tu_chot");   // ky moi: ket qua = may cho toi khi nguoi ra
       const t = bdd ? deXuatThem(x, bdd, hdd) : null;
       const hv = doan && nhanLN(x) ? doan({ ...x, phan_loai_may: d.phan_loai, su_vu_may: d.su_vu }) : null;       // may hoc chi cho ca loc nuoc CTV / Tram
       const dv = hv?.dv ?? d.phan_loai, sv = hv?.sv ?? d.su_vu;
@@ -142,6 +143,7 @@ export function dangKyRaSoat(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Datab
     const st = capNhat(db, ky, COT, doi.map(({ _x, _co, ...y }: any) => y));
     for (let i = 0; i < st.length; i += 500) await db.batch(st.slice(i, i + 500));
     const soRa = kq.filter((y: any) => y.can_ra).length;
+    if (ds.some((x) => x.nguon !== "excel")) { await datHanNeuChua(db, ky); await tuChot(db, ky); }
     await ghiNhatKy(db, { nguoi: c.get("user").email, hanh_dong: "Máy đề xuất đánh giá ca", ky,
       sau: { so_ca: ds.length, khop_ket_qua_hien_co: khopMay, co_ket_qua: coMay, can_ra: soRa, mo_hinh: mh.pb, trong_ky: mh.trong_ky, may_hoc: mdv?.pb ?? null } });
     const kmKhop = bdd ? ds.filter((x, i) => (kq[i] as any).km_may === x.km).length : null;
@@ -171,7 +173,20 @@ export function dangKyRaSoat(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Datab
     const lc = await c.env.DB.prepare("SELECT DISTINCT json_extract(gia_tri,'$.dich_vu') AS dv, json_extract(gia_tri,'$.su_vu') AS sv FROM bang_tra WHERE bang = 'loi_lk'").all();
     const dv = [...new Set((lc.results as any[]).map((x) => x.dv).filter(Boolean).concat(["Khảo sát", "Bảo hành tại nhà", "Lắp đặt", "Sửa quầy kệ"]))].sort();
     const sv = [...new Set((lc.results as any[]).map((x) => x.sv).filter(Boolean).concat(["Không", "Nạp gas", "Thay block + Nạp gas"]))].sort();
-    return c.json({ rows, lua_chon: { dich_vu: dv, su_vu: sv } });
+    return c.json({ rows, lua_chon: { dich_vu: dv, su_vu: sv }, cho: await demCho(c.env.DB, ky) });
+  });
+
+  /** Doi han xac nhan (Lam luong). Ca may da tu chot quay lai cho xac nhan */
+  r.post("/ky/:ky/han-xac-nhan", async (c: C) => {
+    const ky = c.req.param("ky"), b = await c.req.json<{ han: string; ly_do: string }>();
+    if (!kyHopLe(ky) || !/^20\d{2}-\d{2}-\d{2}$/.test(b.han ?? "") || Number.isNaN(Date.parse(b.han)) || b.han < homNayVN()) return c.json({ error: "HAN_SAI" }, 400);
+    if (!String(b.ly_do ?? "").trim()) return c.json({ error: "CAN_LY_DO" }, 400);
+    const db = c.env.DB, k = await db.prepare("SELECT han_xac_nhan, EXISTS (SELECT 1 FROM ky_moc WHERE ky = ?1 AND moc = 'chot_bo_phan' AND xong_luc IS NOT NULL) AS chot FROM ky_luong WHERE ky = ?1").bind(ky).first<{ han_xac_nhan: string | null; chot: number }>();
+    if (!k) return c.json({ error: "KY_CHUA_MO" }, 404);
+    if (k.chot) return c.json({ error: "DA_CHOT_BO_PHAN" }, 409);
+    const n = await giaHan(db, ky, b.han);
+    await ghiNhatKy(db, { nguoi: c.get("user").email, hanh_dong: "Đổi hạn xác nhận ca", ky, truoc: { han: k.han_xac_nhan }, sau: { han: b.han, ca_mo_lai: n }, ly_do: b.ly_do.trim() });
+    return c.json({ ok: true, ca_mo_lai: n });
   });
 
   async function ghiRa(c: C, ky: string, ids: string[], gia: (x: any) => Record<string, unknown>, hanhDong: string, lyDo: string | null) {

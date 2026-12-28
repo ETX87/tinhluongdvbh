@@ -456,6 +456,12 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 - Ca cần xem: 15% ca ít chắc nhất (`hoc_ty_le_xem`), cộng nạp gas, thiếu km, km lớn, mọi ca điều hoà. Ca người đã rà không bị máy ghi đè.
 - Tự học lại khi đánh dấu "Chi · khoá kỳ". Chưa có mô hình thì dùng quy tắc cũ và danh sách rủi ro 33% như trước.
 
+**Chờ xác nhận (v0.025, `lib/choXacNhan.ts`):** ca cần xem mà chưa ai xác nhận là "Chờ xác nhận". Hạn đặt ở lần chạy Máy đề xuất đầu tiên: hết ngày 4 tháng sau (mốc Rà ngoại lệ), kỳ chạy muộn thì ít nhất 2 ngày kể từ lúc chạy.
+- Hết hạn: máy tự chốt theo đề xuất (`tu_chot`), chạy 15 phút 1 lần và ngay trước khi tính lương. Người vẫn sửa lại được tới khi khoá kỳ.
+- Không tự chốt ca thiếu km hoặc máy chưa có đề xuất.
+- Làm lương đổi hạn (có lý do): ca tự chốt quay lại chờ, ca người đã xác nhận giữ nguyên. Chốt bộ phận rồi thì không đổi hạn.
+- Mốc Chốt bộ phận bị chặn khi còn ca chờ, trừ khi ghi lý do. Kỳ nạp từ file đã chốt không áp dụng.
+
 **Tra km (v0.023, `lib/tenXa.ts`):** điểm xuất phát và km tra đúng nguyên chữ trước; không có thì tra theo tên đã bỏ tiền tố hành chính, số 0 đầu, kiểu đặt dấu ("thuỷ" = "thủy"), vẫn giữ dấu tiếng Việt. Cùng một cặp điểm có nhiều số lệch quá `km_ten_lech` (3 km) thì coi như thiếu km, để người xem. Km người nhập được lưu vào bảng Đo KM, lần sau máy tự tra.
 
 **Danh sách nhân sự (v0.020, `lib/nhanSu.ts`, màn Tham số › KTV / CTV / Trạm):**
