@@ -14,7 +14,7 @@ Chủ hệ thống chốt hướng 28/12/2026 (6 mục). Đụng cách tính lư
 ## Các phần
 | Phần | Nội dung | Xong khi |
 |---|---|---|
-| 1 | **Km:** khớp theo tên chuẩn hoá; đếm xã chưa có km | Ca thiếu km T11, T12 giảm, chấm lại với T10, T11 |
+| 1 | **Km:** khớp theo tên chuẩn hoá. **Xong v0.023:** T12 còn 73 ca (50 cặp) thiếu km | Ca thiếu km T11, T12 giảm, chấm lại với T10, T11 |
 | 2 | **Máy học loại dịch vụ** chạy trong app, học lại sau mỗi kỳ đã chốt, có độ tin cậy từng ca | Chấm T11 ≥ 93%, T10 đã chốt không đổi |
 | 3 | **Trạng thái "Chờ xác nhận"**: chỉ ca nghi ngờ; có hạn; hết hạn chưa ai xác nhận thì tính theo đề xuất và ghi rõ "tự chốt do hết hạn" | Thử đủ: xác nhận, sửa, hết hạn, mở lại |
 | 4 | **Danh sách theo ca:** SVIP + tỷ lệ SVIP tự tính; chở máy, đi 2 lần, ca trùng do máy gợi ý; vẫn thêm tay từng ca | So với danh sách T10, T11 |

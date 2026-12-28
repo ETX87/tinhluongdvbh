@@ -1,5 +1,15 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-28 – TDH-060 · v0.023 · Phần 1/7: tra km theo tên xã đã chuẩn hoá (chưa deploy)
+
+**Yêu cầu nguyên văn:** xem mục "Tự động hoá đầu vào lương" cùng ngày (điểm 1).
+**Đã làm:** `lib/tenXa.ts`; `deXuatThem` tra nguyên chữ trước, không có mới tra theo tên bỏ "Phường / Xã / Quận / Huyện / Tỉnh" (giữ dấu), cả km lẫn điểm xuất phát.
+- **Who:** máy tự làm, Làm lương xem. **When:** khi bấm Máy đề xuất. **Where:** Kỳ lương › Rà ngoại lệ. **What:** tự điền km cho cặp điểm đã đo nhưng ghi tên khác kiểu. **Why:** thiếu km thì mất tiền di chuyển.
+- **How:** không phải thao tác thêm; cùng một cặp mà hai số km lệch quá 3 km thì máy không tự chọn, ca vẫn nằm trong danh sách cần rà (sửa ngưỡng ở Tham số › Km / địa điểm).
+**Kết quả:** T12 (tới 28/12): ca thiếu km 1.264 → 121 với bảng km T10, → 73 (50 cặp điểm) với bảng km T11; ca cần rà 3.736 → 2.964. T11 chấm bằng bảng km T10: thiếu 1.268 → 255, ca có km lệch ≤ 1 km so với số cuối 98,9%, cùng bậc tiền 99,3%.
+**Kiểm thử:** T10 tính lại không đổi 142 / 142 người; 5 / 5 phép thử tên và mâu thuẫn; typecheck, build đạt.
+**Đã thử, không dùng:** khớp bỏ dấu, khớp bỏ huyện, OpenStreetMap (sai nhiều).
+
 ## 2026-12-28 – TDH-060 · Tự động hoá đầu vào lương: đo khả thi, chia 7 phần (tài liệu)
 
 **Yêu cầu nguyên văn:** "1. thiếu KM => tìm phương án tự động đo? => tạo 1 map cơ bản nối các xã trên toàn việt nam sẵn (database) sau đó sử dụng mỗi khi cần đo km. thiếu thì tìm online rồi bổ sung 2. Loại dịch vụ của ca => Tự động hoàn toàn (rà soát và nắm bắt logic - AI học)=> ca nào nghi ngờ mới đẩy sang trạng thái riêng và cho vào danh sách chờ xác nhận. nếu hết hạn không xác nhận thì tính theo đề xuất 3. KPI => xác định các chỉ số => kéo từ dvbh về. 4. Các khoản cộng trừ => sau này sẽ tìm cách tự động => vẫn để chờ import 5. Q3 => cho bật tự động để tính 6. Danh sách theo ca => cũng tự tính auto (ai học) => vẫn đẩy riêng danh sách các ca nghi ngờ và cho phép bổ sung theo từng ca."

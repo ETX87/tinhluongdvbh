@@ -25,7 +25,7 @@ async function hangSoDiaDiem(db: D1Database, pb: string | null): Promise<HangSoD
   const h: any = { ...HANG_SO_DIA_DIEM_MAC_DINH };
   if (!pb) return h;
   const rs = (await db.prepare("SELECT khoa, gia_tri FROM bang_tra WHERE ky_hieu_luc = ? AND bang = 'hang_so_dia_diem'").bind(pb).all()).results as any[];
-  if (!rs.length) await db.batch(Object.entries(HANG_SO_DIA_DIEM_MAC_DINH).map(([k, v]) =>
+  if (rs.length < Object.keys(HANG_SO_DIA_DIEM_MAC_DINH).length) await db.batch(Object.entries(HANG_SO_DIA_DIEM_MAC_DINH).map(([k, v]) =>
     db.prepare("INSERT OR IGNORE INTO bang_tra (ky_hieu_luc, bang, khoa, gia_tri) VALUES (?, 'hang_so_dia_diem', ?, ?)").bind(pb, k, JSON.stringify(v))));
   for (const x of rs) h[x.khoa] = JSON.parse(x.gia_tri);
   return h;

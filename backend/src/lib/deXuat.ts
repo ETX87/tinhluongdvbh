@@ -5,6 +5,8 @@
  * Da doi chieu T10: 17.755/17.755 ca khop ca 2 cot. So sanh chuoi khong phan biet hoa thuong (nhu Excel).
  * Ket qua cuoi = may, tru khi nguoi ra (TNGS) sua tren man Ra ngoai le.
  */
+import { diemTheoTen, kmTheoTen } from "./tenXa";
+
 export interface LoiLk { nhom_loi: string | null; dich_vu: string | null; su_vu: string | null; van_chuyen: string | null }
 export interface HangSoDeXuat {
   sp_hc18: string[]; tu_mach: string; mang_ve: string; loai_yc_quay_ke: string; ly_do_ve_hang: string;
@@ -69,7 +71,7 @@ export interface BangDiaDiem {
 }
 export interface HangSoDiaDiem {
   tinh_thanh_pho: string[]; tinh_bo_qua_thay_loi: string[]; loi_bao_duong: string[]; nguong_bao_duong: number; loai_yc_thay_loi: string[];
-  nhom_yc_dmx: string; nguong_thay_loi_thap: number; nguong_thay_loi_cao: number; ca_trung: string;
+  nhom_yc_dmx: string; nguong_thay_loi_thap: number; nguong_thay_loi_cao: number; ca_trung: string; km_ten_lech: number;
 }
 export const HANG_SO_DIA_DIEM_MAC_DINH: HangSoDiaDiem = {
   tinh_thanh_pho: ["Hà Nội", "Hồ Chí Minh", "Đà Nẵng", "Hải Phòng", "Thành phố Hà Nội", "Thành phố Hồ Chí Minh", "Thành phố Đà Nẵng", "Thành phố Hải Phòng"],
@@ -80,6 +82,7 @@ export const HANG_SO_DIA_DIEM_MAC_DINH: HangSoDiaDiem = {
   nguong_bao_duong: 395000,
   loai_yc_thay_loi: ["Thay thế lõi không sửa chữa", "Thay thế lõi và linh kiện không sửa chữa", "BTBD tính phí", "BTBD PTDV 3T", "BTBD miễn phí"],
   nhom_yc_dmx: "XLSC kho ĐMX", nguong_thay_loi_thap: 390000, nguong_thay_loi_cao: 1000000, ca_trung: "9. Ca Trùng, lặp, loại trừ",
+  km_ten_lech: 3,      // cung 1 cap diem ghi 2 kieu ten ma km lech qua so nay -> khong tu lay, de nguoi xem
 };
 
 export interface DauVaoThem { tinh: string | null; huyen: string | null; xa: string | null; nhom_yeu_cau: string | null; loai_yeu_cau: string | null;
@@ -112,9 +115,10 @@ export function deXuatThem(c: DauVaoThem, b: BangDiaDiem, h: HangSoDiaDiem) {
   let BJ = "";
   if (DJ) BJ = DJ;
   else if (kr) BJ = DA !== false ? (eq(kr.khu_vuc, "ALL") ? kr.diem ?? "" : b.km_rieng_kv.get(low(`${c.ktv_id};${E}, ${D}`)) ?? "KHÔNG CÓ") : "";
-  const diem_di = BJ === "" || BJ === "KHÔNG CÓ" ? b.noi_di_xa.get(low(BK)) ?? b.noi_di_huyen.get(low(BD)) ?? b.noi_di_fix.get(low(BD)) ?? null : BJ;
+  const diem_di = BJ === "" || BJ === "KHÔNG CÓ" ? b.noi_di_xa.get(low(BK)) ?? b.noi_di_huyen.get(low(BD)) ?? b.noi_di_fix.get(low(BD))
+    ?? (F ? diemTheoTen(b.noi_di_xa, BK) : null) ?? diemTheoTen(b.noi_di_huyen, BD) : BJ;
   if (!diem_di) co.push("chưa có điểm xuất phát");
-  const km = diem_di ? b.do_km.get(low(`${diem_di} - ${BK}`)) ?? null : null;
+  const km = diem_di ? b.do_km.get(low(`${diem_di} - ${BK}`)) ?? (F ? kmTheoTen(b.do_km, `${diem_di} - ${BK}`, h.km_ten_lech) : null) : null;
   if (diem_di && km == null) co.push("chưa đo km cặp điểm này");
   return { vung, khu_vuc, dmx, diem_di, diem_den: BK, km, co };
 }

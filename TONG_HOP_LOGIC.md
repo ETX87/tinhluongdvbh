@@ -451,6 +451,8 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 - Mọi quy tắc trên sửa ở Tham số › "Ca lấy từ DVBH" (bảng `nguon_dvbh`, theo phiên bản tham số).
 - Người rà sửa ca nào thì ghi luôn "TNGS phản hồi" của ca đó; ca điều hoà chưa rà lấy theo máy. Lương điều hoà và thưởng nạp gas nhanh đọc hai cột này.
 
+**Tra km (v0.023, `lib/tenXa.ts`):** điểm xuất phát và km tra đúng nguyên chữ trước; không có thì tra theo tên đã bỏ tiền tố hành chính, số 0 đầu, kiểu đặt dấu ("thuỷ" = "thủy"), vẫn giữ dấu tiếng Việt. Cùng một cặp điểm có nhiều số lệch quá `km_ten_lech` (3 km) thì coi như thiếu km, để người xem. Km người nhập được lưu vào bảng Đo KM, lần sau máy tự tra.
+
 **Danh sách nhân sự (v0.020, `lib/nhanSu.ts`, màn Tham số › KTV / CTV / Trạm):**
 - Nguồn: danh bạ KTV của app Linh kiện, bấm cập nhật tay. Ghép theo mã (không phân biệt hoa thường).
 - **Người mới:** thêm, loại theo vai trò Linh kiện (KTV → 1. KTV, CTV → 2. CTV, Trạm → 3. Trạm, vai trò khác để trống), đánh dấu chờ xác nhận. Chỉ báo "Chờ xác nhận loại" khi người đó có ca trong 2 kỳ gần nhất.

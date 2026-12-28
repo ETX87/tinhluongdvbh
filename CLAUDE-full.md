@@ -1,5 +1,9 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## v0.023 · Tra km theo tên chuẩn hoá (28/12/2026, chưa deploy)
+- `lib/tenXa.ts`: `chuanTen`, `kmTheoTen(map, "điểm đi - xã, huyện, tỉnh", lệch)`, `diemTheoTen`; bảng tên lập 1 lần cho mỗi Map (WeakMap). Hằng số `km_ten_lech` ở `hang_so_dia_diem`.
+- Kế hoạch 7 phần tự động hoá đầu vào: `KE_HOACH_TU_DONG_HOA.md`.
+
 ## v0.022 · Chạy thử T11 (28/12/2026, chưa deploy)
 - `QuyTacNguon.hinh_thuc_khong_tinh` (bang_tra `nguon_dvbh`); kết quả kéo có `bo_qua_hinh_thuc`. `trangCa` thử 5 lần, nghỉ 1,5 · 3 · 6 · 12 giây.
 - Bảng tra tháng mới: tạo phiên bản tham số trước, rồi `python scripts/nap_bang_ca.py "<file .xlsb>" 202611` → `seed/bang_ca_202611.sql` (đọc thẳng .xlsb, khoảng 11 giây; chỉ thêm / đổi, không xoá khoá cũ; không commit).

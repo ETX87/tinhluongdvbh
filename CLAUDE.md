@@ -54,7 +54,7 @@ python scripts/nap_t10_luong.py   # file lương CTV/Trạm T10 ĐÃ CHỐT (.xl
 | Danh sách theo ca nhập tay (SVIP, không thưởng, BH019 / ATG, phòng ban, chở máy, 2 lần, ca trùng, gas ĐH…) + quyền theo loại | `routes/dsCa.ts` (`LOAI_CA`) |
 | Tiền đò phà: mức duyệt + cộng vào di chuyển | `routes/doPha.ts` (`HANG_SO_DO_PHA_MAC_DINH`, `duocDuyet`) · `tinhNguoi(... doPha)` |
 | **Thưởng ca** + mang về bảo hành (máy, tính lại mỗi lần tính lương) | `backend/src/lib/thuong.ts` (khớp 17.755/17.755 ca T10) |
-| Km / ĐMX / vùng / khu vực / mã DV (máy) | `lib/deXuat.ts` `deXuatThem`, `maDichVu` (mã DV tính lại từ dịch vụ CUỐI mỗi lần tính lương) |
+| Km (khớp tên xã: `lib/tenXa.ts`) / ĐMX / vùng / khu vực / mã DV (máy) | `lib/deXuat.ts` `deXuatThem`, `maDichVu` (mã DV tính lại từ dịch vụ CUỐI mỗi lần tính lương) |
 | **Gửi mail** (Gmail API, hàng đợi, cron mỗi phút, chế độ thử) · mẫu mail | `lib/gmail.ts` (`MAIL_CHE_DO`, `xuLyHangDoi`) · `lib/mauMail.ts` · `routes/mail.ts` |
 | **Tạm tính trạm** + chênh lệch N−1 (giá trị xuất hoá đơn) · bảng kê nhóm × km | `lib/tamTinh.ts` · `lib/bangKe.ts` · `routes/tamTinh.ts` |
 | Ai được đánh dấu mốc nào | `lib/ky.ts` `MOC[].vai_tro` (`duocDanhMoc`) |
