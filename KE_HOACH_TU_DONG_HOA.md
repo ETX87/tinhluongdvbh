@@ -18,7 +18,7 @@ Chủ hệ thống chốt hướng 28/12/2026 (6 mục). Đụng cách tính lư
 | 2 | **Máy học loại dịch vụ** chạy trong app, học lại sau mỗi kỳ đã chốt, có độ tin cậy từng ca. **Xong v0.024:** 92,5% trên ca DVBH thật T11 | Chấm T11 ≥ 93% (đạt 92,5%; 93,6% khi học thêm nửa T11), T10 đã chốt không đổi (đạt) |
 | 3 | **Xong v0.025.** **Trạng thái "Chờ xác nhận"**: chỉ ca nghi ngờ; có hạn; hết hạn chưa ai xác nhận thì tính theo đề xuất và ghi rõ "tự chốt do hết hạn" | Thử đủ: xác nhận, sửa, hết hạn, mở lại |
 | 4 | **Xong v0.026** (gợi ý ca trùng còn yếu, chờ kết luận QC từ DVBH ở phần 5). **Danh sách theo ca:** SVIP + tỷ lệ SVIP tự tính; chở máy, đi 2 lần, ca trùng do máy gợi ý; vẫn thêm tay từng ca | So với danh sách T10, T11 |
-| 5 | **KPI:** kéo hài lòng, ca lặp, hẹn lịch từ DVBH; giờ chờ linh kiện từ Linh kiện; đào tạo, bài test vẫn nạp file | So với KPI T10 đã chốt |
+| 5 | **Đang làm:** app lương đã nhận được (v0.027, v0.028), chờ cổng DVBH. **KPI:** kéo hài lòng, ca lặp, hẹn lịch từ DVBH; giờ chờ linh kiện từ Linh kiện; đào tạo, bài test vẫn nạp file | So với KPI T10 đã chốt |
 | 6 | **Q3 tự động:** đọc mã ca ở cột "ID Truy xuất" của Lada, nạp chính sách, bật lịch kéo | Q3 T10, T11 không đổi, T12 nối được ca |
 | 7 | **Km còn thiếu:** danh sách cặp chưa có, gợi ý từ nguồn online, người xác nhận 1 lần rồi lưu dùng mãi | Không còn ca CTV / Trạm thiếu km |
 

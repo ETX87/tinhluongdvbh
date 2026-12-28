@@ -8,6 +8,7 @@ import { DON_GIA_NHAN } from "../lib/thamSo";
 import { dangKyLuong } from "./luong";
 import { dangKyRaSoat, hocTuKy } from "./raSoat";
 import { demCho, tuChot } from "../lib/choXacNhan";
+import { capNhatChoLk } from "../lib/choLinhKien";
 import { dangKyKhoan } from "./khoan";
 import { dangKyDoPha } from "./doPha";
 import { dangKyDsCa } from "./dsCa";
@@ -146,9 +147,11 @@ r.post("/ky/:ky/dong-bo-dvbh", async (c) => {
     const k = await keoCaKy(c.env, ky, !!b.cho_giam);
     if (k.trang_thai === "cho_xac_nhan") { await log(k.so_ca, `Chờ xác nhận: lần trước ${k.cu} ca`); return c.json({ error: "SO_CA_GIAM", cu: k.cu, moi: k.so_ca, chi_tiet: `lần trước ${k.cu} ca, lần này ${k.so_ca}` }, 409); }
     await log(k.so_ca, "ok");
+    // gio cho linh kien (KPI): app Linh kien loi thi van giu ca vua lay, bao lai de bam lai
+    const lk = await capNhatChoLk(c.env, ky).catch((e) => { const m = String((e as Error).message); if (!/^[A-Z0-9_]+$/.test(m)) console.error("cho linh kien", ky, m); return { loi: /^[A-Z0-9_]+$/.test(m) ? m : "LINHKIEN_LOI" }; });
     await db.prepare("INSERT OR IGNORE INTO ky_moc (ky, moc, xong_luc, xong_boi, ghi_chu) VALUES (?, 'nhan_du_lieu', ?, ?, 'Đồng bộ DVBH')").bind(ky, luc, nguoi(c)).run();
-    await ghiNhatKy(db, { nguoi: nguoi(c), hanh_dong: "Kéo ca từ DVBH", ky, sau: k, ly_do: b.ly_do?.trim() || null });
-    return c.json({ ok: true, ...k });
+    await ghiNhatKy(db, { nguoi: nguoi(c), hanh_dong: "Kéo ca từ DVBH", ky, sau: { ...k, cho_lk: lk }, ly_do: b.ly_do?.trim() || null });
+    return c.json({ ok: true, ...k, cho_lk: lk });
   } catch (e) {
     const ma = String((e as Error).message), biet = /^[A-Z0-9_]+$/.test(ma);
     if (!biet) console.error("keo ca DVBH", ky, ma);

@@ -1,5 +1,14 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-28 – TDH-060 · v0.028 · Phần 5/7 (đang làm): giờ chờ linh kiện lấy từ app Linh kiện (chưa deploy)
+
+**Yêu cầu nguyên văn:** "Mở phiên, làm phần 5"
+**Đã làm:** `lib/choLinhKien.ts`: sau khi Lấy ca, hỏi app Linh kiện đơn của ca CTV / Trạm xử lý quá 12 giờ, tính giờ từ lúc đặt đơn tới lúc KTV nhận, ghi vào loại "Giờ chờ linh kiện" ở Danh sách theo ca.
+- **Who:** Làm lương. **When:** tự chạy sau Lấy ca. **Where:** Kỳ lương › Tiến độ kỳ; xem / sửa từng ca ở Danh sách theo ca.
+- **What:** trừ giờ chờ khỏi đúng hạn, 24h, RTAT. **Why:** ca chậm do chờ linh kiện không phải lỗi người làm. **How:** không thao tác thêm; nhập tay từng ca thì số của người được giữ. App Linh kiện lỗi thì ca vẫn được lưu, màn hình báo bấm Lấy lại ca.
+**Đối chiếu KPI T10 đã chốt (136 người, lệch ≤ 1 điểm):** không trừ 119 · đặt đơn → KTV nhận **127** · đặt đơn → kho gửi 122 · chỉ đơn thiếu hàng 123 · số trong file tay 131. File tay ghi trung bình 1.096 giờ / ca nên gần như xoá hết thời gian xử lý; app không làm theo cách đó.
+**Kiểm thử (T12 thật, bản sao ở máy):** 6 / 6. Hỏi 5.827 ca trong 4 giây, 110 ca có giờ chờ, RTAT trung bình 48,5 → 45,8 giờ; cổng DVBH đang chạy (chưa có trường mới) vẫn lấy được ca.
+
 ## 2026-12-28 – TDH-060 · v0.027 · Phần 5/7 (đang làm): nhận KPI hài lòng, ca lặp, hẹn lịch từ DVBH (chưa deploy)
 
 **Yêu cầu nguyên văn:** "Mở phiên, làm phần 5" (điểm 3: "KPI => xác định các chỉ số => kéo từ dvbh về")

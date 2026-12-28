@@ -50,9 +50,9 @@ export function dangKyDsCa(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Databas
     if (!kyHopLe(ky)) return c.json({ error: "KY_SAI" }, 400);
     const vt = c.get("user").vai_tro;
     const rs = (await c.env.DB.prepare(
-      `SELECT id, ktv_id, hoan_thanh, thuong_bh019, svip, ty_le_svip, khong_thuong_ca, phong_ban, gio_tru, cho_may, di_2_lan, loai_tru, tien_gas, khong_thuong, dhkk, ds_tay, nguon
+      `SELECT id, ktv_id, hoan_thanh, thuong_bh019, svip, ty_le_svip, khong_thuong_ca, phong_ban, gio_tru, cho_may, di_2_lan, loai_tru, tien_gas, khong_thuong, dhkk, ds_tay, nguon, cho_lk_gio
        FROM danh_gia_ca WHERE ky = ? AND (thuong_bh019 > 0 OR svip IS NOT NULL OR khong_thuong_ca IS NOT NULL OR (phong_ban IS NOT NULL AND phong_ban <> 'Còn lại')
-         OR gio_tru > 0 OR cho_may = 'Có vận chuyển' OR di_2_lan = 2 OR loai_tru = ? OR tien_gas > 0 OR khong_thuong IS NOT NULL OR ty_le_svip > 0)`)
+         OR gio_tru > 0 OR cho_may = 'Có vận chuyển' OR di_2_lan = 2 OR loai_tru = ? OR tien_gas > 0 OR khong_thuong IS NOT NULL OR ty_le_svip > 0 OR cho_lk_gio > 0)`)
       .bind(ky, CA_TRUNG).all()).results as any[];
     const dong: any[] = [];
     const svipKtv = new Map<string, { v: number; tu: string }>(), nguonDs = (x: any, loai: string) => (x.nguon === "excel" ? "File đã chốt" : daNhapTay(x, loai) ? "Người nhập" : "Máy tính");
@@ -67,6 +67,7 @@ export function dangKyDsCa(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Databas
       if (x.di_2_lan === 2) them("di_2_lan", "Có");
       if (x.loai_tru === CA_TRUNG) them("ca_trung", "Có");
       if (x.tien_gas > 0) them("gas_dh", x.tien_gas);
+      if (x.cho_lk_gio > 0) them("cho_lk", x.cho_lk_gio);
       if (x.khong_thuong) them("khong_thuong_dh", x.khong_thuong);
       if (x.ty_le_svip > 0 && x.ktv_id) svipKtv.set(x.ktv_id, { v: x.ty_le_svip, tu: nguonDs(x, "ty_le_svip") });
     }

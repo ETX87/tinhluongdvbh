@@ -113,7 +113,7 @@ export default function TienDoKy() {
   );
 }
 
-interface KqKeo { so_ca: number; cu: number; them: number; doi: number; bo: number; bo_da_ra: string[]; bo_qua_tien_do: number; bo_qua_hinh_thuc: number; thieu_nguoi: number; khong_co_danh_ba: { id: string; so_ca: number }[]; cho_xac_nhan_loai: { id: string; so_ca: number }[]; thieu_xa: number; la_loi: number; kpi_dvbh?: { hai_long: number; lap: number | null; hen_lich: number | null } }
+interface KqKeo { so_ca: number; cu: number; them: number; doi: number; bo: number; bo_da_ra: string[]; bo_qua_tien_do: number; bo_qua_hinh_thuc: number; thieu_nguoi: number; khong_co_danh_ba: { id: string; so_ca: number }[]; cho_xac_nhan_loai: { id: string; so_ca: number }[]; thieu_xa: number; la_loi: number; kpi_dvbh?: { hai_long: number; lap: number | null; hen_lich: number | null }; cho_lk?: { ca_cho?: number; loi?: string } }
 /** Ket qua keo ca DVBH (backend lib/keoCa.ts): so ca + nhung cho can nguoi xem */
 function TamKqKeo({ x, onClose, onRa }: { x: KqKeo; onClose: () => void; onRa: () => void }) {
   const n = (v: number) => v.toLocaleString("vi-VN"), soLa = x.khong_co_danh_ba.reduce((s, z) => s + z.so_ca, 0);
@@ -126,6 +126,7 @@ function TamKqKeo({ x, onClose, onRa }: { x: KqKeo; onClose: () => void; onRa: (
       <D a="Bỏ qua vì chỉ gọi điện tư vấn" b={n(x.bo_qua_hinh_thuc)} />
       <D a="Ca không có người làm" b={n(x.thieu_nguoi)} do_={x.thieu_nguoi > 0} /><D a="Ca thiếu xã / phường (không tra được km)" b={n(x.thieu_xa)} do_={x.thieu_xa > 0} />
       {x.kpi_dvbh && <D a="KPI từ DVBH" b={`${n(x.kpi_dvbh.hai_long)} ca khảo sát · ${x.kpi_dvbh.lap == null ? "chưa có ca lặp" : `${n(x.kpi_dvbh.lap)} ca lỗi lặp`} · ${x.kpi_dvbh.hen_lich == null ? "chưa có hẹn lịch" : `hẹn lịch ${n(x.kpi_dvbh.hen_lich)} người`}`} />}
+      {x.cho_lk && <D a="Ca có giờ chờ linh kiện (trừ khi tính KPI)" b={x.cho_lk.loi ? "chưa lấy được từ app Linh kiện, bấm Lấy lại ca" : n(x.cho_lk.ca_cho ?? 0)} do_={!!x.cho_lk.loi} />}
       <D a="Ca có nội dung lỗi chưa có trong bảng tra" b={n(x.la_loi)} do_={x.la_loi > 0} />
       <D a="Ca của người chưa có trong danh sách KTV" b={n(soLa)} do_={soLa > 0} />
       {soLa > 0 && <><p className="so-duong" style={{ margin: "10px 0 4px" }}><b>Người chưa có trong danh sách thì ca không vào bảng lương:</b></p>

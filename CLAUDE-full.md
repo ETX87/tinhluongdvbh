@@ -1,5 +1,8 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## v0.028 · Giờ chờ linh kiện (28/12/2026, chưa deploy)
+- `lib/choLinhKien.ts` `gioCho`, `capNhatChoLk`: POST `/api/partner/v1/truy-vet-ca` qua `LINHKIEN_SERVICE`, 500 ca / lượt, khoá `LINHKIEN_API_KEY`. Gọi trong `/dong-bo-dvbh`, lỗi trả ở `cho_lk.loi`, không làm hỏng việc lấy ca.
+
 ## v0.027 · KPI từ DVBH (28/12/2026, chưa deploy)
 - Cổng DVBH: `/tinh-luong/ca` thêm `hai_long, lap_ra_soat, lap_tinh_loi, lap_ktv, lap_xu_ly, svip` (thiếu thì coi là chưa có); `/tinh-luong/hen-lich?thang=YYYY-MM` (chưa có cổng thì bỏ qua, lỗi khác thì dừng lấy ca).
 - Migration 0021: cột mới ở `ca_ky`, bảng `hen_lich_ky`. `du_lieu.tay` = các chỉ tiêu người đã nạp.
