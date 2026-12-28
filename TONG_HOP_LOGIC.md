@@ -172,6 +172,7 @@ Từ v0.021, kỳ lấy ca từ DVBH thì tính thẳng từ ca như dưới đ�
 - **Giờ xử lý** = hoàn thành − tiếp nhận; khách hẹn lại lịch thì tính từ giờ hẹn; trừ giờ chờ linh kiện / gửi kho (danh sách theo ca, không ảnh hưởng thưởng ca). Chưa trừ ngày lễ.
 - **Máy tính:** đúng hạn (ngưỡng giờ theo khu vực + nhóm lỗi) · 24h (bỏ ca quá 24h nếu mang về bảo hành, miền núi, quầy kệ; chỉ tiêu riêng từng người nếu có) · RTAT (chỉ tiêu trung bình theo khu vực) · doanh thu (chỉ tiêu cộng theo ca, mức theo tỉnh, có mức riêng theo huyện thì lấy trước; tỉnh không giao thì bỏ chỉ tiêu) · tỷ lệ 4 ngày của điều hoà. Ca trùng vẫn tính vào số ca, đúng như file T10.
 - **Người nạp:** lọc nước: hài lòng, lỗi lặp, bài test, đào tạo, hẹn lịch 120'; điều hoà: Tổng quan KTV, Hài lòng, Đáp ứng 2 giờ, Đúng hẹn, Lỗi lặp. Ô trống giữ số cũ, "-" là xoá.
+- **Từ DVBH (v0.027):** hài lòng = (hài lòng + rất hài lòng) ÷ ca khảo sát được 5 mức; lỗi lặp = ca đã chốt lỗi lặp (tính cho người bị lỗi) ÷ ca cần rà soát, tách lọc nước và điều hoà; hẹn lịch 120' = (ca tiếp nhận trong tháng − ca nghi ngờ lỗi 120') ÷ ca tiếp nhận. Cổng chưa trả số thì để trống, không coi là 0. Số người nạp luôn thắng.
 - Bấm Tính lương thì phần máy được tính lại trước, phần người nạp giữ nguyên. Đầu vào đã khoá thì không đổi.
 - Mốc **Chốt bộ phận** bị chặn khi còn người thiếu KPI / chỉ tiêu, trừ khi ghi lý do.
 - Ngưỡng nằm ở Tham số, theo phiên bản kỳ: `kpi_sla`, `kpi_rtat`, `kpi_dt_tinh`, `kpi_24h`, `hang_so_kpi_nguon`.

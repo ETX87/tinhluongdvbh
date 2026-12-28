@@ -1,5 +1,15 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-28 – TDH-060 · v0.027 · Phần 5/7 (đang làm): nhận KPI hài lòng, ca lặp, hẹn lịch từ DVBH (chưa deploy)
+
+**Yêu cầu nguyên văn:** "Mở phiên, làm phần 5" (điểm 3: "KPI => xác định các chỉ số => kéo từ dvbh về")
+**Đã làm:** migration 0021; `lib/dvbh.ts` nhận thêm trường ở cổng ca và cổng hẹn lịch mới; `lib/kpiNguon.ts` `kpiTuDvbh`; màn KPI ghi rõ nguồn từng số. Phiên DVBH đang làm phía cổng.
+- **Who:** Làm lương. **When:** khi Lấy ca và Tính lương. **Where:** Kỳ lương › Tiến độ kỳ › Lấy ca; Kỳ lương › KPI.
+- **What:** hài lòng, lỗi lặp, hẹn lịch 120' tự có theo người; đào tạo, bài test vẫn nạp file. **Why:** bớt gom tay, KPI không bị tính thiếu chỉ tiêu.
+- **How:** Lấy ca → xem dòng "KPI từ DVBH" → Tính lương. Số người nạp luôn thắng số máy lấy; gõ "-" thì trả lại cho máy.
+**Kiểm thử (cổng giả lập):** 11 / 11: chia đúng, tách điều hoà, tài khoản chung về người thật, số nạp tay không bị đè, cổng DVBH bản cũ vẫn lấy được ca và không bịa số 0, lỗi khoá thì không ghi dở.
+**Còn lại của phần 5:** thử với cổng DVBH thật; giờ chờ linh kiện: số trong file T10 không khớp mốc đơn nào của app Linh kiện và có giá trị vô lý (ca tháng 10 ghi chờ 200 ngày).
+
 ## 2026-12-28 – TDH-060 · v0.026 · Phần 4/7: SVIP tự tính, máy gợi ý chở máy / đi 2 lần / ca trùng (chưa deploy)
 
 **Yêu cầu nguyên văn:** "Làm tiếp phần 4" (điểm 6: "Danh sách theo ca => cũng tự tính auto (ai học) => vẫn đẩy riêng danh sách các ca nghi ngờ và cho phép bổ sung theo từng ca")

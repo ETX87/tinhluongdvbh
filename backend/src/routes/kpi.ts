@@ -55,10 +55,11 @@ export function dangKyKpi(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Database
         const g = d[`${t.nhom}.${t.k}`], s = String(g ?? "").trim();
         if (!s) continue;
         soO++;
-        if (s === "-") { lay(t.nhom)[t.k] = null; continue; }
+        const o = lay(t.nhom), tay = new Set((o.tay as string[]) ?? []);        // "tay": may khong ghi de; "-" = tra lai cho may
+        if (s === "-") { o[t.k] = null; tay.delete(t.k); o.tay = [...tay]; continue; }
         const pt = s.endsWith("%"), n = typeof g === "number" ? g : Number(s.replace("%", "").replace(",", ".")), v = pt || n > 1 ? n / 100 : n;       // 98% · 98 · 0,98
         if (!Number.isFinite(v) || v < 0 || v > t.toi_da) { loi.push({ dong: i + 1, loi: `${u}: ${t.l} "${s}" không hợp lệ (cần từ 0 đến ${t.toi_da * 100}%)` }); continue; }
-        lay(t.nhom)[t.k] = t.nhom === "DH" && t.k === "lap" ? 1 - v : v;            // cong thuc dieu hoa dung "ty le KHONG lap"
+        o[t.k] = t.nhom === "DH" && t.k === "lap" ? 1 - v : v; tay.add(t.k); o.tay = [...tay];            // cong thuc dieu hoa dung "ty le KHONG lap"
       }
       if (d.ghi_chu !== undefined && String(d.ghi_chu ?? "").trim()) { soO++; const s = String(d.ghi_chu).trim().slice(0, 200); lay("LN").ghi_chu = s === "-" ? null : s; }
     });

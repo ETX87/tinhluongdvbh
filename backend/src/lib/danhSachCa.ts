@@ -29,7 +29,8 @@ export function luiThang(ngay: string, n: number): string {
   const [y, m, d] = ngay.slice(0, 10).split("-").map(Number);
   return new Date(Date.UTC(y, m - 1 - n, d)).toISOString().slice(0, 10);
 }
-export function laSvip(c: { doi_tac: string | null; ngay_mua: string | null; tiep_nhan: string | null }, h: HangSoDsCa): boolean {
+export function laSvip(c: { doi_tac: string | null; ngay_mua: string | null; tiep_nhan: string | null; svip_dvbh?: number | null }, h: HangSoDsCa): boolean {
+  if (c.svip_dvbh != null) return !!c.svip_dvbh && (c.tiep_nhan ?? "") >= h.svip_tu_ngay;      // DVBH da tinh (gom ca nhom khach SVIP)
   if (!c.ngay_mua || !c.tiep_nhan || c.tiep_nhan < h.svip_tu_ngay) return false;
   return h.svip_doi_tac.some((x) => low(x) === low(c.doi_tac)) && c.ngay_mua.slice(0, 10) >= luiThang(c.tiep_nhan, h.svip_thang);
 }
@@ -37,7 +38,7 @@ export function laSvip(c: { doi_tac: string | null; ngay_mua: string | null; tie
 /** Tinh lai co SVIP + ty le SVIP theo nguoi; chi ghi dong doi. Goi truoc khi tinh luong va sau khi may de xuat */
 export async function capNhatSvip(db: D1Database, ky: string, pb: string): Promise<{ svip: number; doi: number }> {
   const h = await hangSoDsCa(db, pb);
-  const ds = (await db.prepare(`SELECT d.id, d.ktv_id, d.svip, d.ty_le_svip, d.ds_tay, d.tiep_nhan, d.hoan_thanh, d.gio_tru, d.loai_tru, c.kenh AS doi_tac, c.ngay_mua FROM danh_gia_ca d JOIN ca_ky c ON c.ky = d.ky AND c.id = d.id
+  const ds = (await db.prepare(`SELECT d.id, d.ktv_id, d.svip, d.ty_le_svip, d.ds_tay, d.tiep_nhan, d.hoan_thanh, d.gio_tru, d.loai_tru, c.kenh AS doi_tac, c.ngay_mua, c.svip_dvbh FROM danh_gia_ca d JOIN ca_ky c ON c.ky = d.ky AND c.id = d.id
     WHERE d.ky = ? AND d.nguon <> 'excel'`).bind(ky).all()).results as any[];
   const svip = new Map<string, string | null>(ds.map((x) => [x.id, daNhapTay(x, "svip") ? x.svip : laSvip(x, h) ? "SVIP" : null]));
   const dem = new Map<string, [number, number]>(), tay = new Map<string, number>();
@@ -84,13 +85,16 @@ export function timGoiY(ds: any[], mh: Partial<Record<LoaiHoc, MoHinhDv>>, h: Ha
     }
     o.push(...ung.values());
   }
+  // DVBH da ket luan "khong tinh luong" khi ra ca lap -> nghi ngo cao nhat
+  const qc = new Set<string>();
+  for (const x of ln) if (/khong tinh luong/i.test(x.lap_xu_ly ?? "")) { qc.add(x.id); o.push({ id: x.id, loai: "ca_trung", diem: 1, ly_do: "DVBH rà ca lặp: không tính lương" }); }
   const nhom = new Map<string, any[]>();
   for (const x of ln) if (x.khach_khoa && x.hoan_thanh) { const k = [x.khach_khoa, low(x.ktv_id), low(x.san_pham)].join("|"), a = nhom.get(k); if (a) a.push(x); else nhom.set(k, [x]); }
   for (const a of nhom.values()) {
     a.sort((x, y) => (x.hoan_thanh < y.hoan_thanh ? -1 : 1));
     for (let i = 1; i < a.length; i++) {
       const ngay = (Date.parse(a[i].hoan_thanh.replace(" ", "T") + "Z") - Date.parse(a[i - 1].hoan_thanh.replace(" ", "T") + "Z")) / 86_400_000;
-      if (ngay <= h.trung_ngay && a[i].tiep_nhan >= a[i - 1].hoan_thanh && low(a[i].luu_y_lk) === low(a[i - 1].luu_y_lk)) o.push({ id: a[i].id, loai: "ca_trung", diem: 1 - ngay / (h.trung_ngay + 1), ly_do: `Cùng khách, máy, lỗi, người làm với ${a[i - 1].id} (cách ${Math.round(ngay * 10) / 10} ngày)`.replace(/(\d)\.(\d) ngày/, "$1,$2 ngày") });
+      if (!qc.has(a[i].id) && ngay <= h.trung_ngay && a[i].tiep_nhan >= a[i - 1].hoan_thanh && low(a[i].luu_y_lk) === low(a[i - 1].luu_y_lk)) o.push({ id: a[i].id, loai: "ca_trung", diem: 1 - ngay / (h.trung_ngay + 1), ly_do: `Cùng khách, máy, lỗi, người làm với ${a[i - 1].id} (cách ${Math.round(ngay * 10) / 10} ngày)`.replace(/(\d)\.(\d) ngày/, "$1,$2 ngày") });
     }
   }
   return o;
@@ -98,7 +102,7 @@ export function timGoiY(ds: any[], mh: Partial<Record<LoaiHoc, MoHinhDv>>, h: Ha
 /** Lap lai goi y cua ky. Ca nguoi da tra loi giu nguyen; ca da co trong danh sach / da nhap tay khong hoi nua */
 export async function lapGoiY(db: D1Database, ky: string, pb: string): Promise<number> {
   const h = await hangSoDsCa(db, pb);
-  const ds = (await db.prepare("SELECT * FROM danh_gia_ca WHERE ky = ? AND nguon <> 'excel'").bind(ky).all()).results as any[];
+  const ds = (await db.prepare("SELECT d.*, c.lap_xu_ly FROM danh_gia_ca d LEFT JOIN ca_ky c ON c.ky = d.ky AND c.id = d.id WHERE d.ky = ? AND d.nguon <> 'excel'").bind(ky).all()).results as any[];
   if (!ds.length) return 0;
   const mh: Partial<Record<LoaiHoc, MoHinhDv>> = {};
   for (const loai of Object.keys(LA_CO) as LoaiHoc[]) { const m = await db.prepare("SELECT du_lieu FROM mo_hinh_ds WHERE loai = ? AND phien_ban < ? ORDER BY phien_ban DESC LIMIT 1").bind(loai, ky).first<{ du_lieu: string }>(); if (m) mh[loai] = JSON.parse(m.du_lieu); }

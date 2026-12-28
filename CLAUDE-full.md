@@ -1,5 +1,10 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## v0.027 · KPI từ DVBH (28/12/2026, chưa deploy)
+- Cổng DVBH: `/tinh-luong/ca` thêm `hai_long, lap_ra_soat, lap_tinh_loi, lap_ktv, lap_xu_ly, svip` (thiếu thì coi là chưa có); `/tinh-luong/hen-lich?thang=YYYY-MM` (chưa có cổng thì bỏ qua, lỗi khác thì dừng lấy ca).
+- Migration 0021: cột mới ở `ca_ky`, bảng `hen_lich_ky`. `du_lieu.tay` = các chỉ tiêu người đã nạp.
+- `lap_xu_ly` có "khong tinh luong" → gợi ý ca trùng mức cao nhất; `svip` của DVBH thay quy tắc tính trong app khi có.
+
 ## v0.026 · Danh sách theo ca tự động (28/12/2026, chưa deploy)
 - Migration 0020: `danh_gia_ca.ds_tay` (chuỗi ",loai,loai," các loại người đã nhập), bảng `goi_y_ca`, `mo_hinh_ds`.
 - `lib/danhSachCa.ts`: `laSvip`, `capNhatSvip` (chạy trong `/de-xuat`, `/tinh-luong`), `timGoiY`, `lapGoiY`, `hocDanhSach` (gọi trong `hocTuKy`; bớt mẫu "không" còn khoảng 4.000).

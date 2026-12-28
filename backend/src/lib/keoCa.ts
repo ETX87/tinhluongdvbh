@@ -6,7 +6,7 @@
  */
 import type { Env } from "../types";
 import { khoangKy, nowVN } from "./ky";
-import { chuanCa, cauGhiCa, idKtv, keoCaDvbh, type CaDvbh } from "./dvbh";
+import { chuanCa, cauGhiCa, idKtv, keoCaDvbh, keoHenLich, type CaDvbh } from "./dvbh";
 
 export interface QuyTacNguon { tien_do_tinh: string[]; hinh_thuc_khong_tinh: string[]; tai_khoan_chung: string[]; gan_ve: string[]; doi_loi: string[]; doi_loi_co_lk: string[]; giam_toi_da: number }
 export const QUY_TAC_MAC_DINH: QuyTacNguon = {
@@ -57,14 +57,14 @@ export function dongDanhGia(c: CaGon, loai: string | null, loi: string | null = 
     san_pham: c.san_pham, luu_y_lk: loi, cach_xu_ly: c.cach_xu_ly, hinh_thuc_bh: c.hinh_thuc_bh, ly_do_qua_han: c.ly_do_qua_han };
 }
 
-export interface KqKeoCa { trang_thai: "ok" | "cho_xac_nhan"; so_ca: number; cu: number; them?: number; doi?: number; bo?: number; bo_da_ra?: string[]; bo_qua_tien_do?: number; bo_qua_hinh_thuc?: number; thieu_nguoi?: number; khong_co_danh_ba?: { id: string; so_ca: number }[]; cho_xac_nhan_loai?: { id: string; so_ca: number }[]; thieu_xa?: number; la_loi?: number }
+export interface KqKeoCa { trang_thai: "ok" | "cho_xac_nhan"; so_ca: number; cu: number; them?: number; doi?: number; bo?: number; bo_da_ra?: string[]; bo_qua_tien_do?: number; bo_qua_hinh_thuc?: number; thieu_nguoi?: number; khong_co_danh_ba?: { id: string; so_ca: number }[]; cho_xac_nhan_loai?: { id: string; so_ca: number }[]; thieu_xa?: number; la_loi?: number; kpi_dvbh?: { hai_long: number; lap: number | null; hen_lich: number | null } }
 export async function keoCaKy(env: Env, ky: string, choGiam = false): Promise<KqKeoCa> {
   const db = env.DB, k = await db.prepare("SELECT tham_so_ky FROM ky_luong WHERE ky = ?").bind(ky).first<{ tham_so_ky: string | null }>();
   if (!k) throw new Error("KY_CHUA_MO");
   if (!k.tham_so_ky) throw new Error("CHUA_CO_THAM_SO");
   const cuRs = (await db.prepare(`SELECT id, nguon, trang_thai_ra, ra_luc, sua_luc, ${COT_NGUON.join(", ")} FROM danh_gia_ca WHERE ky = ?`).bind(ky).all()).results as Record<string, any>[];
   if (cuRs.some((x) => x.nguon === "excel")) throw new Error("KY_NAP_TU_FILE");       // ky doi chung (T10): khong de so da chot
-  const q = await napQuyTac(db, k.tham_so_ky), luc = nowVN(), [tu, den] = khoangKy(ky), goc = await keoCaDvbh(env, tu, den);
+  const q = await napQuyTac(db, k.tham_so_ky), luc = nowVN(), [tu, den] = khoangKy(ky), goc = await keoCaDvbh(env, tu, den), hen = await keoHenLich(env, tu.slice(0, 7));
   const xong = goc.filter((x) => q.tien_do_tinh.some((t) => low(t) === low(x.tien_do_hoan_thanh)));
   const lay = xong.filter((x) => !q.hinh_thuc_khong_tinh.some((t) => low(t) === low(x.hinh_thuc_bao_hanh)));
   const soCu = (await db.prepare("SELECT COUNT(*) AS n FROM ca_ky WHERE ky = ?").bind(ky).first<{ n: number }>())?.n ?? 0;
@@ -72,7 +72,10 @@ export async function keoCaKy(env: Env, ky: string, choGiam = false): Promise<Kq
   if (!choGiam && soCu >= 100 && lay.length < soCu * (1 - q.giam_toi_da)) return { trang_thai: "cho_xac_nhan", so_ca: lay.length, cu: soCu };
   const ns = new Map(((await db.prepare("SELECT id, loai, cho_xac_nhan FROM nhan_su").all()).results as { id: string; loai: string | null; cho_xac_nhan: number }[]).map((x) => [low(x.id), x]));
   const la = new Map<string, number>(), cxn = new Map<string, number>();
-  const ca = lay.map((x) => { const id = nguoiLam(x, q), n = ns.get(low(id)); if (id && !n) la.set(id, (la.get(id) ?? 0) + 1); if (n && (n.cho_xac_nhan || !n.loai)) cxn.set(n.id, (cxn.get(n.id) ?? 0) + 1); return chuanCa(x, ky, luc, n?.id ?? id); });
+  const ca = lay.map((x) => { const id = nguoiLam(x, q), n = ns.get(low(id)); if (id && !n) la.set(id, (la.get(id) ?? 0) + 1); if (n && (n.cho_xac_nhan || !n.loai)) cxn.set(n.id, (cxn.get(n.id) ?? 0) + 1); const c = chuanCa(x, ky, luc, n?.id ?? id); if (x.lap_ktv) { const l = nguoiLam({ ky_thuat_vien: x.lap_ktv, ktv_trien_khai: x.ktv_trien_khai }, q); c.lap_ktv_id = ns.get(low(l))?.id ?? l; } return c; });
+  // hen lich: gan tai khoan chung / phu ve nguoi nhan luong roi cong lai
+  const hl = new Map<string, { u: string; t: number; n: number; g: number }>();
+  for (const x of hen ?? []) { const id = nguoiLam(x, q); if (!id) continue; const u = ns.get(low(id))?.id ?? id, v = hl.get(low(u)) ?? { u, t: 0, n: 0, g: 0 }; v.t += x.tiep_nhan; v.n += x.nghi_ngo_120; v.g += x.goi_hen_duoc; hl.set(low(u), v); }
   const bang = new Set(((await db.prepare("SELECT khoa FROM bang_tra WHERE ky_hieu_luc = ? AND bang = 'loi_lk'").bind(k.tham_so_ky).all()).results as { khoa: string }[]).map((x) => low(x.khoa)));
   const dg = ca.map((c) => dongDanhGia(c, ns.get(low(c.ktv_id))?.loai ?? null, chuanLoi(c.luu_y_lk, bang, q, c.dt_lk > 0)));
   const cu = new Map(cuRs.map((x) => [x.id as string, x])), co = new Set(dg.map((x) => x.id));
@@ -83,7 +86,9 @@ export async function keoCaKy(env: Env, ky: string, choGiam = false): Promise<Kq
   const st = cauGhiCa(db, ky, ca), ds = [...them, ...doi];
   for (let i = 0; i < ds.length; i += 500) st.push(db.prepare(ghi).bind(JSON.stringify(ds.slice(i, i + 500))));
   if (bo.length) st.push(db.prepare("DELETE FROM danh_gia_ca WHERE ky = ? AND id IN (SELECT value FROM json_each(?))").bind(ky, JSON.stringify(bo.map((x) => x.id))));
+  if (hen) st.push(db.prepare("DELETE FROM hen_lich_ky WHERE ky = ?").bind(ky), db.prepare("INSERT INTO hen_lich_ky (ky, ktv_id, tiep_nhan, nghi_ngo, goi_duoc) SELECT ?1, json_extract(value,'$.u'), json_extract(value,'$.t'), json_extract(value,'$.n'), json_extract(value,'$.g') FROM json_each(?2)").bind(ky, JSON.stringify([...hl.values()])));
   await db.batch(st);                                                                   // 1 giao dich: ca_ky va danh_gia_ca luon khop nhau
   return { trang_thai: "ok", so_ca: ca.length, cu: soCu, them: them.length, doi: doi.length, bo: bo.length, bo_da_ra: bo.filter((x) => (x.trang_thai_ra && x.trang_thai_ra !== "tu_chot") || x.sua_luc).map((x) => x.id as string).slice(0, 200), bo_qua_tien_do: goc.length - xong.length, bo_qua_hinh_thuc: xong.length - lay.length,
-    thieu_nguoi: ca.filter((x) => !x.ktv_id).length, khong_co_danh_ba: [...la].map(([id, so_ca]) => ({ id, so_ca })).sort((a, b) => b.so_ca - a.so_ca).slice(0, 50), cho_xac_nhan_loai: [...cxn].map(([id, so_ca]) => ({ id, so_ca })).sort((a, b) => b.so_ca - a.so_ca).slice(0, 50), thieu_xa: ca.filter((x) => !x.xa).length, la_loi: dg.filter((x) => !bang.has(low(x.luu_y_lk))).length };
+    thieu_nguoi: ca.filter((x) => !x.ktv_id).length, khong_co_danh_ba: [...la].map(([id, so_ca]) => ({ id, so_ca })).sort((a, b) => b.so_ca - a.so_ca).slice(0, 50), cho_xac_nhan_loai: [...cxn].map(([id, so_ca]) => ({ id, so_ca })).sort((a, b) => b.so_ca - a.so_ca).slice(0, 50), thieu_xa: ca.filter((x) => !x.xa).length, la_loi: dg.filter((x) => !bang.has(low(x.luu_y_lk))).length,
+    kpi_dvbh: { hai_long: ca.filter((x) => x.hai_long).length, lap: ca.some((x) => x.lap_ra_soat != null) ? ca.filter((x) => x.lap_loi).length : null, hen_lich: hen ? hl.size : null } };
 }

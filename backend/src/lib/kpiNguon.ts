@@ -29,6 +29,26 @@ export const tenTinh = (s: string | null) => low(s).replace(/^(tỉnh|thành ph�
 const ms = (s: string | null) => (s ? Date.parse(s.slice(0, 19).replace(" ", "T") + "Z") : NaN);
 const co = (v: unknown, ds: string[]) => ds.some((x) => low(x) === low(v));
 
+/** Chi tieu DVBH co san. Hai long: 5 muc that = mau so, "hai_long" + "rat_hai_long" = dat (giong Bao cao hai long DVBH). Nguoi nap tay thi giu so cua nguoi */
+const MUC_KS = ["rat_khong_hai_long", "khong_hai_long", "binh_thuong", "hai_long", "rat_hai_long"], MUC_DAT = ["hai_long", "rat_hai_long"];
+export interface CaKpiDvbh { ktv_id: string | null; dhkk: string | null; hai_long: string | null; lap_ra_soat: number | null; lap_loi: number | null; lap_ktv_id: string | null }
+export function kpiTuDvbh(ds: CaKpiDvbh[], hen: { ktv_id: string; tiep_nhan: number; nghi_ngo: number }[]) {
+  const coLap = ds.some((x) => x.lap_ra_soat != null), P = new Map<string, { ks: number; dat: number; ln: [number, number]; dh: [number, number]; hen: number | null }>();
+  const lay = (u: string) => { let p = P.get(u); if (!p) P.set(u, (p = { ks: 0, dat: 0, ln: [0, 0], dh: [0, 0], hen: null })); return p; };
+  for (const x of ds) {
+    if (!x.ktv_id) continue;
+    const p = lay(x.ktv_id), dh = low(x.dhkk) === "đhkk";
+    if (!dh && MUC_KS.includes(x.hai_long ?? "")) { p.ks++; if (MUC_DAT.includes(x.hai_long!)) p.dat++; }
+    if (x.lap_ra_soat) (dh ? p.dh : p.ln)[1]++;
+    if (x.lap_loi) { const q = lay(x.lap_ktv_id ?? x.ktv_id); (dh ? q.dh : q.ln)[0]++; }
+  }
+  for (const x of hen) if (x.tiep_nhan > 0) lay(x.ktv_id).hen = (x.tiep_nhan - x.nghi_ngo) / x.tiep_nhan;
+  const chia = ([a, b]: [number, number]) => (coLap && b ? a / b : null);
+  return new Map([...P].map(([u, p]) => [u, { LN: { hai_long: p.ks ? p.dat / p.ks : null, lap: chia(p.ln), hen_lich: p.hen }, DH: { lap: chia(p.dh) == null ? null : 1 - chia(p.dh)! } }]));
+}
+/** So DVBH ghi de so cu cua may, KHONG ghi de so nguoi nap (tay) */
+const ghep = (cu: any, moi: Record<string, number | null> | undefined) => Object.fromEntries(Object.entries(moi ?? {}).filter(([k, v]) => v != null && !(cu?.tay ?? []).includes(k)));
+
 /** Gio xu ly tinh KPI: khach hen lai -> tinh tu gio hen; tru gio cho linh kien / gui kho */
 export function gioKpi(c: CaKpi, h: HangSoKpiNguon): number | null {
   const x = ms(c.hoan_thanh), t = ms(c.tiep_nhan), e = ms(c.hen_xu_ly);
@@ -81,13 +101,16 @@ export async function ghiKpiTuCa(db: D1Database, ky: string): Promise<{ trang_th
   if (k.khoa) return { trang_thai: "da_khoa", so_nguoi: 0 };
   const b = await napBangKpi(db, k.tham_so_ky);
   if (!b) return { trang_thai: "thieu_bang", so_nguoi: 0 };
-  const [ca, ns, cu] = await db.batch([
+  const [ca, ns, cu, lap, hen] = await db.batch([
     db.prepare(`SELECT d.id, d.ktv_id, d.dhkk, d.loai_tru, d.khu_vuc, d.luu_y_lk, d.mang_ve_bh, d.ve_karofi, d.nhom_yeu_cau, d.ly_do_qua_han, d.tiep_nhan, d.hoan_thanh, d.dt_lk, d.phi_dv, d.tinh, d.huyen, d.cho_lk_gio, c.hen_xu_ly, c.kenh AS doi_tac
       FROM danh_gia_ca d LEFT JOIN ca_ky c ON c.ky = d.ky AND c.id = d.id WHERE d.ky = ? AND d.loai_nguoi IN ('2. CTV', '3. Trạm')`).bind(ky),
-    db.prepare("SELECT id, tinh FROM nhan_su"), db.prepare("SELECT ktv_id, nhom, du_lieu FROM kpi_dau_vao WHERE ky = ?").bind(ky)]);
+    db.prepare("SELECT id, tinh FROM nhan_su"), db.prepare("SELECT ktv_id, nhom, du_lieu FROM kpi_dau_vao WHERE ky = ?").bind(ky),
+    db.prepare("SELECT d.ktv_id, d.dhkk, c.hai_long, c.lap_ra_soat, c.lap_loi, c.lap_ktv_id FROM danh_gia_ca d JOIN ca_ky c ON c.ky = d.ky AND c.id = d.id WHERE d.ky = ?").bind(ky),
+    db.prepare("SELECT ktv_id, tiep_nhan, nghi_ngo FROM hen_lich_ky WHERE ky = ?").bind(ky)]);
+  const dv = kpiTuDvbh(lap.results as unknown as CaKpiDvbh[], hen.results as any[]);
   const vao = tinhDauVaoKpi(ca.results as unknown as CaKpi[], new Map((ns.results as { id: string; tinh: string | null }[]).map((x) => [x.id, x.tinh])), b), C = new Map((cu.results as { ktv_id: string; nhom: string; du_lieu: string }[]).map((x) => [`${x.ktv_id}|${x.nhom}`, JSON.parse(x.du_lieu)])), ds: object[] = [];
   const coCaDH = new Set((ca.results as any[]).filter((x) => low(x.dhkk) === "đhkk").map((x) => x.ktv_id));
-  for (const [u, v] of vao) { ds.push({ u, n: "LN", d: { ...C.get(`${u}|LN`), ...v.LN } }); if (coCaDH.has(u)) ds.push({ u, n: "DH", d: { ...C.get(`${u}|DH`), dung_hen: v.DH?.dung_hen ?? null } }); }
+  for (const [u, v] of vao) { ds.push({ u, n: "LN", d: { ...C.get(`${u}|LN`), ...ghep(C.get(`${u}|LN`), dv.get(u)?.LN), ...v.LN } }); if (coCaDH.has(u)) ds.push({ u, n: "DH", d: { ...C.get(`${u}|DH`), ...ghep(C.get(`${u}|DH`), dv.get(u)?.DH), dung_hen: v.DH?.dung_hen ?? null } }); }
   const st: D1PreparedStatement[] = [];
   for (let i = 0; i < ds.length; i += 300) st.push(db.prepare(`INSERT INTO kpi_dau_vao (ky, ktv_id, nhom, du_lieu, nguon) SELECT ?1, json_extract(value,'$.u'), json_extract(value,'$.n'), json_extract(value,'$.d'), ?2 FROM json_each(?3) WHERE true
     ON CONFLICT (ky, ktv_id, nhom) DO UPDATE SET du_lieu = excluded.du_lieu, nguon = excluded.nguon`).bind(ky, `Máy tính từ ca ${nowVN().slice(0, 16)}`, JSON.stringify(ds.slice(i, i + 300))));

@@ -20,6 +20,10 @@ const LN: [string, string, number, boolean, (v: unknown) => string][] = [["hai_l
   ["rtat", "Thời gian xử lý TB (càng thấp càng tốt)", 10, true, gio], ["bai_test", "Bài test", 5, false, pt], ["dao_tao", "Tham gia đào tạo", 5, false, pt], ["hen_lich", "Hẹn lịch 120'", 10, false, pt]];
 const DH: [string, string, number, boolean][] = [["hai_long", "Tổng quan KTV", 10, false], ["dap_ung", "Hài lòng", 30, false], ["sla_4_ngay", "Đáp ứng 2 giờ", 10, false], ["dung_hen", "Xử lý trong 4 ngày", 25, true], ["hai_long_2", "Đúng hẹn", 10, false], ["lap", "Không lặp lại", 15, false]];
 
+/** Nguon so cua 1 chi tieu: nguoi nap thang may; hai long, lap, hen lich keo tu DVBH */
+const TU_DVBH = ["hai_long", "lap", "hen_lich"];
+const nguonSo = (o: Record<string, unknown> | null | undefined, k: string, may: boolean, dvbh = TU_DVBH) => (may ? "máy tính từ ca" : ((o?.tay as string[]) ?? []).includes(k) ? "người nạp" : dvbh.includes(k) ? (o?.[k] == null ? "chưa có từ DVBH" : "từ DVBH") : "nạp file");
+
 /** KPI CTV / Tram: phan may tinh tu ca + phan nap file (backend routes/kpi.ts, lib/kpiNguon.ts, lib/kpi.ts) */
 export default function Kpi() {
   const { ky } = useKy();
@@ -64,7 +68,7 @@ export default function Kpi() {
         <The l="Dưới 70%" v={String(coKpi.filter((r) => r.kpi! < 0.7).length)} s="hưởng mức sàn 70%" />
       </div>
       {!!d?.thieu_nguon.length && !d.tu_file && <p className="so-duong" style={{ margin: "0 2px 8px" }}><b>KPI đang tính thiếu:</b> chưa ai có số {d.thieu_nguon.join(", ")}. Chỉ tiêu thiếu bị bỏ khỏi mẫu số nên KPI có thể thấp hoặc cao hơn thật. Chưa chốt bộ phận được cho tới khi nạp đủ.</p>}
-      <p className="ghichu" style={{ margin: "0 2px 8px" }}>Máy tính đúng hạn, 24h, doanh thu, thời gian xử lý từ ca (tính lại mỗi lần Tính lương). Các chỉ tiêu còn lại nạp bằng file. Bấm 1 người để xem vì sao ra KPI này.</p>
+      <p className="ghichu" style={{ margin: "0 2px 8px" }}>Máy tính đúng hạn, 24h, doanh thu, thời gian xử lý từ ca (tính lại mỗi lần Tính lương). Hài lòng, lỗi lặp, hẹn lịch 120' lấy từ DVBH khi Lấy ca. Bài test, đào tạo nạp bằng file; số nạp tay luôn thắng số máy lấy. Bấm 1 người để xem vì sao ra KPI này.</p>
       {loi && <div className="card" style={{ marginBottom: 10, boxShadow: "0 0 0 2px var(--coral-500)" }}><b className="so-duong">File {loi.ten}: {loi.so} lỗi, chưa nạp dòng nào.</b> Sửa file rồi nạp lại.
         <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 13, maxHeight: 180, overflow: "auto" }}>{loi.ds.map((x, i) => <li key={i}>Dòng dữ liệu thứ {x.dong}: {x.loi}</li>)}</ul><button className="lnk" onClick={() => setLoi(null)}>Đóng ×</button></div>}
       <BangDemo<Dong> id="kpi" dong={rows} tieuDe="KPI" khoa={(r) => r.ktv_id} bam={(r) => setXem(r)} soDongTrang={[50, 100, 200]} tenFile={`kpi-${ky}`} cot={cot} trong={q.isLoading ? "Đang tải…" : "Kỳ này chưa có ca của CTV / Trạm, lấy ca ở màn Tiến độ kỳ trước"} />
@@ -94,12 +98,12 @@ function TamKpi({ x, ky, sua, chiTieu, onClose, onXong }: { x: Dong; ky: string;
       <p className="ghichu" style={{ marginTop: 0 }}>{x.ktv_id} · {x.loai} · {x.so_ln.toLocaleString("vi-VN")} ca lọc nước{x.so_dh ? ` · ${x.so_dh} ca điều hoà` : ""}{x.nguon ? ` · ${x.nguon}` : ""}</p>
       {mo ? <><div className="form-luoi">{chiTieu.filter((t) => t.nhom === "LN" || x.so_dh).map((t) => { const k = `${t.nhom}.${t.k}`, c = (t.nhom === "LN" ? x.ln : x.dh)?.[t.k]; return <label key={k}>{t.l}<input value={f[k] ?? ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} placeholder={so(c) ? `đang là ${pt(t.nhom === "DH" && t.k === "lap" ? 1 - c : c, 2)}` : "chưa có"} /></label>; })}
           <label style={{ gridColumn: "1 / -1" }}>Ghi chú<input value={f.ghi_chu ?? ""} onChange={(e) => setF({ ...f, ghi_chu: e.target.value })} placeholder={ghi || 'ghi "Chủ yếu làm ĐMX" thì KPI = 100%'} /></label></div>
-          <p className="ghichu">Gõ 98% hoặc 0,98. Ô trống giữ nguyên, gõ dấu "-" để xoá số đang có.</p></>
+          <p className="ghichu">Gõ 98% hoặc 0,98. Ô trống giữ nguyên, gõ dấu "-" để bỏ số đã nạp (máy lấy lại từ DVBH nếu có).</p></>
         : <>{x.ln && <><table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13.5 }}><thead><tr className="ghichu"><td style={O}>Chỉ tiêu</td><td style={P}>Giao</td><td style={P}>Thực đạt</td><td style={P}>Đạt</td><td style={P}>Trọng số</td></tr></thead>
-          <tbody>{LN.map(([k, l, w, may, h]) => <tr key={k}><td style={O}>{l}<br /><span className="ghichu">{may ? "máy tính từ ca" : "nạp file"}</span></td><td style={P}>{h(x.ln![`${k}_ct`])}</td><td style={P}>{h(x.ln![k])}</td><td style={P}><b>{pt(x.dat?.[k])}</b></td><td style={P}>{so(x.dat?.[k]) ? `${w}%` : "bỏ qua"}</td></tr>)}</tbody></table>
+          <tbody>{LN.map(([k, l, w, may, h]) => <tr key={k}><td style={O}>{l}<br /><span className="ghichu">{nguonSo(x.ln, k, may)}</span></td><td style={P}>{h(x.ln![`${k}_ct`])}</td><td style={P}>{h(x.ln![k])}</td><td style={P}><b>{pt(x.dat?.[k])}</b></td><td style={P}>{so(x.dat?.[k]) ? `${w}%` : "bỏ qua"}</td></tr>)}</tbody></table>
           <p className="ghichu">{ghi === "Chủ yếu làm ĐMX" ? "Chủ yếu làm ĐMX: KPI = 100%." : x.so_ln + x.so_dh < 5 ? "Dưới 5 ca: KPI = 100%." : `KPI = tổng (đạt × trọng số) chia ${ts}% trọng số có số liệu.`}{ghi && ghi !== "Chủ yếu làm ĐMX" ? ` Ghi chú: ${ghi}` : ""}</p></>}
           {x.so_dh > 0 && <><h4 style={{ margin: "14px 0 4px", fontSize: 14 }}>Điều hoà · {pt(x.kpi_dh, 2)}</h4>{x.so_dh < 10 && <p className="ghichu" style={{ margin: "0 0 4px" }}>Dưới 10 ca điều hoà: KPI = 100%.</p>}
-            {DH.map(([k, l, w, may]) => <div key={k} style={{ display: "flex", justifyContent: "space-between", padding: "5px 4px", borderBottom: "1px solid #f0f0f3", fontSize: 13.5 }}><span>{l} <span className="ghichu">{w}% · {may ? "máy" : "nạp file"}</span></span><b>{pt(x.dh?.[k])}</b></div>)}</>}</>}
+            {DH.map(([k, l, w, may]) => <div key={k} style={{ display: "flex", justifyContent: "space-between", padding: "5px 4px", borderBottom: "1px solid #f0f0f3", fontSize: 13.5 }}><span>{l} <span className="ghichu">{w}% · {nguonSo(x.dh, k, may, ["lap"])}</span></span><b>{pt(x.dh?.[k])}</b></div>)}</>}</>}
     </TamTruot>
   );
 }

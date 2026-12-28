@@ -15,7 +15,10 @@ export interface CaDvbh {
   ly_do_qua_han: string | null; ngay_san_xuat: string | null; ngay_mua: string | null;
   dt_san_pham: number | null; dt_linh_kien: number | null; dt_dich_vu: number | null;
   xa_cu: string | null; muc_do: string | null; khach_khoa: string | null; ktv_trien_khai: string | null;
+  // KPI (TDH-060 phan 5): cong DVBH ban cu khong tra cac truong nay
+  hai_long?: string | null; lap_ra_soat?: number | null; lap_tinh_loi?: number | null; lap_ktv?: string | null; lap_xu_ly?: string | null; svip?: number | null;
 }
+export interface HenLichDvbh { ky_thuat_vien: string | null; ktv_trien_khai: string | null; tiep_nhan: number; nghi_ngo_120: number; goi_hen_duoc: number }
 
 /** Truong can cho tinh luong (52 buoc) va cho lay trong DVBH. co: "co" = cot case_dvbh co san; "mot_phan"; "chua" = DVBH chua co. */
 export const TRUONG_CAN: { truong: string; buoc: string; cot_dvbh: string; co: "co" | "mot_phan" | "chua"; ghi_chu: string }[] = [
@@ -40,14 +43,14 @@ export const TRUONG_CAN: { truong: string; buoc: string; cot_dvbh: string; co: "
 
 const CO_TRANG = 2500;      // 5.000 dong / trang doi luc bi DVBH tra 500 (28/12/2026)
 /** 1 trang; loi thoang qua (5xx, 429, mat mang) -> thu lai, toi da 5 lan trong ~22 giay */
-async function trangCa(env: Env, url: string): Promise<{ rows: CaDvbh[]; total: number }> {
+async function trangCa<T = CaDvbh>(env: Env, url: string): Promise<{ rows: T[]; total: number }> {
   let loi = "";
   for (let lan = 0; lan < 5; lan++) {
     if (lan) await new Promise((r) => setTimeout(r, 1500 * 2 ** (lan - 1)));
     let res: Response;
     try { res = await env.DVBH_SERVICE.fetch(url, { headers: { "X-API-Key": env.DVBH_TINH_LUONG_API_KEY! } }); } catch { loi = "DVBH_KHONG_KET_NOI"; continue; }
     const json = (res.headers.get("content-type") ?? "").includes("json");
-    if (res.ok && json) return (await res.json()) as { rows: CaDvbh[]; total: number };
+    if (res.ok && json) return (await res.json()) as { rows: T[]; total: number };
     await res.body?.cancel();
     if (res.status === 404 || res.ok) throw new Error("DVBH_CHUA_MO_CONG");      // chua co cong: DVBH tra trang web 200
     loi = `DVBH_HTTP_${res.status}`;
@@ -70,6 +73,12 @@ export async function keoCaDvbh(env: Env, tu: string, den: string): Promise<CaDv
   return [...out.values()];
 }
 
+/** Hen lich 120' theo THANG TIEP NHAN. Cong chua co -> null (KPI hen lich nap file nhu cu), khong lam hong viec lay ca */
+export async function keoHenLich(env: Env, thang: string): Promise<HenLichDvbh[] | null> {
+  try { return (await trangCa<HenLichDvbh>(env, `${env.DVBH_API_BASE}/api/partner/tinh-luong/hen-lich?thang=${thang}`)).rows; }
+  catch (e) { if ((e as Error).message === "DVBH_CHUA_MO_CONG") return null; throw e; }
+}
+
 /** "(abc.ns-123) KTV HCM - Nguyen Van A" -> "abc.ns-123" */
 export const idKtv = (s: string | null | undefined) => (String(s ?? "").match(/^\s*\(([^)]+)\)/)?.[1] ?? "").trim() || null;
 
@@ -83,12 +92,13 @@ export function chuanCa(r: CaDvbh, ky: string, luc: string, nguoi: string | null
     tiep_nhan: r.thoi_gian_cskh_tiep_nhan, hen_xu_ly: r.thoi_gian_hen_xu_ly, hoan_thanh: r.thoi_gian_hoan_thanh, ly_do_qua_han: r.ly_do_qua_han,
     ngay_sx: r.ngay_san_xuat, ngay_mua: r.ngay_mua, dt_sp: Number(r.dt_san_pham ?? 0), dt_lk: Number(r.dt_linh_kien ?? 0), dt_dv: Number(r.dt_dich_vu ?? 0),
     phan_loai_cong_ca: null, nguon: "dvbh", dong_bo_luc: luc, muc_do: r.muc_do, khach_khoa: r.khach_khoa,
+    hai_long: r.hai_long ?? null, lap_ra_soat: r.lap_ra_soat ?? null, lap_loi: r.lap_tinh_loi ?? null, lap_ktv_id: null as string | null, lap_xu_ly: r.lap_xu_ly ?? null, svip_dvbh: r.svip ?? null,
   };
 }
 
 const COT_CA = ["ky", "id", "ktv_id", "ktv", "kenh", "bo_phan", "tinh", "huyen", "xa", "hang", "san_pham", "seri", "nhom_yeu_cau", "loai_yeu_cau",
   "mo_ta_loi", "luu_y_lk", "cach_xu_ly", "tien_do", "hinh_thuc_bh", "tiep_nhan", "hen_xu_ly", "hoan_thanh", "ly_do_qua_han", "ngay_sx", "ngay_mua",
-  "dt_sp", "dt_lk", "dt_dv", "phan_loai_cong_ca", "nguon", "dong_bo_luc"] as const;
+  "dt_sp", "dt_lk", "dt_dv", "phan_loai_cong_ca", "nguon", "dong_bo_luc", "hai_long", "lap_ra_soat", "lap_loi", "lap_ktv_id", "lap_xu_ly", "svip_dvbh"] as const;
 
 /** Cac cau ghi de toan bo ca cua ky (1 bind JSON / lo 500 dong - D1 gioi han 100 tham so); nguoi goi chay trong 1 db.batch */
 export function cauGhiCa(db: D1Database, ky: string, ds: ReturnType<typeof chuanCa>[]) {
