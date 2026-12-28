@@ -38,21 +38,33 @@ export const TRUONG_CAN: { truong: string; buoc: string; cot_dvbh: string; co: "
   { truong: "Khảo sát hài lòng, thẻ phạt", buoc: "B17", cot_dvbh: "bảng khảo sát + vi_pham (DVBH)", co: "mot_phan", ghi_chu: "Có trong DVBH nhưng chưa có cổng đọc cho app lương" },
 ];
 
+const CO_TRANG = 2500;      // 5.000 dong / trang doi luc bi DVBH tra 500 (28/12/2026)
+/** 1 trang; loi thoang qua (5xx, 429, mat mang) -> thu lai toi da 3 lan */
+async function trangCa(env: Env, url: string): Promise<{ rows: CaDvbh[]; total: number }> {
+  let loi = "";
+  for (let lan = 0; lan < 3; lan++) {
+    if (lan) await new Promise((r) => setTimeout(r, 1500 * lan));
+    let res: Response;
+    try { res = await env.DVBH_SERVICE.fetch(url, { headers: { "X-API-Key": env.DVBH_TINH_LUONG_API_KEY! } }); } catch { loi = "DVBH_KHONG_KET_NOI"; continue; }
+    const json = (res.headers.get("content-type") ?? "").includes("json");
+    if (res.ok && json) return (await res.json()) as { rows: CaDvbh[]; total: number };
+    await res.body?.cancel();
+    if (res.status === 404 || res.ok) throw new Error("DVBH_CHUA_MO_CONG");      // chua co cong: DVBH tra trang web 200
+    loi = `DVBH_HTTP_${res.status}`;
+    if (res.status < 500 && res.status !== 429) break;
+  }
+  throw new Error(loi);
+}
 /** Keo DU moi ca hoan thanh trong khoang; thieu dong / tra ve khong phai JSON -> nem loi (nguoi goi khong duoc ghi du lieu thieu) */
 export async function keoCaDvbh(env: Env, tu: string, den: string): Promise<CaDvbh[]> {
   if (!env.DVBH_TINH_LUONG_API_KEY) throw new Error("CHUA_CO_KHOA_DVBH");
   const out = new Map<string, CaDvbh>();
   let total = 0;
-  for (let page = 1; page < 50; page++) {
-    const url = `${env.DVBH_API_BASE}/api/partner/tinh-luong/ca?tu=${tu}&den=${den}&page=${page}&pageSize=5000`;
-    const res = await env.DVBH_SERVICE.fetch(url, { headers: { "X-API-Key": env.DVBH_TINH_LUONG_API_KEY } });
-    const json = (res.headers.get("content-type") ?? "").includes("json");
-    if (res.status === 404 || (res.ok && !json)) { await res.body?.cancel(); throw new Error("DVBH_CHUA_MO_CONG"); }      // chua co cong: DVBH tra trang web 200
-    if (!res.ok) { await res.body?.cancel(); throw new Error(`DVBH_HTTP_${res.status}`); }
-    const j = (await res.json()) as { rows: CaDvbh[]; total: number };
+  for (let page = 1; page < 60; page++) {
+    const j = await trangCa(env, `${env.DVBH_API_BASE}/api/partner/tinh-luong/ca?tu=${tu}&den=${den}&page=${page}&pageSize=${CO_TRANG}`);
     for (const x of j.rows) out.set(x.id, x);
     total = j.total;
-    if (!j.rows.length || page * 5000 >= total) break;
+    if (!j.rows.length || page * CO_TRANG >= total) break;
   }
   if (out.size < total) throw new Error("DVBH_THIEU_DONG");       // ca doi trong luc keo lam lech trang -> keo lai
   return [...out.values()];

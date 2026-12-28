@@ -1,5 +1,16 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-28 – TDH-060 · v0.020 · Nhân sự lấy từ app Linh kiện, kéo ca chịu được lỗi thoáng qua (chưa deploy)
+
+**Yêu cầu nguyên văn:** "danh sách nhân sự kéo từ app linh kiện app về" · "Làm tiếp"
+**Đã làm:** migration 0016, `lib/nhanSu.ts`, `routes/nhanSu.ts`, màn Tham số › KTV / CTV / Trạm (cập nhật, sửa, thêm người, đặt loại nhiều người); `lib/dvbh.ts` thử lại 3 lần, trang 2.500 ca.
+- **Who:** Làm lương / Quản trị cập nhật và sửa; mọi vai trò xem. **When:** trước khi lấy ca của kỳ, hoặc khi có người mới. **Where:** Tham số › KTV / CTV / Trạm › Cập nhật từ Linh kiện.
+- **What:** thêm người mới (loại do máy điền, chờ xác nhận); người cũ giữ loại và email đang dùng, chỗ khác Linh kiện hiện ở cột "Cần xem". **Why:** loại quyết định thuế (Trạm tính VAT, CTV trừ TNCN) và email nhận lương, không để máy tự đổi.
+- **How:** bấm Cập nhật → lọc cột "Cần xem" → bấm người để sửa hoặc tick nhiều người để đặt loại → nhập lý do. Đổi loại thì ca của kỳ chưa khoá đổi theo, cần Tính lại lương. Linh kiện lỗi / trả thiếu người → không ghi gì.
+**Kiểm thử (bản sao ở máy, 2 cổng thật):** Linh kiện 1.386 người: thêm 959, bổ sung 427, người cũ không đổi loại / email / tình trạng; chạy lại không đổi gì. Kéo ca T12 thật (tới 28/12): 17.848 ca hoàn thành, 15 giây, giả lập 1 trang lỗi 500 vẫn qua. Các phép thử lỗi, quyền, sửa, thêm đều đạt. 390px không tràn.
+**Phát hiện:** cổng DVBH thật có lúc trả 500 khi kéo trang 5.000 ca. Chạy thử lương T12: 140 người có bảng nhưng công ca + di chuyển đều 0đ vì **chưa có KPI**; 3.777 ca cần rà, trong đó 1.282 ca thiếu km (chưa đo cặp điểm).
+**Cần xem:** 50 người khác loại, 23 người khác email giữa hai app; 7 người có ca T12 chưa có ở cả hai danh sách; 7 người mới có ca cần xác nhận loại.
+
 ## 2026-12-28 – TDH-060 · v0.019 · Lấy ca từ DVBH và dựng bảng đánh giá ca (chưa deploy)
 
 **Yêu cầu nguyên văn:** "Làm luôn" (phần nhận ca và dựng bảng đánh giá ca trong app Tính lương)

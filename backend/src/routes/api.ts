@@ -20,6 +20,7 @@ import { dangKyGiaQ3 } from "./giaQ3";
 import { dangKyChinhSachQ3 } from "./chinhSachQ3";
 import { dangKyQ3Don } from "./q3Don";
 import { dangKyDuyetQ3 } from "./duyetQ3";
+import { dangKyNhanSu } from "./nhanSu";
 
 type C = Context<{ Bindings: Env }>;
 const r = new Hono<{ Bindings: Env }>();
@@ -65,6 +66,7 @@ dangKyGiaQ3(r, ghiNhatKy);
 dangKyChinhSachQ3(r, ghiNhatKy);
 dangKyQ3Don(r, ghiNhatKy);
 dangKyDuyetQ3(r, ghiNhatKy);
+dangKyNhanSu(r, ghiNhatKy);
 
 // ---------- Ky luong ----------
 r.get("/ky", async (c) => {
@@ -172,10 +174,6 @@ r.get("/tham-so/ma-tieu-chuan", async (c) => {
   const pb = await phienBan(c);
   const rs = await c.env.DB.prepare("SELECT * FROM ma_tieu_chuan WHERE ky_hieu_luc = ? ORDER BY san_pham, dich_vu").bind(pb).all();
   return c.json({ phien_ban: pb, rows: rs.results });
-});
-r.get("/nhan-su", async (c) => {
-  const rs = await c.env.DB.prepare("SELECT * FROM nhan_su ORDER BY loai, tinh, id").all();
-  return c.json({ rows: rs.results });
 });
 
 // ---------- Nguon du lieu (ket qua S0: truong can / truong co) ----------

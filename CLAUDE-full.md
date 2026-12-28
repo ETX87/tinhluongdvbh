@@ -1,5 +1,12 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## v0.020 · Nhân sự từ app Linh kiện (28/12/2026, chưa deploy)
+- Migration 0016: `nhan_su` thêm `lk_vai_tro, lk_email, lk_khu_vuc, lk_dang_lam, lk_luc, cho_xac_nhan`.
+- `lib/nhanSu.ts`: `dongBoNhanSu(env)`, `LOAI_NGUOI`, `khacLoai`, `tenGon`. Gọi `GET /api/partner/v1/danh-ba-kho` qua `LINHKIEN_SERVICE`, secret `LINHKIEN_API_KEY`.
+- `routes/nhanSu.ts`: GET `/nhan-su` (rows có `lech`, `so_ca`); POST `/nhan-su/dong-bo`, `/nhan-su/sua` {dong[], them?, ly_do} — quyền `nhap`. Lỗi `CHUA_CO_KHOA_LINHKIEN`, `LINHKIEN_TRONG`, `LINHKIEN_THIEU_NGUOI`, `LINHKIEN_HTTP_xxx`.
+- `lib/dvbh.ts` `trangCa`: 2.500 dòng / trang, thử lại 3 lần khi 5xx / 429 / mất mạng.
+- Bản thật: nạp nhân sự T10 (`seed/t10_nhan_su.sql`) TRƯỚC khi bấm cập nhật, nếu không mọi người đều lấy loại theo Linh kiện.
+
 ## v0.019 · Lấy ca DVBH → bảng đánh giá ca (28/12/2026, chưa deploy)
 - `lib/keoCa.ts`: `keoCaKy(env, ky, choGiam)`, `nguoiLam`, `laDieuHoa`, `chuanLoi`, `COT_NGUON` (cột ghi đè khi kéo lại), `napQuyTac` (bang_tra `nguon_dvbh`: tien_do_tinh, tai_khoan_chung, gan_ve, doi_loi, doi_loi_co_lk, giam_toi_da). Mã người thật chỉ ở DB và `seed/gan-ktv-dvbh.json`.
 - `lib/dvbh.ts`: `keoCaDvbh` kiểm JSON (cổng chưa có thì DVBH trả trang web 200) và đủ `total`; `cauGhiCa` trả câu lệnh để gộp 1 `db.batch`.

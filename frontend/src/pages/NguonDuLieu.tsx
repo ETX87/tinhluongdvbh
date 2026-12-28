@@ -34,7 +34,7 @@ export default function NguonDuLieu() {
         cot={[
           { k: "luc", l: "Lúc", t: "date", v: (r) => r.luc.slice(0, 10), r: (r) => gioDu(r.luc), m: "title" },
           { k: "ky", l: "Kỳ", t: "set", v: (r) => (r.ky ? kyNhan(r.ky) : "") },
-          { k: "nguon", l: "Nguồn", t: "set", v: (r) => (r.nguon === "excel" ? "File Excel" : "DVBH") },
+          { k: "nguon", l: "Nguồn", t: "set", v: (r) => (r.nguon === "excel" ? "File Excel" : r.nguon === "linhkien" ? "Linh kiện" : "DVBH") },
           { k: "so_dong", l: "Số dòng", t: "num", al: "r", m: "amt" },
           { k: "ket_qua", l: "Kết quả", t: "set", m: "badge", v: (r) => r.ket_qua ?? "" },
           { k: "boi", l: "Bởi", t: "set", m: "meta" },

@@ -443,3 +443,12 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 - **Lấy lại:** ghi đè cột nguồn, giữ kết quả người rà và danh sách nhập tay; ca không còn trên DVBH thì bỏ khỏi kỳ và báo nếu đã rà. Ghi trong 1 giao dịch, chỉ khi kéo đủ mọi trang. Giảm quá ngưỡng (mặc định 10%) → chờ xác nhận có lý do. Kỳ nạp từ file Excel (T10) không bị kéo đè.
 - Mọi quy tắc trên sửa ở Tham số › "Ca lấy từ DVBH" (bảng `nguon_dvbh`, theo phiên bản tham số).
 - Người rà sửa ca nào thì ghi luôn "TNGS phản hồi" của ca đó; ca điều hoà chưa rà lấy theo máy. Lương điều hoà và thưởng nạp gas nhanh đọc hai cột này.
+
+**Danh sách nhân sự (v0.020, `lib/nhanSu.ts`, màn Tham số › KTV / CTV / Trạm):**
+- Nguồn: danh bạ KTV của app Linh kiện, bấm cập nhật tay. Ghép theo mã (không phân biệt hoa thường).
+- **Người mới:** thêm, loại theo vai trò Linh kiện (KTV → 1. KTV, CTV → 2. CTV, Trạm → 3. Trạm, vai trò khác để trống), đánh dấu chờ xác nhận. Chỉ báo "Chờ xác nhận loại" khi người đó có ca trong 2 kỳ gần nhất.
+- **Người cũ:** không đổi loại, email, tên, tình trạng đang dùng; chỉ điền ô trống và lưu Linh kiện ghi gì. Khác nhau thì báo ở cột "Cần xem".
+- **Sửa / đặt loại / thêm người:** bắt buộc lý do, ghi nhật ký. Đổi loại → cập nhật ca của mọi kỳ chưa khoá (trừ kỳ nạp từ file đã chốt), cần Tính lại lương.
+- Linh kiện trả ít hơn 70% số người lần trước, trả rỗng hoặc lỗi → không ghi gì.
+- Kết quả Lấy ca liệt kê người có ca mà chưa có trong danh sách, hoặc chưa xác nhận loại.
+- Kéo ca DVBH: trang 2.500 ca, lỗi thoáng qua tự thử lại 3 lần.

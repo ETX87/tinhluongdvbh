@@ -56,7 +56,7 @@ export function dongDanhGia(c: CaGon, loai: string | null, loi: string | null = 
     san_pham: c.san_pham, luu_y_lk: loi, cach_xu_ly: c.cach_xu_ly, hinh_thuc_bh: c.hinh_thuc_bh, ly_do_qua_han: c.ly_do_qua_han };
 }
 
-export interface KqKeoCa { trang_thai: "ok" | "cho_xac_nhan"; so_ca: number; cu: number; them?: number; doi?: number; bo?: number; bo_da_ra?: string[]; bo_qua_tien_do?: number; thieu_nguoi?: number; khong_co_danh_ba?: { id: string; so_ca: number }[]; thieu_xa?: number; la_loi?: number }
+export interface KqKeoCa { trang_thai: "ok" | "cho_xac_nhan"; so_ca: number; cu: number; them?: number; doi?: number; bo?: number; bo_da_ra?: string[]; bo_qua_tien_do?: number; thieu_nguoi?: number; khong_co_danh_ba?: { id: string; so_ca: number }[]; cho_xac_nhan_loai?: { id: string; so_ca: number }[]; thieu_xa?: number; la_loi?: number }
 export async function keoCaKy(env: Env, ky: string, choGiam = false): Promise<KqKeoCa> {
   const db = env.DB, k = await db.prepare("SELECT tham_so_ky FROM ky_luong WHERE ky = ?").bind(ky).first<{ tham_so_ky: string | null }>();
   if (!k) throw new Error("KY_CHUA_MO");
@@ -68,9 +68,9 @@ export async function keoCaKy(env: Env, ky: string, choGiam = false): Promise<Kq
   const soCu = (await db.prepare("SELECT COUNT(*) AS n FROM ca_ky WHERE ky = ?").bind(ky).first<{ n: number }>())?.n ?? 0;
   if (!lay.length) throw new Error("DVBH_KHONG_CO_CA");
   if (!choGiam && soCu >= 100 && lay.length < soCu * (1 - q.giam_toi_da)) return { trang_thai: "cho_xac_nhan", so_ca: lay.length, cu: soCu };
-  const ns = new Map(((await db.prepare("SELECT id, loai FROM nhan_su").all()).results as { id: string; loai: string | null }[]).map((x) => [low(x.id), x]));
-  const la = new Map<string, number>();
-  const ca = lay.map((x) => { const id = nguoiLam(x, q), n = ns.get(low(id)); if (id && !n) la.set(id, (la.get(id) ?? 0) + 1); return chuanCa(x, ky, luc, n?.id ?? id); });
+  const ns = new Map(((await db.prepare("SELECT id, loai, cho_xac_nhan FROM nhan_su").all()).results as { id: string; loai: string | null; cho_xac_nhan: number }[]).map((x) => [low(x.id), x]));
+  const la = new Map<string, number>(), cxn = new Map<string, number>();
+  const ca = lay.map((x) => { const id = nguoiLam(x, q), n = ns.get(low(id)); if (id && !n) la.set(id, (la.get(id) ?? 0) + 1); if (n && (n.cho_xac_nhan || !n.loai)) cxn.set(n.id, (cxn.get(n.id) ?? 0) + 1); return chuanCa(x, ky, luc, n?.id ?? id); });
   const bang = new Set(((await db.prepare("SELECT khoa FROM bang_tra WHERE ky_hieu_luc = ? AND bang = 'loi_lk'").bind(k.tham_so_ky).all()).results as { khoa: string }[]).map((x) => low(x.khoa)));
   const dg = ca.map((c) => dongDanhGia(c, ns.get(low(c.ktv_id))?.loai ?? null, chuanLoi(c.luu_y_lk, bang, q, c.dt_lk > 0)));
   const cu = new Map(cuRs.map((x) => [x.id as string, x])), co = new Set(dg.map((x) => x.id));
@@ -83,5 +83,5 @@ export async function keoCaKy(env: Env, ky: string, choGiam = false): Promise<Kq
   if (bo.length) st.push(db.prepare("DELETE FROM danh_gia_ca WHERE ky = ? AND id IN (SELECT value FROM json_each(?))").bind(ky, JSON.stringify(bo.map((x) => x.id))));
   await db.batch(st);                                                                   // 1 giao dich: ca_ky va danh_gia_ca luon khop nhau
   return { trang_thai: "ok", so_ca: ca.length, cu: soCu, them: them.length, doi: doi.length, bo: bo.length, bo_da_ra: bo.filter((x) => x.trang_thai_ra || x.sua_luc).map((x) => x.id as string).slice(0, 200), bo_qua_tien_do: goc.length - lay.length,
-    thieu_nguoi: ca.filter((x) => !x.ktv_id).length, khong_co_danh_ba: [...la].map(([id, so_ca]) => ({ id, so_ca })).sort((a, b) => b.so_ca - a.so_ca).slice(0, 50), thieu_xa: ca.filter((x) => !x.xa).length, la_loi: dg.filter((x) => !bang.has(low(x.luu_y_lk))).length };
+    thieu_nguoi: ca.filter((x) => !x.ktv_id).length, khong_co_danh_ba: [...la].map(([id, so_ca]) => ({ id, so_ca })).sort((a, b) => b.so_ca - a.so_ca).slice(0, 50), cho_xac_nhan_loai: [...cxn].map(([id, so_ca]) => ({ id, so_ca })).sort((a, b) => b.so_ca - a.so_ca).slice(0, 50), thieu_xa: ca.filter((x) => !x.xa).length, la_loi: dg.filter((x) => !bang.has(low(x.luu_y_lk))).length };
 }

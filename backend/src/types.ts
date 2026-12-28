@@ -13,6 +13,8 @@ export interface Env {
   /** Khoa cong /api/partner/tinh-luong ben DVBH (chua co - xem lib/dvbh.ts). */
   DVBH_TINH_LUONG_API_KEY?: string;
   LINHKIEN_API_BASE: string;
+  /** Khoa doi tac ben app Linh kien, doc danh ba KTV (lib/nhanSu.ts) */
+  LINHKIEN_API_KEY?: string;
   /** Doc don Lada tinh Q3 (lib/lada.ts). TOKEN la secret; chua dat -> khong keo, cac phan khac van chay. */
   CENTER3T_API_BASE?: string;
   CENTER3T_API_TOKEN?: string;

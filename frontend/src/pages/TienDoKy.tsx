@@ -113,7 +113,7 @@ export default function TienDoKy() {
   );
 }
 
-interface KqKeo { so_ca: number; cu: number; them: number; doi: number; bo: number; bo_da_ra: string[]; bo_qua_tien_do: number; thieu_nguoi: number; khong_co_danh_ba: { id: string; so_ca: number }[]; thieu_xa: number; la_loi: number }
+interface KqKeo { so_ca: number; cu: number; them: number; doi: number; bo: number; bo_da_ra: string[]; bo_qua_tien_do: number; thieu_nguoi: number; khong_co_danh_ba: { id: string; so_ca: number }[]; cho_xac_nhan_loai: { id: string; so_ca: number }[]; thieu_xa: number; la_loi: number }
 /** Ket qua keo ca DVBH (backend lib/keoCa.ts): so ca + nhung cho can nguoi xem */
 function TamKqKeo({ x, onClose, onRa }: { x: KqKeo; onClose: () => void; onRa: () => void }) {
   const n = (v: number) => v.toLocaleString("vi-VN"), soLa = x.khong_co_danh_ba.reduce((s, z) => s + z.so_ca, 0);
@@ -128,6 +128,8 @@ function TamKqKeo({ x, onClose, onRa }: { x: KqKeo; onClose: () => void; onRa: (
       <D a="Ca của người chưa có trong danh sách KTV" b={n(soLa)} do_={soLa > 0} />
       {soLa > 0 && <><p className="so-duong" style={{ margin: "10px 0 4px" }}><b>Người chưa có trong danh sách thì ca không vào bảng lương:</b></p>
         <div style={{ maxHeight: 180, overflow: "auto", fontSize: 13 }}>{x.khong_co_danh_ba.map((z) => <div key={z.id}>{z.id} <span className="ghichu">{n(z.so_ca)} ca</span></div>)}</div></>}
+      {x.cho_xac_nhan_loai.length > 0 && <><p className="so-duong" style={{ margin: "10px 0 4px" }}><b>{n(x.cho_xac_nhan_loai.length)} người chưa xác nhận loại (ảnh hưởng thuế), xem ở Tham số › KTV / CTV / Trạm:</b></p>
+        <div style={{ maxHeight: 140, overflow: "auto", fontSize: 13 }}>{x.cho_xac_nhan_loai.map((z) => <div key={z.id}>{z.id} <span className="ghichu">{n(z.so_ca)} ca</span></div>)}</div></>}
       {x.bo_da_ra.length > 0 && <p className="so-duong">Trong số ca bị bỏ có {n(x.bo_da_ra.length)} ca đã được người rà hoặc nhập tay: {x.bo_da_ra.slice(0, 10).join(", ")}{x.bo_da_ra.length > 10 ? "…" : ""}</p>}
       <p className="ghichu">Phần người đã rà và danh sách nhập tay của các ca còn lại được giữ nguyên. Bước kế: chạy Máy đề xuất ở màn Rà ngoại lệ.</p>
     </TamTruot>
