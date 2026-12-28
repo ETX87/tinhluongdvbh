@@ -442,7 +442,7 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 - **Cổng CTV / Trạm:** phiếu lương hiện số đơn, doanh thu theo loại, thưởng mốc, chênh lệch của Q3 đã duyệt.
 
 **Lấy ca từ DVBH và dựng bảng đánh giá ca (v0.019, `lib/keoCa.ts`):**
-- Nguồn: `GET /api/partner/tinh-luong/ca` của DVBH, ca hoàn thành trong tháng của kỳ. Chỉ lấy ca có tiến độ nằm trong danh sách "được tính" (mặc định "Hoàn thành XLSC").
+- Nguồn: `GET /api/partner/tinh-luong/ca` của DVBH, ca hoàn thành trong tháng của kỳ. Chỉ lấy ca có tiến độ nằm trong danh sách "được tính" (mặc định "Hoàn thành XLSC") và hình thức bảo hành không nằm trong danh sách "không tính" (mặc định "Gọi điện tư vấn", v0.022): ca chỉ gọi điện không vào lương, không vào KPI. DVBH lỗi thì thử lại 5 lần, vẫn lỗi thì dừng, không ghi gì.
 - **Người làm** = mã trong ngoặc của kỹ thuật viên. Tài khoản dùng chung (theo danh sách) → lấy "KTV triển khai". Sau đó áp bảng gán tài khoản phụ về người nhận lương. Tài khoản không nằm trong danh sách dùng chung thì KHÔNG đọc "KTV triển khai".
 - **Địa chỉ** = địa giới cũ (tỉnh + huyện + xã cũ), vì bảng km lập theo địa giới cũ.
 - **Điều hoà** = tên sản phẩm có "điều hoà", trừ quạt điều hoà. Mức ưu tiên trống = "Cao". Loại người lấy từ danh sách nhân sự; người chưa có trong danh sách thì ca không vào bảng lương và được báo ra.

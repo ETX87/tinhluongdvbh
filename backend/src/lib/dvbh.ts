@@ -39,11 +39,11 @@ export const TRUONG_CAN: { truong: string; buoc: string; cot_dvbh: string; co: "
 ];
 
 const CO_TRANG = 2500;      // 5.000 dong / trang doi luc bi DVBH tra 500 (28/12/2026)
-/** 1 trang; loi thoang qua (5xx, 429, mat mang) -> thu lai toi da 3 lan */
+/** 1 trang; loi thoang qua (5xx, 429, mat mang) -> thu lai, toi da 5 lan trong ~22 giay */
 async function trangCa(env: Env, url: string): Promise<{ rows: CaDvbh[]; total: number }> {
   let loi = "";
-  for (let lan = 0; lan < 3; lan++) {
-    if (lan) await new Promise((r) => setTimeout(r, 1500 * lan));
+  for (let lan = 0; lan < 5; lan++) {
+    if (lan) await new Promise((r) => setTimeout(r, 1500 * 2 ** (lan - 1)));
     let res: Response;
     try { res = await env.DVBH_SERVICE.fetch(url, { headers: { "X-API-Key": env.DVBH_TINH_LUONG_API_KEY! } }); } catch { loi = "DVBH_KHONG_KET_NOI"; continue; }
     const json = (res.headers.get("content-type") ?? "").includes("json");

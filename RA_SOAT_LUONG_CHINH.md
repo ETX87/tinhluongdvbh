@@ -59,4 +59,9 @@ Cổng `GET /api/partner/tinh-luong/ca` đã viết ở app DVBH (v1.832, chưa 
 
 **App lương cần chỉnh khi nối cổng:** lấy `xa_cu` (đang lấy `xa_moi`), chỉ giữ ca "Hoàn thành XLSC", nhận thêm `muc_do` và `khach_khoa`, có bảng gán tài khoản chung về người thật, báo rõ khi cổng trả về không phải JSON.
 **Cần hỏi người làm lương:** 2.190 ca hoàn thành T10 không có trong file lương; hầu hết của KTV kinh doanh, B2B, tài khoản chung, nhưng có 88 ca thuộc CTV / Trạm có bảng lương.
+**Trả lời (28/12/2026, sau khi có file T11):** ca CTV / Trạm dư là ca "Gọi điện tư vấn"; T11 cũng vậy (80 / 80 ca). App bỏ các ca này từ v0.022.
+
+## Chạy thử T11 (v0.022)
+Ca DVBH thật, tham số T10, cùng KPI, chưa có các khoản. Tổng thực lĩnh so với kết quả cuối trong file Phí dịch vụ T11: chưa rà −9,15%, rà xong ca máy gợi ý +0,02% (128 / 142 người lệch ≤ 2%). Chưa so được KPI và số trả cuối vì chưa có bảng lương T11 theo người.
+
 **Khoá:** đã có đủ `LINHKIEN_API_KEY`, `DVBH_TINH_LUONG_API_KEY`, `CENTER3T_API_TOKEN` trong kho và trên Cloudflare, gọi thử đạt (28/12/2026). Khoá Lada dùng chung với app Khiếu nại.

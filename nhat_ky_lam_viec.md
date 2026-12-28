@@ -1,5 +1,21 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-28 – TDH-060 · v0.022 · Chạy thử T11, bỏ ca gọi điện tư vấn, cập nhật bảng km (chưa deploy)
+
+**Yêu cầu nguyên văn:** "đây là file T11" (file "0.0 (TỔNG) Phí dịch vụ bảo hành" 11.2026, để ngoài kho)
+**Đã làm:** `lib/keoCa.ts` thêm quy tắc `hinh_thuc_khong_tinh` (mặc định "Gọi điện tư vấn"); `lib/dvbh.ts` thử lại 5 lần trong khoảng 22 giây; bảng kết quả lấy ca có dòng "Bỏ qua vì chỉ gọi điện tư vấn"; `scripts/nap_bang_ca.py` cập nhật bảng km, nơi đi, lỗi linh kiện, phân mã từ file tháng mới.
+- **Who:** Làm lương / Quản trị. **When:** khi lấy ca của kỳ. **Where:** Kỳ lương › Tiến độ kỳ › Lấy ca; quy tắc ở Tham số › "Ca lấy từ DVBH".
+- **What:** ca chỉ gọi điện không vào lương và KPI. **Why:** file tay T10, T11 không có ca nào loại này; để lại thì lương T11 dư 0,76%. **How:** bấm Lấy ca như cũ, xem số ca bỏ qua ở bảng kết quả.
+**Đối chiếu T11 (ca DVBH thật, bản sao ở máy, tham số T10, cùng KPI, chưa có các khoản):**
+- 16.675 / 16.675 ca trong file có ở app, app chỉ dư 2 ca; người làm, điều hoà, ưu tiên khớp 100% ở 8.589 ca CTV / Trạm.
+- Máy tự đề xuất dịch vụ + sự vụ đúng 85,5% (công thức trong file 85,6%); danh sách cần rà bắt được 1.052 / 1.245 ca máy sai.
+- Tổng thực lĩnh so với kết quả cuối trong file: chưa rà −9,15%; rà xong ca máy gợi ý **+0,02%**, 128 / 142 người lệch ≤ 2%, 77 người khớp 0đ.
+- Thưởng ca khớp 8.146 / 8.189 ca.
+**Phát hiện:** sheet tỷ lệ SVIP T11 dán tỷ lệ dạng chữ nên Excel coi mọi ca SVIP là đạt ≥ 70%: 38 ca SVIP trong file thưởng khác quy tắc, cần người làm lương xem lại. Thêm 5 ca không phải SVIP lệch thưởng, chưa rõ lý do.
+Nạp bảng km T11: ca thiếu km của T12 giảm từ 1.264 còn 579, ca cần rà từ 3.736 còn 3.303.
+**Kiểm thử:** 4/4 (lỗi 500 bốn lần rồi được, lỗi mãi thì giữ dữ liệu, bỏ gọi điện, ca đổi thành gọi điện thì ra khỏi bảng), typecheck, build đạt.
+**Còn thiếu:** file bảng lương T11 theo người (KPI, các khoản, thực lĩnh) nên chưa so được KPI và số trả cuối; bản thật chưa đổi gì.
+
 ## 2026-12-28 – TDH-060 · v0.021 · KPI tính từ ca, nạp phần còn lại từ file, chặn chốt khi thiếu (chưa deploy)
 
 **Yêu cầu nguyên văn:** "Làm tiếp KPI"

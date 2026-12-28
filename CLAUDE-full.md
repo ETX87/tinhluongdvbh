@@ -1,5 +1,10 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## v0.022 · Chạy thử T11 (28/12/2026, chưa deploy)
+- `QuyTacNguon.hinh_thuc_khong_tinh` (bang_tra `nguon_dvbh`); kết quả kéo có `bo_qua_hinh_thuc`. `trangCa` thử 5 lần, nghỉ 1,5 · 3 · 6 · 12 giây.
+- Bảng tra tháng mới: tạo phiên bản tham số trước, rồi `python scripts/nap_bang_ca.py "<file .xlsb>" 202611` → `seed/bang_ca_202611.sql` (đọc thẳng .xlsb, khoảng 11 giây; chỉ thêm / đổi, không xoá khoá cũ; không commit).
+- File Phí dịch vụ T11 có cùng bố cục cột sheet "0.0" như T10; cột tỷ lệ SVIP là chữ ("16.7%"), phải đổi ra số trước khi dùng.
+
 ## v0.021 · KPI tính từ ca (28/12/2026, chưa deploy)
 - Migration 0017: `danh_gia_ca.cho_lk_gio`. Nhập ở `routes/dsCa.ts` loại `cho_lk`.
 - `lib/kpiNguon.ts`: `tinhDauVaoKpi` (hàm thuần), `gioKpi`, `napBangKpi`, `ghiKpiTuCa(db, ky)` → `ok | tu_file | da_khoa | thieu_bang`; `CHI_TIEU_TAY`. Khoá trong `du_lieu` giữ tên cột cũ, nên nhãn ĐH khác tên khoá (vd `sla_4_ngay` = Đáp ứng 2 giờ; `dung_hen` = tỷ lệ 4 ngày do máy tính).

@@ -8,9 +8,10 @@ import type { Env } from "../types";
 import { khoangKy, nowVN } from "./ky";
 import { chuanCa, cauGhiCa, idKtv, keoCaDvbh, type CaDvbh } from "./dvbh";
 
-export interface QuyTacNguon { tien_do_tinh: string[]; tai_khoan_chung: string[]; gan_ve: string[]; doi_loi: string[]; doi_loi_co_lk: string[]; giam_toi_da: number }
+export interface QuyTacNguon { tien_do_tinh: string[]; hinh_thuc_khong_tinh: string[]; tai_khoan_chung: string[]; gan_ve: string[]; doi_loi: string[]; doi_loi_co_lk: string[]; giam_toi_da: number }
 export const QUY_TAC_MAC_DINH: QuyTacNguon = {
   tien_do_tinh: ["Hoàn thành XLSC"],
+  hinh_thuc_khong_tinh: ["Gọi điện tư vấn"],   // khong di hien truong: khong tinh luong, khong tinh KPI. T10 (1.396 ca) + T11/2026 (1.648 ca): file tay khong co ca nao loai nay
   tai_khoan_chung: [],      // tai khoan dung chung: nguoi lam = cot "KTV trien khai". CHI tai khoan trong danh sach moi doc cot nay
   gan_ve: [],               // "tai khoan phu=ID bang luong"
   doi_loi: ["Không có lỗi=Không lỗi kỹ thuật (tư vấn / khách quan / lắp đặt / bảo dưỡng)"],   // "luu y loi" kieu moi cua DVBH = khoa trong bang loi_lk (-> Khảo sát)
@@ -56,7 +57,7 @@ export function dongDanhGia(c: CaGon, loai: string | null, loi: string | null = 
     san_pham: c.san_pham, luu_y_lk: loi, cach_xu_ly: c.cach_xu_ly, hinh_thuc_bh: c.hinh_thuc_bh, ly_do_qua_han: c.ly_do_qua_han };
 }
 
-export interface KqKeoCa { trang_thai: "ok" | "cho_xac_nhan"; so_ca: number; cu: number; them?: number; doi?: number; bo?: number; bo_da_ra?: string[]; bo_qua_tien_do?: number; thieu_nguoi?: number; khong_co_danh_ba?: { id: string; so_ca: number }[]; cho_xac_nhan_loai?: { id: string; so_ca: number }[]; thieu_xa?: number; la_loi?: number }
+export interface KqKeoCa { trang_thai: "ok" | "cho_xac_nhan"; so_ca: number; cu: number; them?: number; doi?: number; bo?: number; bo_da_ra?: string[]; bo_qua_tien_do?: number; bo_qua_hinh_thuc?: number; thieu_nguoi?: number; khong_co_danh_ba?: { id: string; so_ca: number }[]; cho_xac_nhan_loai?: { id: string; so_ca: number }[]; thieu_xa?: number; la_loi?: number }
 export async function keoCaKy(env: Env, ky: string, choGiam = false): Promise<KqKeoCa> {
   const db = env.DB, k = await db.prepare("SELECT tham_so_ky FROM ky_luong WHERE ky = ?").bind(ky).first<{ tham_so_ky: string | null }>();
   if (!k) throw new Error("KY_CHUA_MO");
@@ -64,7 +65,8 @@ export async function keoCaKy(env: Env, ky: string, choGiam = false): Promise<Kq
   const cuRs = (await db.prepare(`SELECT id, nguon, trang_thai_ra, ra_luc, sua_luc, ${COT_NGUON.join(", ")} FROM danh_gia_ca WHERE ky = ?`).bind(ky).all()).results as Record<string, any>[];
   if (cuRs.some((x) => x.nguon === "excel")) throw new Error("KY_NAP_TU_FILE");       // ky doi chung (T10): khong de so da chot
   const q = await napQuyTac(db, k.tham_so_ky), luc = nowVN(), [tu, den] = khoangKy(ky), goc = await keoCaDvbh(env, tu, den);
-  const lay = goc.filter((x) => q.tien_do_tinh.some((t) => low(t) === low(x.tien_do_hoan_thanh)));
+  const xong = goc.filter((x) => q.tien_do_tinh.some((t) => low(t) === low(x.tien_do_hoan_thanh)));
+  const lay = xong.filter((x) => !q.hinh_thuc_khong_tinh.some((t) => low(t) === low(x.hinh_thuc_bao_hanh)));
   const soCu = (await db.prepare("SELECT COUNT(*) AS n FROM ca_ky WHERE ky = ?").bind(ky).first<{ n: number }>())?.n ?? 0;
   if (!lay.length) throw new Error("DVBH_KHONG_CO_CA");
   if (!choGiam && soCu >= 100 && lay.length < soCu * (1 - q.giam_toi_da)) return { trang_thai: "cho_xac_nhan", so_ca: lay.length, cu: soCu };
@@ -82,6 +84,6 @@ export async function keoCaKy(env: Env, ky: string, choGiam = false): Promise<Kq
   for (let i = 0; i < ds.length; i += 500) st.push(db.prepare(ghi).bind(JSON.stringify(ds.slice(i, i + 500))));
   if (bo.length) st.push(db.prepare("DELETE FROM danh_gia_ca WHERE ky = ? AND id IN (SELECT value FROM json_each(?))").bind(ky, JSON.stringify(bo.map((x) => x.id))));
   await db.batch(st);                                                                   // 1 giao dich: ca_ky va danh_gia_ca luon khop nhau
-  return { trang_thai: "ok", so_ca: ca.length, cu: soCu, them: them.length, doi: doi.length, bo: bo.length, bo_da_ra: bo.filter((x) => x.trang_thai_ra || x.sua_luc).map((x) => x.id as string).slice(0, 200), bo_qua_tien_do: goc.length - lay.length,
+  return { trang_thai: "ok", so_ca: ca.length, cu: soCu, them: them.length, doi: doi.length, bo: bo.length, bo_da_ra: bo.filter((x) => x.trang_thai_ra || x.sua_luc).map((x) => x.id as string).slice(0, 200), bo_qua_tien_do: goc.length - xong.length, bo_qua_hinh_thuc: xong.length - lay.length,
     thieu_nguoi: ca.filter((x) => !x.ktv_id).length, khong_co_danh_ba: [...la].map(([id, so_ca]) => ({ id, so_ca })).sort((a, b) => b.so_ca - a.so_ca).slice(0, 50), cho_xac_nhan_loai: [...cxn].map(([id, so_ca]) => ({ id, so_ca })).sort((a, b) => b.so_ca - a.so_ca).slice(0, 50), thieu_xa: ca.filter((x) => !x.xa).length, la_loi: dg.filter((x) => !bang.has(low(x.luu_y_lk))).length };
 }

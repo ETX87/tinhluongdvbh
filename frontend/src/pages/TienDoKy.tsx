@@ -113,7 +113,7 @@ export default function TienDoKy() {
   );
 }
 
-interface KqKeo { so_ca: number; cu: number; them: number; doi: number; bo: number; bo_da_ra: string[]; bo_qua_tien_do: number; thieu_nguoi: number; khong_co_danh_ba: { id: string; so_ca: number }[]; cho_xac_nhan_loai: { id: string; so_ca: number }[]; thieu_xa: number; la_loi: number }
+interface KqKeo { so_ca: number; cu: number; them: number; doi: number; bo: number; bo_da_ra: string[]; bo_qua_tien_do: number; bo_qua_hinh_thuc: number; thieu_nguoi: number; khong_co_danh_ba: { id: string; so_ca: number }[]; cho_xac_nhan_loai: { id: string; so_ca: number }[]; thieu_xa: number; la_loi: number }
 /** Ket qua keo ca DVBH (backend lib/keoCa.ts): so ca + nhung cho can nguoi xem */
 function TamKqKeo({ x, onClose, onRa }: { x: KqKeo; onClose: () => void; onRa: () => void }) {
   const n = (v: number) => v.toLocaleString("vi-VN"), soLa = x.khong_co_danh_ba.reduce((s, z) => s + z.so_ca, 0);
@@ -123,6 +123,7 @@ function TamKqKeo({ x, onClose, onRa }: { x: KqKeo; onClose: () => void; onRa: (
       <p style={{ margin: "0 0 6px", fontSize: 22, fontWeight: 700 }}>{n(x.so_ca)} ca</p>
       <D a="Ca mới" b={n(x.them)} /><D a="Ca đổi thông tin" b={n(x.doi)} /><D a="Ca không còn trên DVBH, đã bỏ khỏi kỳ" b={n(x.bo)} />
       <D a="Bỏ qua vì chưa hoàn thành" b={n(x.bo_qua_tien_do)} />
+      <D a="Bỏ qua vì chỉ gọi điện tư vấn" b={n(x.bo_qua_hinh_thuc)} />
       <D a="Ca không có người làm" b={n(x.thieu_nguoi)} do_={x.thieu_nguoi > 0} /><D a="Ca thiếu xã / phường (không tra được km)" b={n(x.thieu_xa)} do_={x.thieu_xa > 0} />
       <D a="Ca có nội dung lỗi chưa có trong bảng tra" b={n(x.la_loi)} do_={x.la_loi > 0} />
       <D a="Ca của người chưa có trong danh sách KTV" b={n(soLa)} do_={soLa > 0} />

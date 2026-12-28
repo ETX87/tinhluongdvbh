@@ -37,6 +37,7 @@ Thay 52 bước tính lương làm tay bằng Excel / Zalo / mail của BO Bảo
 Mọi vai trò đã duyệt đều xem được các màn (gồm bảng lương). CTV / Trạm không đăng nhập — dùng link riêng trong mail (cổng `/p/…`). KTV: đợt S4.
 
 ## 3. Màn hình chính
+> v0.022 thêm: lấy ca bỏ ca chỉ gọi điện tư vấn (sửa được ở Tham số), báo số ca bỏ qua.
 > v0.021 thêm: màn **KPI** (tính từ ca, nạp file chỉ tiêu còn lại, danh sách người thiếu), giờ chờ linh kiện theo ca, chặn Chốt bộ phận khi thiếu KPI (trừ khi ghi lý do), sửa ngưỡng KPI ở Tham số.
 > v0.020 thêm: cập nhật nhân sự từ app Linh kiện, sửa / thêm người, đặt loại nhiều người, cột "Cần xem" khi hai app khác nhau.
 > v0.019 thêm: Lấy ca từ DVBH dựng luôn bảng đánh giá ca, bảng kết quả sau khi lấy, xác nhận khi số ca giảm bất thường, lấy lại không mất phần đã rà.
