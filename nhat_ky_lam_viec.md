@@ -1,5 +1,13 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-28 – TDH-060 · 3TNV-2601356 · v0.018 · Đưa phần Q3 lên bản thật, đợt 1/3 (chỉ code + bảng dữ liệu)
+
+**Yêu cầu nguyên văn:** "Đã duyệt, làm đợt 1" (chủ hệ thống xác nhận việc đã được duyệt trên Mây; chưa có mã MAY để ghi)
+
+**Chia 3 đợt:** (1) 4 migration 0012–0015 + deploy v0.018, chưa đặt khoá Lada, chưa nạp chính sách → máy không kéo đơn, Q3 vẫn nhập tay như cũ · (2) chạy thử: khoá đọc Lada riêng, bảng giá, chính sách (áp từ T12), danh sách người · (3) duyệt Q3 thật khi đã đối chiếu T10 và gán xong tài khoản thợ trạm.
+**Kiểm trước khi lên (bản sạch, bản sao dữ liệu):** typecheck, build đạt · 153/153 phép thử · Q3 app = bản tính Python độc lập, 0 người lệch (54 người T11, 50 người T10) · kéo lại Lada T10 1.624 đơn, T11 1.859 đơn, không đổi.
+**Còn thiếu cho đợt 2, 3:** khoá đọc Lada riêng · nạp giá + chính sách · danh sách KTV / CTV / Trạm (bản thật trống, app chưa có màn nhập) · gán 3 tài khoản thợ trạm · file Q3 T10 (Q3 T10 tính thẳng từ Lada còn thấp hơn số đã trả vì Lada thiếu đơn đầu tháng 10 và 3 tài khoản chưa gán) · bảng lương KTV.
+
 ## 2026-12-25 – TDH-060 · Tính Q3 tự động từ Lada: chốt BRD bản 2, chia 5 phần
 
 **Yêu cầu nguyên văn:** "Đồng ý cả 8" (8 câu ở BRD `thiet-ke/tinh-q3-tu-lada.html` bản 1)
