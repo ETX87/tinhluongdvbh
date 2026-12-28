@@ -24,6 +24,7 @@ export const BANG_SUA: [string, string, string][] = [
   ["hang_so_thuong", "Thưởng ca", "Mức thưởng, hệ số, ngưỡng giờ"],
   ["hang_so_do_pha", "Đò phà", "Mức duyệt 50K / 200K, người duyệt"],
   ["hang_so_de_xuat", "Máy đề xuất / rủi ro", "Ngưỡng điểm rủi ro, tỷ lệ rà"],
+  ["hang_so_ds_ca", "Danh sách theo ca", "SVIP: từ ngày, số tháng, số giờ; số ca máy gợi ý chở máy, đi 2 lần, ca trùng"],
   ["hang_so_dia_diem", "Km / địa điểm", "Ngưỡng km, quy tắc vùng"],
   ["di_chuyen", "Đơn giá di chuyển lọc nước", "Theo khoảng km"],
   ["dh_di_chuyen", "Đơn giá di chuyển điều hoà", "Theo khoảng km"],

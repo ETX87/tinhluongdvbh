@@ -1,5 +1,17 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-28 – TDH-060 · v0.026 · Phần 4/7: SVIP tự tính, máy gợi ý chở máy / đi 2 lần / ca trùng (chưa deploy)
+
+**Yêu cầu nguyên văn:** "Làm tiếp phần 4" (điểm 6: "Danh sách theo ca => cũng tự tính auto (ai học) => vẫn đẩy riêng danh sách các ca nghi ngờ và cho phép bổ sung theo từng ca")
+**Đã làm:** migration 0020, `lib/danhSachCa.ts`, đường `/ds-ca/goi-y`, tab "Máy nghi ngờ" và cột "Nguồn" ở màn Danh sách theo ca.
+- **Who:** Làm lương, Rà công ca. **When:** sau khi chạy Máy đề xuất. **Where:** Kỳ lương › Danh sách theo ca › Máy nghi ngờ.
+- **What:** cờ SVIP và tỷ lệ SVIP máy tính luôn; chở máy, đi 2 lần, ca trùng máy chỉ gợi ý. **Why:** các danh sách này đang phải gom tay từ nhiều file.
+- **How:** tick ca → Có / Không. Chưa trả lời thì không tính. Ca đã trả lời hoặc nhập tay, máy không hỏi lại và không ghi đè. Thêm tay từng ca như cũ.
+**Chấm trên ca DVBH thật T11 (học T10):** SVIP: máy ra 123 ca, cả 123 đều có trong file (file 130) · chở máy: 100 gợi ý trúng 29 / 45 · đi 2 lần: 60 gợi ý trúng 9 / 16 · ca trùng: 53 gợi ý trúng 5 / 24 (yếu).
+**Phát hiện file T11:** tỷ lệ SVIP của 9 / 37 người khác cách tính theo ca, phần lớn do sheet có 2 dòng cho 1 người mà công thức chỉ lấy dòng đầu; 1 người đổi từ đạt sang không đạt 70%.
+**Kiểm thử:** 9 / 9 phép thử (quyền, trả lời, không hỏi lại, lương chỉ đổi đúng người, nhập tay thắng máy), T10 không đổi 142 / 142 người; giao diện 1211 và 375px; typecheck, build đạt.
+**Còn thiếu:** ca trùng cần kết luận QC ca lặp của DVBH (gộp vào phần 5). Không thưởng, BH019, phòng ban, giờ gửi hàng, gas điều hoà vẫn nhập tay / nạp file.
+
 ## 2026-12-28 – TDH-060 · v0.025 · Phần 3/7: ca chờ xác nhận có hạn, hết hạn máy tự chốt (chưa deploy)
 
 **Yêu cầu nguyên văn:** "Làm tiếp phần 3" (điểm 2: "ca nào nghi ngờ mới đẩy sang trạng thái riêng và cho vào danh sách chờ xác nhận. nếu hết hạn không xác nhận thì tính theo đề xuất")

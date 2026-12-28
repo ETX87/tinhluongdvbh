@@ -1,5 +1,11 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## v0.026 · Danh sách theo ca tự động (28/12/2026, chưa deploy)
+- Migration 0020: `danh_gia_ca.ds_tay` (chuỗi ",loai,loai," các loại người đã nhập), bảng `goi_y_ca`, `mo_hinh_ds`.
+- `lib/danhSachCa.ts`: `laSvip`, `capNhatSvip` (chạy trong `/de-xuat`, `/tinh-luong`), `timGoiY`, `lapGoiY`, `hocDanhSach` (gọi trong `hocTuKy`; bớt mẫu "không" còn khoảng 4.000).
+- GET `/ds-ca/goi-y?ky=`; trả lời qua `/ds-ca/ghi` với giá trị Có / Không, tự đóng gợi ý. `/ds-ca` trả thêm `tu` (Máy tính / Người nhập / File đã chốt).
+- Cổng DVBH chưa trả `nhom_kh`, nên thiếu vài ca SVIP được đánh dấu theo nhóm khách.
+
 ## v0.025 · Ca chờ xác nhận có hạn (28/12/2026, chưa deploy)
 - Migration 0019 `ky_luong.han_xac_nhan` (giờ VN, cuối ngày). `trang_thai_ra`: `giu_may` | `da_sua` | `tu_chot`.
 - `lib/choXacNhan.ts`: `datHanNeuChua`, `demCho`, `tuChot`, `giaHan`, `lichTuChot` (cron, chỉ phút chia hết cho 15). `tuChot` còn chạy trong `/tinh-luong`, `/de-xuat`, mốc `chot_bo_phan`.

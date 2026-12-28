@@ -462,6 +462,13 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 - Làm lương đổi hạn (có lý do): ca tự chốt quay lại chờ, ca người đã xác nhận giữ nguyên. Chốt bộ phận rồi thì không đổi hạn.
 - Mốc Chốt bộ phận bị chặn khi còn ca chờ, trừ khi ghi lý do. Kỳ nạp từ file đã chốt không áp dụng.
 
+**Danh sách theo ca tự động (v0.026, `lib/danhSachCa.ts`):**
+- **SVIP** (theo quy tắc QL NSKX của DVBH): đối tác NSKX, tiếp nhận từ 01/11/2026, ngày mua trong vòng 2 tháng tới ngày tiếp nhận. **Tỷ lệ SVIP** của người = số ca SVIP xong trong 6 giờ ÷ tổng ca SVIP. Tính lại trước mỗi lần tính lương.
+- **Chở máy, đi 2 lần:** máy học từ các tháng trước, chọn tối đa 100 và 60 ca giống nhất; loại yêu cầu có chữ "có vận chuyển" luôn được gợi ý.
+- **Ca trùng:** gợi ý khi cùng khách, máy, lỗi, người làm, mở sau khi ca trước xong và trong 7 ngày.
+- Gợi ý chưa ai trả lời "Có" thì không tính. Người nhập / trả lời thì máy không ghi đè, không hỏi lại. Kỳ nạp từ file đã chốt không áp dụng.
+- Các con số trên sửa ở Tham số › Danh sách theo ca (`hang_so_ds_ca`).
+
 **Tra km (v0.023, `lib/tenXa.ts`):** điểm xuất phát và km tra đúng nguyên chữ trước; không có thì tra theo tên đã bỏ tiền tố hành chính, số 0 đầu, kiểu đặt dấu ("thuỷ" = "thủy"), vẫn giữ dấu tiếng Việt. Cùng một cặp điểm có nhiều số lệch quá `km_ten_lech` (3 km) thì coi như thiếu km, để người xem. Km người nhập được lưu vào bảng Đo KM, lần sau máy tự tra.
 
 **Danh sách nhân sự (v0.020, `lib/nhanSu.ts`, màn Tham số › KTV / CTV / Trạm):**

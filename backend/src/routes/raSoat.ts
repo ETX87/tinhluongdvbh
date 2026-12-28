@@ -7,6 +7,7 @@ import { diem, hoc, type MoHinh } from "../lib/ruiRo";
 import { boDoanDv, hocDv, type MoHinhDv } from "../lib/hocDichVu";
 import { vaoBangLuongDH, vaoBangLuongLN } from "../lib/tinhLuong";
 import { mangVe } from "../lib/thuong";
+import { capNhatSvip, hocDanhSach, lapGoiY } from "../lib/danhSachCa";
 import { datHanNeuChua, demCho, giaHan, tuChot } from "../lib/choXacNhan";
 
 type C = Context<{ Bindings: Env }>;
@@ -82,6 +83,9 @@ export async function hocTuKy(db: D1Database, ky: string, ai: string, ghiNhatKy:
       .bind(ky, JSON.stringify(md), mau.length, [...new Set(mau.map((x) => x.ky))].join(","), nowVN(), ai).run();
     hocDuoc = mau.length;
   }
+  // goi y danh sach theo ca: ky nap file co nhan day du; ky chay tren app chi lay ca da co nguoi tra loi
+  await hocDanhSach(db, ky, ((await db.prepare(`SELECT * FROM danh_gia_ca d WHERE ky IN (SELECT ky FROM ky_luong WHERE ky <= ? ORDER BY ky DESC LIMIT 6) AND loai_nguoi IN ('2. CTV', '3. Trạm')
+    AND (nguon = 'excel' OR ds_tay IS NOT NULL) ORDER BY ky, id`).bind(ky).all()).results as any[]));
   await ghiNhatKy(db, { nguoi: ai, hanh_dong: "Học mô hình rủi ro + dịch vụ", ky, sau: { so_ca: ds.length, so_doi: m.tong_doi, dac_trung: m.dem.size, ca_hoc_dich_vu: hocDuoc } });
   return { so_ca: ds.length, so_doi: m.tong_doi, dac_trung: m.dem.size, ca_hoc_dich_vu: hocDuoc };
 }
@@ -144,12 +148,13 @@ export function dangKyRaSoat(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Datab
     for (let i = 0; i < st.length; i += 500) await db.batch(st.slice(i, i + 500));
     const soRa = kq.filter((y: any) => y.can_ra).length;
     if (ds.some((x) => x.nguon !== "excel")) { await datHanNeuChua(db, ky); await tuChot(db, ky); }
+    const goiY = await lapGoiY(db, ky, k.tham_so_ky!), sv = await capNhatSvip(db, ky, k.tham_so_ky!);
     await ghiNhatKy(db, { nguoi: c.get("user").email, hanh_dong: "Máy đề xuất đánh giá ca", ky,
       sau: { so_ca: ds.length, khop_ket_qua_hien_co: khopMay, co_ket_qua: coMay, can_ra: soRa, mo_hinh: mh.pb, trong_ky: mh.trong_ky, may_hoc: mdv?.pb ?? null } });
     const kmKhop = bdd ? ds.filter((x, i) => (kq[i] as any).km_may === x.km).length : null;
     const mangVeKhop = ds.filter((x, i) => low((kq[i] as any).mang_ve_may) === low(x.mang_ve_bh ?? "Không")).length;
     return c.json({ ok: true, so_ca: ds.length, so_dong_ghi: doi.length, km_may_khop_km_hien_co: kmKhop, mang_ve_may_khop: mangVeKhop, khop_ket_qua_hien_co: khopMay, co_ket_qua: coMay, ca_co_canh_bao: soCo, can_ra: soRa, so_ca_ln: ln.length,
-      mo_hinh: mh.pb, mo_hinh_trong_ky: mh.trong_ky, may_hoc: mdv?.pb ?? null });
+      mo_hinh: mh.pb, mo_hinh_trong_ky: mh.trong_ky, may_hoc: mdv?.pb ?? null, goi_y: goiY, svip: sv.svip });
   });
 
   r.post("/ky/:ky/hoc-mo-hinh", async (c: C) => {

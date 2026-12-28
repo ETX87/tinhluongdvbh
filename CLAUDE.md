@@ -51,6 +51,7 @@ python scripts/nap_t10_luong.py   # file lương CTV/Trạm T10 ĐÃ CHỐT (.xl
 | **Máy đề xuất** dịch vụ / sự vụ cấp 1 (tầng A) | `backend/src/lib/deXuat.ts` (khớp 17.755/17.755 ca T10 với cột "từ hệ thống") |
 | **Máy học dịch vụ** + độ chắc (học khi khoá kỳ) | `lib/hocDichVu.ts` · `routes/raSoat.ts` `hocTuKy` |
 | **Ca chờ xác nhận**, hạn, tự chốt khi hết hạn | `lib/choXacNhan.ts` |
+| **SVIP tự tính**, gợi ý chở máy / đi 2 lần / ca trùng | `lib/danhSachCa.ts` |
 | **Điểm rủi ro** + chọn ca cần rà | `backend/src/lib/ruiRo.ts` + `routes/raSoat.ts` (`/ky/:ky/de-xuat`) |
 | Phân quyền rà ngoại lệ (`/ra-soat/*`: Admin, Làm lương, Rà công ca) · khoản (`/khoan/*`: + HCNS, chỉ loại `LOAI_HCNS`) | `middleware/session.ts` `CAN_RA_SOAT`, `CAN_KHOAN` · `routes/khoan.ts` |
 | Danh sách theo ca nhập tay (SVIP, không thưởng, BH019 / ATG, phòng ban, chở máy, 2 lần, ca trùng, gas ĐH…) + quyền theo loại | `routes/dsCa.ts` (`LOAI_CA`) |

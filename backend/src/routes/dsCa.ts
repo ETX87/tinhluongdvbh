@@ -8,6 +8,7 @@
 import type { Hono, Context } from "hono";
 import type { Env } from "../types";
 import { kyHopLe, nowVN, kyKhoa } from "../lib/ky";
+import { daNhapTay, LOAI_GOI_Y } from "../lib/danhSachCa";
 
 type C = Context<{ Bindings: Env }>;
 const CA_TRUNG = "9. Ca Trùng, lặp, loại trừ";
@@ -49,14 +50,14 @@ export function dangKyDsCa(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Databas
     if (!kyHopLe(ky)) return c.json({ error: "KY_SAI" }, 400);
     const vt = c.get("user").vai_tro;
     const rs = (await c.env.DB.prepare(
-      `SELECT id, ktv_id, hoan_thanh, thuong_bh019, svip, ty_le_svip, khong_thuong_ca, phong_ban, gio_tru, cho_may, di_2_lan, loai_tru, tien_gas, khong_thuong, dhkk
+      `SELECT id, ktv_id, hoan_thanh, thuong_bh019, svip, ty_le_svip, khong_thuong_ca, phong_ban, gio_tru, cho_may, di_2_lan, loai_tru, tien_gas, khong_thuong, dhkk, ds_tay, nguon
        FROM danh_gia_ca WHERE ky = ? AND (thuong_bh019 > 0 OR svip IS NOT NULL OR khong_thuong_ca IS NOT NULL OR (phong_ban IS NOT NULL AND phong_ban <> 'Còn lại')
          OR gio_tru > 0 OR cho_may = 'Có vận chuyển' OR di_2_lan = 2 OR loai_tru = ? OR tien_gas > 0 OR khong_thuong IS NOT NULL OR ty_le_svip > 0)`)
       .bind(ky, CA_TRUNG).all()).results as any[];
     const dong: any[] = [];
-    const svipKtv = new Map<string, number>();
+    const svipKtv = new Map<string, { v: number; tu: string }>(), nguonDs = (x: any, loai: string) => (x.nguon === "excel" ? "File đã chốt" : daNhapTay(x, loai) ? "Người nhập" : "Máy tính");
     for (const x of rs) {
-      const them = (loai: string, gia: unknown) => dong.push({ khoa: `${loai}|${x.id}`, loai, ma: x.id, ktv_id: x.ktv_id, gia_tri: gia, hoan_thanh: x.hoan_thanh });
+      const them = (loai: string, gia: unknown) => dong.push({ khoa: `${loai}|${x.id}`, loai, ma: x.id, ktv_id: x.ktv_id, gia_tri: gia, hoan_thanh: x.hoan_thanh, tu: nguonDs(x, loai) });
       if (x.thuong_bh019 > 0) them("bh019", x.thuong_bh019);
       if (x.svip) them("svip", "Có");
       if (x.khong_thuong_ca) them("khong_thuong", x.khong_thuong_ca);
@@ -67,11 +68,20 @@ export function dangKyDsCa(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Databas
       if (x.loai_tru === CA_TRUNG) them("ca_trung", "Có");
       if (x.tien_gas > 0) them("gas_dh", x.tien_gas);
       if (x.khong_thuong) them("khong_thuong_dh", x.khong_thuong);
-      if (x.ty_le_svip > 0 && x.ktv_id) svipKtv.set(x.ktv_id, x.ty_le_svip);
+      if (x.ty_le_svip > 0 && x.ktv_id) svipKtv.set(x.ktv_id, { v: x.ty_le_svip, tu: nguonDs(x, "ty_le_svip") });
     }
-    for (const [u, v] of svipKtv) dong.push({ khoa: `ty_le_svip|${u}`, loai: "ty_le_svip", ma: u, ktv_id: u, gia_tri: v, hoan_thanh: null });
+    for (const [u, v] of svipKtv) dong.push({ khoa: `ty_le_svip|${u}`, loai: "ty_le_svip", ma: u, ktv_id: u, gia_tri: v.v, hoan_thanh: null, tu: v.tu });
     return c.json({ rows: dong, loai: Object.fromEntries(Object.entries(LOAI_CA).map(([k, v]) => [k, { ten: v.ten, kieu: v.kieu, goi_y: v.goi_y, theo_ktv: !!v.theo_ktv }])),
       loai_duoc_sua: Object.keys(LOAI_CA).filter((l) => duocSua(vt, l)), khoa: await kyKhoa(c.env.DB, ky) });
+  });
+
+  /** Ca may nghi ngo thuoc 1 danh sach, chua ai tra loi. Tra loi = ghi qua /ds-ca/ghi (Co / Khong) */
+  r.get("/ds-ca/goi-y", async (c: C) => {
+    const ky = c.req.query("ky");
+    if (!kyHopLe(ky)) return c.json({ error: "KY_SAI" }, 400);
+    const rs = (await c.env.DB.prepare(`SELECT g.id AS ma, g.loai, g.diem, g.ly_do, d.ktv_id, d.hoan_thanh, d.san_pham, d.loai_yeu_cau, d.luu_y_lk, d.cach_xu_ly FROM goi_y_ca g JOIN danh_gia_ca d ON d.ky = g.ky AND d.id = g.id
+      WHERE g.ky = ? AND g.tra_loi IS NULL ORDER BY g.loai, g.diem DESC`).bind(ky).all()).results as any[];
+    return c.json({ rows: rs.map((x) => ({ ...x, khoa: `${x.loai}|${x.ma}` })) });
   });
 
   /** Ghi nhieu dong {ma, loai, gia_tri}. Co dong loi -> khong ghi gi, tra danh sach loi. */
@@ -103,11 +113,14 @@ export function dangKyDsCa(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Databas
     const st: D1PreparedStatement[] = [];
     for (const g of ghi) for (const id of g.ids) {
       const cot = LOAI_CA[g.loai].cot;
-      st.push(db.prepare(`UPDATE danh_gia_ca SET ${cot.map((x) => `${x} = ?`).join(", ")} WHERE ky = ? AND id = ?`).bind(...cot.map(() => g.gia ?? null), b.ky, id));
+      st.push(db.prepare(`UPDATE danh_gia_ca SET ${cot.map((x) => `${x} = ?`).join(", ")}, ds_tay = CASE WHEN COALESCE(ds_tay, '') LIKE ? THEN ds_tay ELSE COALESCE(ds_tay, ',') || ? END WHERE ky = ? AND id = ?`)
+        .bind(...cot.map(() => g.gia ?? null), `%,${g.loai},%`, `${g.loai},`, b.ky, id));
+      // tra loi luon goi y dang cho (neu co)
+      if ((LOAI_GOI_Y as readonly string[]).includes(g.loai)) st.push(db.prepare("UPDATE goi_y_ca SET tra_loi = ?, boi = ?, luc = ? WHERE ky = ? AND id = ? AND loai = ?").bind(g.gia == null ? "khong" : "co", u.email, nowVN(), b.ky, id, g.loai));
     }
     for (let i = 0; i < st.length; i += 500) await db.batch(st.slice(i, i + 500));
     await ghiNhatKy(db, { nguoi: u.email, hanh_dong: "Sửa danh sách theo ca", ky: b.ky, doi_tuong: (b.nguon ?? "tay").slice(0, 120),
       sau: ghi.slice(0, 100).map((g) => [g.loai, g.ma, g.gia]), ly_do: b.dong.map((d) => d.ghi_chu).filter(Boolean).join("; ").slice(0, 300) || null });
-    return c.json({ ok: true, so_dong: ghi.length, so_ca: st.length });
+    return c.json({ ok: true, so_dong: ghi.length, so_ca: ghi.reduce((n, g) => n + g.ids.length, 0) });
   });
 }
