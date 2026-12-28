@@ -1,5 +1,17 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-28 – TDH-060 · v0.024 · Phần 2/7: máy học loại dịch vụ (chưa deploy)
+
+**Yêu cầu nguyên văn:** "Làm tiếp phần 2" (điểm 2 của mục "Tự động hoá đầu vào lương" cùng ngày)
+**Đã làm:** migration 0018, `lib/hocDichVu.ts`, `routes/raSoat.ts` (đề xuất, học, tự học khi khoá kỳ), màn Rà ngoại lệ có cột "Độ chắc của máy", `scripts/nap_ca_thang.py` (nạp ca tháng đã làm tay làm mẫu học).
+- **Who:** Làm lương bấm; TNGS / Rà công ca xem ca nghi ngờ. **When:** khi bấm Máy đề xuất; máy tự học lại khi đánh dấu "Chi · khoá kỳ". **Where:** Kỳ lương › Rà ngoại lệ.
+- **What:** máy chọn dịch vụ + sự vụ theo cách người đã chốt các kỳ trước, kèm độ chắc; 15% ca ít chắc nhất đưa cho người xem (sửa tỷ lệ ở Tham số). **Why:** quy tắc cũ sai khoảng 14% ca và bắt người rà quá nhiều.
+- **How:** Máy đề xuất → lọc "Máy học chưa chắc" → Giữ như máy hoặc Sửa thành… Ca điều hoà vẫn rà toàn bộ như cũ. Chưa có mô hình thì chạy quy tắc cũ.
+**Chấm trên ca DVBH thật T11 (chỉ học T10):** đúng 85,9% → 92,5%; ca cần xem 3.050 → 1.593; phần không cần xem đúng 96,8%.
+**Quy ra tiền T11 (tổng thực lĩnh, cùng KPI, chưa có các khoản):** không ai rà lệch −9,15% (v0.022) → −2,41%; rà xong ca máy đưa ra lệch −0,36%, 116 / 142 người lệch ≤ 2% (cách cũ rà 3.716 ca thì +0,02%, 128 người).
+**Học thêm T11:** học T10 + nửa đầu T11, chấm nửa sau T11: 92,7% → 93,6%.
+**Kiểm thử:** 9 / 9 phép thử luồng (giữ, sửa rồi chạy lại, quyền, khoá kỳ tự học, nạp T11); T10 tính lại không đổi 142 / 142 người; giao diện 1024 và 375px; typecheck, build đạt.
+
 ## 2026-12-28 – TDH-060 · v0.023 · Phần 1/7: tra km theo tên xã đã chuẩn hoá (chưa deploy)
 
 **Yêu cầu nguyên văn:** xem mục "Tự động hoá đầu vào lương" cùng ngày (điểm 1).

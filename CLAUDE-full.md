@@ -1,5 +1,11 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## v0.024 · Máy học loại dịch vụ (28/12/2026, chưa deploy)
+- Migration 0018: `danh_gia_ca.phan_loai_hoc, su_vu_hoc, tin_cay`; bảng `mo_hinh_dv` (JSON khoảng 0,5–0,9 MB / kỳ; giới hạn 1 dòng D1 là 2 MB).
+- `lib/hocDichVu.ts`: `dacTrungDv`, `hocDv` (hồi quy logistic nhiều lớp, 60 vòng, kết quả lặp lại được), `boDoanDv`. Học 9.100 ca khoảng 4 giây, 16.800 ca khoảng 8 giây ở máy.
+- `hocTuKy(db, ky, ai, ghiNhatKy)` (routes/raSoat.ts): nút "Học mô hình từ kỳ này" và `waitUntil` khi khoá kỳ. `phan_loai_may` vẫn là kết quả quy tắc; "Giữ như máy" lấy `phan_loai_hoc` trước.
+- Mẫu học T11: mở kỳ 202611 → `python scripts/nap_ca_thang.py "<file .xlsb>" 202611` → nạp `seed/ca_202611.sql` → Máy đề xuất → Học mô hình từ kỳ này. Kỳ này chỉ làm mẫu, không có KPI / khoản.
+
 ## v0.023 · Tra km theo tên chuẩn hoá (28/12/2026, chưa deploy)
 - `lib/tenXa.ts`: `chuanTen`, `kmTheoTen(map, "điểm đi - xã, huyện, tỉnh", lệch)`, `diemTheoTen`; bảng tên lập 1 lần cho mỗi Map (WeakMap). Hằng số `km_ten_lech` ở `hang_so_dia_diem`.
 - Kế hoạch 7 phần tự động hoá đầu vào: `KE_HOACH_TU_DONG_HOA.md`.

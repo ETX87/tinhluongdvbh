@@ -14,6 +14,8 @@ export interface HangSoDeXuat {
   dv_khao_sat: string; dv_bao_hanh: string; dv_lap_dat: string; dv_sua_quay_ke: string; su_vu_khong: string;
   /** Ra ngoai le: ty le ca LN co diem rui ro cao nhat dua vao danh sach; km lon; su vu luon ra */
   ra_ty_le: number; ra_km_nguong: number; ra_su_vu: string[];
+  /** Co may hoc: ty le ca LN it tin cay nhat dua cho nguoi xem (thay ra_ty_le) */
+  hoc_ty_le_xem: number;
 }
 export const HANG_SO_DE_XUAT_MAC_DINH: HangSoDeXuat = {
   sp_hc18: ["Cây nóng lạnh KAROFI HC18", "Cây nóng lạnh KAROFI HC18RO"], tu_mach: "mạch", mang_ve: "Thực sự mang về bảo hành",
@@ -21,7 +23,7 @@ export const HANG_SO_DE_XUAT_MAC_DINH: HangSoDeXuat = {
   hinh_thuc_lap_may: "Lắp máy",
   cach_xu_ly_khong_loi: ["Không lỗi kỹ thuật (tư vấn / khách quan / lắp đặt / bảo dưỡng)", "Máy không lỗi (Máy hoạt động bình thường không có lỗi)", "Máy không lỗi"],
   dv_khao_sat: "Khảo sát", dv_bao_hanh: "Bảo hành tại nhà", dv_lap_dat: "Lắp đặt", dv_sua_quay_ke: "Sửa quầy kệ", su_vu_khong: "Không",
-  ra_ty_le: 0.33, ra_km_nguong: 100, ra_su_vu: ["Nạp gas", "Thay block + Nạp gas"],
+  ra_ty_le: 0.33, hoc_ty_le_xem: 0.15, ra_km_nguong: 100, ra_su_vu: ["Nạp gas", "Thay block + Nạp gas"],
 };
 
 export interface DauVaoDeXuat {

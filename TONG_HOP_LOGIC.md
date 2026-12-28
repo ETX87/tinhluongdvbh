@@ -451,6 +451,11 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 - Mọi quy tắc trên sửa ở Tham số › "Ca lấy từ DVBH" (bảng `nguon_dvbh`, theo phiên bản tham số).
 - Người rà sửa ca nào thì ghi luôn "TNGS phản hồi" của ca đó; ca điều hoà chưa rà lấy theo máy. Lương điều hoà và thưởng nạp gas nhanh đọc hai cột này.
 
+**Máy học dịch vụ (v0.024, `lib/hocDichVu.ts`):** với ca lọc nước CTV / Trạm, kết quả quy tắc cũ, lỗi linh kiện, cách xử lý, loại yêu cầu, tiền linh kiện, phí dịch vụ, người làm… được đưa vào mô hình để chọn dịch vụ + sự vụ kèm độ chắc.
+- Chỉ học từ ca có kết quả do người chốt (file đã chốt hoặc ca đã rà), tối đa 6 kỳ gần nhất; không học từ ca máy tự chốt. Kỳ K chỉ dùng mô hình học từ kỳ trước K nên kỳ đã chốt không đổi.
+- Ca cần xem: 15% ca ít chắc nhất (`hoc_ty_le_xem`), cộng nạp gas, thiếu km, km lớn, mọi ca điều hoà. Ca người đã rà không bị máy ghi đè.
+- Tự học lại khi đánh dấu "Chi · khoá kỳ". Chưa có mô hình thì dùng quy tắc cũ và danh sách rủi ro 33% như trước.
+
 **Tra km (v0.023, `lib/tenXa.ts`):** điểm xuất phát và km tra đúng nguyên chữ trước; không có thì tra theo tên đã bỏ tiền tố hành chính, số 0 đầu, kiểu đặt dấu ("thuỷ" = "thủy"), vẫn giữ dấu tiếng Việt. Cùng một cặp điểm có nhiều số lệch quá `km_ten_lech` (3 km) thì coi như thiếu km, để người xem. Km người nhập được lưu vào bảng Đo KM, lần sau máy tự tra.
 
 **Danh sách nhân sự (v0.020, `lib/nhanSu.ts`, màn Tham số › KTV / CTV / Trạm):**

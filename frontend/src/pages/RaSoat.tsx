@@ -11,7 +11,7 @@ import { gioDu, kyNhan, tien, useKy } from "../lib/ky";
 interface Ca {
   id: string; ktv_id: string | null; loai_nguoi: string | null; dhkk: string | null; san_pham: string | null; luu_y_lk: string | null; cach_xu_ly: string | null;
   hinh_thuc_bh: string | null; dt_lk: number | null; phi_dv: number | null; km: number | null; tinh: string | null; huyen: string | null; hoan_thanh: string | null;
-  phan_loai_may: string | null; su_vu_may: string | null; phan_loai: string | null; su_vu_1: string | null; phan_loai_tngs: string | null; su_vu_tngs: string | null;
+  phan_loai_may: string | null; su_vu_may: string | null; phan_loai_hoc: string | null; su_vu_hoc: string | null; tin_cay: number | null; phan_loai: string | null; su_vu_1: string | null; phan_loai_tngs: string | null; su_vu_tngs: string | null;
   km_may: number | null; diem_di: string | null; xa: string | null;
   diem_rui_ro: number | null; can_ra: string | null; trang_thai_ra: string | null; ra_boi: string | null; ra_luc: string | null; ly_do: string | null; nguon: string;
 }
@@ -19,7 +19,11 @@ const TT: Record<string, [string, string]> = { giu_may: ["Giữ như máy", "b-o
 const gon = (s: string | null) => <span className="o-gon" title={s ?? ""}>{s ?? ""}</span>;
 const laDH = (r: Ca) => r.dhkk === "ĐHKK";
 const ketQua = (r: Ca) => (laDH(r) ? `${r.phan_loai_tngs ?? "—"} · ${r.su_vu_tngs ?? "—"}` : `${r.phan_loai ?? "—"} · ${r.su_vu_1 ?? "—"}`);
-const khacMay = (r: Ca) => !laDH(r) && ((r.phan_loai ?? "") !== (r.phan_loai_may ?? "") || (r.su_vu_1 ?? "") !== (r.su_vu_may ?? ""));
+/** De xuat cua may: may hoc neu co, khong thi quy tac */
+const deXuat = (r: Ca) => [r.phan_loai_hoc ?? r.phan_loai_may, r.su_vu_hoc ?? r.su_vu_may];
+const nhanDeXuat = (r: Ca) => deXuat(r).map((x) => x ?? "—").join(" · ");
+const khacMay = (r: Ca) => !laDH(r) && ((r.phan_loai ?? "") !== (deXuat(r)[0] ?? "") || (r.su_vu_1 ?? "") !== (deXuat(r)[1] ?? ""));
+const pct = (x: number | null) => (x == null ? "—" : `${Math.round(x * 100)}%`);
 
 /** Ra ngoai le (moc 3): TNGS / Thien / Minh Anh chi xem ca may danh dau, giu hoac sua co ly do. */
 export default function RaSoat() {
@@ -56,7 +60,8 @@ export default function RaSoat() {
     { k: "can_ra", l: "Lý do cần rà", t: "set", m: "badge", v: (r) => (r.can_ra ?? "").split(" · ").filter(Boolean),
       r: (r) => (r.can_ra ? <span className="badge b-warn" title={r.can_ra}>{r.can_ra.split(" · ")[0]}{r.can_ra.includes(" · ") ? " +" + (r.can_ra.split(" · ").length - 1) : ""}</span> : <span className="muted">máy chốt</span>) },
     { k: "diem_rui_ro", l: "Điểm rủi ro", t: "num", al: "r", r: (r) => (r.diem_rui_ro == null ? "—" : r.diem_rui_ro.toFixed(1)) },
-    { k: "may", l: "Máy đề xuất", t: "set", v: (r) => `${r.phan_loai_may ?? "—"} · ${r.su_vu_may ?? "—"}` },
+    { k: "may", l: "Máy đề xuất", t: "set", v: nhanDeXuat },
+    { k: "tin_cay", l: "Độ chắc của máy", t: "num", al: "r", v: (r) => (r.tin_cay == null ? null : Math.round(r.tin_cay * 100)), r: (r) => pct(r.tin_cay) },
     { k: "ket_qua", l: "Kết quả hiện tại", t: "set", m: "amt", v: ketQua, r: (r) => <span className={khacMay(r) ? "so-duong" : undefined} title={khacMay(r) ? "Khác máy đề xuất" : undefined}>{ketQua(r)}</span> },
     { k: "trang_thai_ra", l: "Trạng thái rà", t: "set", m: "meta", v: (r) => (r.trang_thai_ra ? TT[r.trang_thai_ra][0] : "Chưa rà"),
       r: (r) => (r.trang_thai_ra ? <span className={`badge ${TT[r.trang_thai_ra][1]}`}>{TT[r.trang_thai_ra][0]}</span> : <span className="muted">Chưa rà</span>) },
@@ -103,7 +108,7 @@ export default function RaSoat() {
           <button className="btn pri" onClick={() => giu([mo.id])}>Giữ như máy</button></div> : undefined}>
         <div className="kq" style={{ marginBottom: 10 }}><b>Cách xử lý KTV ghi:</b>{"\n"}{mo.cach_xu_ly ?? "—"}</div>
         <div className="g3">
-          <div className="box"><h4>Máy đề xuất</h4><dl><dt>Dịch vụ</dt><dd>{mo.phan_loai_may ?? "—"}</dd><dt>Sự vụ cấp 1</dt><dd>{mo.su_vu_may ?? "—"}</dd>
+          <div className="box"><h4>Máy đề xuất</h4><dl><dt>Dịch vụ · sự vụ</dt><dd>{nhanDeXuat(mo)}</dd><dt>Độ chắc của máy</dt><dd>{pct(mo.tin_cay)}</dd>{mo.phan_loai_hoc && <><dt>Theo quy tắc cũ</dt><dd>{mo.phan_loai_may ?? "—"} · {mo.su_vu_may ?? "—"}</dd></>}
             <dt>Điểm rủi ro</dt><dd>{mo.diem_rui_ro?.toFixed(2) ?? "—"}</dd></dl></div>
           <div className="box"><h4>Kết quả hiện tại</h4><dl><dt>Dịch vụ · sự vụ</dt><dd>{ketQua(mo)}</dd><dt>Trạng thái</dt><dd>{mo.trang_thai_ra ? TT[mo.trang_thai_ra][0] : "Chưa rà"}</dd>
             <dt>Lý do</dt><dd>{mo.ly_do ?? "—"}</dd></dl></div>

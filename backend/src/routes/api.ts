@@ -6,7 +6,7 @@ import { TRUONG_CAN } from "../lib/dvbh";
 import { keoCaKy } from "../lib/keoCa";
 import { DON_GIA_NHAN } from "../lib/thamSo";
 import { dangKyLuong } from "./luong";
-import { dangKyRaSoat } from "./raSoat";
+import { dangKyRaSoat, hocTuKy } from "./raSoat";
 import { dangKyKhoan } from "./khoan";
 import { dangKyDoPha } from "./doPha";
 import { dangKyDsCa } from "./dsCa";
@@ -125,6 +125,8 @@ r.post("/ky/:ky/moc/:moc", async (c) => {
   }
   if (b.xong) await db.prepare("INSERT OR REPLACE INTO ky_moc (ky, moc, xong_luc, xong_boi, ghi_chu) VALUES (?, ?, ?, ?, ?)").bind(ky, moc, nowVN(), nguoi(c), b.ghi_chu ?? null).run();
   else await db.prepare("DELETE FROM ky_moc WHERE ky = ? AND moc = ?").bind(ky, moc).run();
+  // khoa ky -> may hoc lai tu ket qua da chot, dung cho ky sau; hoc loi khong lam hong viec khoa ky
+  if (b.xong && moc === "chi_khoa") c.executionCtx.waitUntil(hocTuKy(db, ky, nguoi(c), ghiNhatKy).catch((e) => console.error("hoc mo hinh", ky, e)));
   await ghiNhatKy(db, { nguoi: nguoi(c), hanh_dong: b.xong ? "Đánh dấu xong mốc" : "Bỏ đánh dấu mốc", doi_tuong: moc, ky, ly_do: b.ghi_chu ?? null });
   return c.json({ ok: true });
 });
