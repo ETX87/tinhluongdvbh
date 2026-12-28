@@ -402,6 +402,7 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 - Tách 1 đơn: màng RO + lõi Korihome = giá Bảng giá Q3 × số lượng (không vượt tổng đơn). Đơn có gói dịch vụ → phần còn lại là tiền gói (từ mức "gói giá trị cao" của vùng thì là gói cao). Không có gói → hàng thường.
 - Mã màng / Korihome chưa có giá → tiền nằm ở loại còn lại, đơn bị đánh dấu "thiếu giá" (đơn 0đ không đánh dấu).
 - Vùng của người = nơi có nhiều đơn hơn (bằng nhau thì miền Bắc). Doanh thu gộp theo "Doanh thu tính cho" ở danh sách người xử lý riêng.
+- Tài khoản thợ của trạm (chốt 28/12/2026): doanh thu tính cho người đứng tên trạm; bậc và thưởng mốc xét trên tổng đã gộp.
 - Bậc xét trên tổng doanh thu; tỷ lệ của bậc áp cho **toàn bộ** doanh thu từng loại, nhân hệ số nguồn và hệ số năng suất. Vùng có ngày tách: xét bậc riêng 2 giai đoạn bằng 2 bộ ngưỡng.
 - Thưởng mốc = tỷ lệ mốc cao nhất đạt được × tổng doanh thu cả tháng (LV2 / LV3 dùng tỷ lệ riêng nếu có); không nhân hệ số.
 - Thử việc: tỷ lệ thử việc × doanh thu, không bậc, không mốc. Hỗ trợ tối thiểu: dưới ngưỡng vẫn hưởng bậc 1. Không tính Q3: 0đ.
