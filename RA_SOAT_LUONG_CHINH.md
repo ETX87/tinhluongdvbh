@@ -11,7 +11,7 @@ Máy tính lương dùng được, nhưng **luồng đang đứt ở 3 chỗ**: 
 | 1 | Nhân sự | App chỉ đọc bảng `nhan_su`, không có chỗ ghi. Linh kiện có sẵn `GET /api/partner/v1/danh-ba-kho` (mã, tên, vai trò, khu vực, email, đang làm) | Nối cổng, khoá riêng. Chưa có: phân loại chi tiết (KTV văn phòng, KTV kinh doanh, B2B…), tỉnh |
 | 2 | Tham số, đơn giá, bảng tra | Bản thật trống. Bộ T10 đã có ở `seed/` | Nạp 1 lần, tạo phiên bản cho kỳ sau |
 | 3 | Lấy ca DVBH | App đã viết sẵn, gọi `/api/partner/tinh-luong/ca`, nhưng mã nguồn DVBH **chưa có cổng này**. Cổng `/cases` có sẵn thiếu **xã / phường** (cần để tính km), mức độ ưu tiên, ngày sản xuất; trả file Excel, tối đa 20.000 ca / lần | DVBH mở cổng JSON (như cổng `mua-lk` đã có). Các cột cần đều có trong bảng ca DVBH |
-| 4 | **Dựng bảng đánh giá ca** | **Không có.** Kéo ca chỉ ghi `ca_ky`; Máy đề xuất và Tính lương lại đọc `danh_gia_ca`, bảng này chỉ script T10 ghi | Viết bước `ca_ky` → `danh_gia_ca`, giữ kết quả người đã rà khi kéo lại |
+| 4 | **Dựng bảng đánh giá ca** | **Đã làm v0.019 (28/12/2026).** Trước đó: kéo ca chỉ ghi `ca_ky`; Máy đề xuất và Tính lương lại đọc `danh_gia_ca`, bảng này chỉ script T10 ghi | Viết bước `ca_ky` → `danh_gia_ca`, giữ kết quả người đã rà khi kéo lại |
 | 5 | Máy đề xuất, rà ngoại lệ | Chạy tốt | Thêm giá trị cho cột riêng của ca điều hoà (`phan_loai_tngs`) |
 | 6 | **KPI** | **Không có chỗ nạp trên app.** Thiếu KPI thì công ca và di chuyển của người đó ra **0đ** (có cảnh báo theo ca, không chặn) | Tính từ DVBH các chỉ tiêu có dữ liệu gốc, nạp file cho đào tạo / bài test; chặn chốt khi còn người thiếu KPI |
 | 7 | Các khoản, danh sách theo ca, đò phà | Nhập tay / Excel trên app | — |

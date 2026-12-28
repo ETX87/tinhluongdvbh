@@ -37,6 +37,7 @@ Thay 52 bước tính lương làm tay bằng Excel / Zalo / mail của BO Bảo
 Mọi vai trò đã duyệt đều xem được các màn (gồm bảng lương). CTV / Trạm không đăng nhập — dùng link riêng trong mail (cổng `/p/…`). KTV: đợt S4.
 
 ## 3. Màn hình chính
+> v0.019 thêm: Lấy ca từ DVBH dựng luôn bảng đánh giá ca, bảng kết quả sau khi lấy, xác nhận khi số ca giảm bất thường, lấy lại không mất phần đã rà.
 > v0.018 thêm: tab **Duyệt** Q3 (Làm lương gửi, Quản lý duyệt duyệt / trả lại, Quản trị bỏ duyệt), tự ghi khoản Q3, chênh lệch sang kỳ sau, tắt nhập tay Q3 khi kỳ có chính sách Q3, chi tiết Q3 trên phiếu lương.
 > v0.017 thêm: tab **Cờ** (7 loại cờ cảnh báo Q3, 4 loại chặn duyệt, xử lý từng cờ hoặc nhiều cờ cùng loại, kèm lý do).
 > v0.016 thêm: tab **Người** (Q3 tạm từng người, vì sao ra số này, xem đơn) và **Xem trước ảnh hưởng** khi sửa chính sách Q3. Q3 chưa vào bảng lương.

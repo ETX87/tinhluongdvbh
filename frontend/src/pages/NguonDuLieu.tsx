@@ -17,8 +17,7 @@ export default function NguonDuLieu() {
   return (
     <div className="gd-p">
       <div className="card ghichu" style={{ marginBottom: 10 }}>
-        <b>Cổng DVBH cho app lương:</b> {q.data?.co_khoa_dvbh ? "đã có khoá" : "chưa mở"} — cần DVBH thêm <code>GET /api/partner/tinh-luong/ca</code> (cùng kiểu cổng mua-lk, khoá riêng).
-        Trong lúc chờ, kỳ đối chứng T10 nạp từ file Excel làm tay. · Trường cần: <b>{dem("co")}</b> có sẵn · <b>{dem("mot_phan")}</b> một phần · <b className="so-duong">{dem("chua")}</b> chưa có.
+        <b>Cổng DVBH cho app lương:</b> {q.data?.co_khoa_dvbh ? "đã có khoá" : "chưa có khoá"} · cổng <code>GET /api/partner/tinh-luong/ca</code>. Lấy ca ở màn Tiến độ kỳ. Kỳ đối chứng T10 nạp từ file Excel làm tay. · Trường cần: <b>{dem("co")}</b> có sẵn · <b>{dem("mot_phan")}</b> một phần · <b className="so-duong">{dem("chua")}</b> chưa có.
       </div>
       <BangDemo id="truong-can" dong={t} tieuDe="Trường cần cho tính lương" khoa={(r) => r.truong}
         cot={[

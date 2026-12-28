@@ -67,6 +67,7 @@ python scripts/nap_t10_luong.py   # file lương CTV/Trạm T10 ĐÃ CHỐT (.xl
 | Q3: 7 loại cờ, cờ nào chặn duyệt, cách xử lý · Q3 + cờ của 1 kỳ (`tinhKyQ3`) | `lib/coQ3.ts` · `routes/q3Don.ts` |
 | Q3: gửi / duyệt / trả lại, ghi khoản, chênh sang kỳ sau · tắt nhập tay (`q3TuDong`) | `lib/duyetQ3.ts` · `routes/duyetQ3.ts` |
 | Cổng DVBH + bảng trường cần / có | `backend/src/lib/dvbh.ts` (`TRUONG_CAN`, `keoCaDvbh`) |
+| **Ca DVBH → bảng đánh giá ca**: lấy ca nào, ai làm, quy đổi lỗi, giữ phần đã rà (quy tắc: bang_tra `nguon_dvbh`) | `backend/src/lib/keoCa.ts` |
 | Khoá đơn giá trong bảng mã | `backend/src/lib/thamSo.ts` (`DON_GIA_NHAN`) = `scripts/nap_t10.py` (`DON_GIA`) |
 | Lược đồ | `migrations/` |
 

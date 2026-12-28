@@ -29,6 +29,7 @@ export const BANG_SUA: [string, string, string][] = [
   ["dh_thuong_tp", "Thưởng điều hoà · thành phố", ""],
   ["dh_thuong_tinh", "Thưởng điều hoà · tỉnh", ""],
   ["dh_loai_may", "Điều hoà · loại máy", "Công ca theo loại máy"],
+  ["nguon_dvbh", "Ca lấy từ DVBH", "Tiến độ được tính, tài khoản dùng chung, gán tài khoản phụ về người nhận lương (dạng tài khoản phụ=ID)"],
   ["tinh_rieng", "Người tính riêng", "Q2 / phí DV nhập tay"],
 ];
 const MA_BANG = BANG_SUA.map((x) => x[0]);

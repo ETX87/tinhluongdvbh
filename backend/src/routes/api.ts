@@ -2,7 +2,8 @@ import { Hono, type Context } from "hono";
 import type { Env } from "../types";
 import { verifySessionMiddleware, daDuyet, VAI_TRO } from "../middleware/session";
 import { MOC, duocDanhMoc, kyKhoa, hanMoc, homNayVN, khoangKy, kyCong, kyHopLe, nowVN } from "../lib/ky";
-import { TRUONG_CAN, chuanCa, ghiCaKy, keoCaDvbh } from "../lib/dvbh";
+import { TRUONG_CAN } from "../lib/dvbh";
+import { keoCaKy } from "../lib/keoCa";
 import { DON_GIA_NHAN } from "../lib/thamSo";
 import { dangKyLuong } from "./luong";
 import { dangKyRaSoat } from "./raSoat";
@@ -119,22 +120,25 @@ r.post("/ky/:ky/moc/:moc", async (c) => {
   return c.json({ ok: true });
 });
 
-/** Dong bo ca ky tu DVBH (can cong /api/partner/tinh-luong ben DVBH + khoa). */
+/** Keo ca cua ky tu DVBH roi dung bang danh gia ca (lib/keoCa.ts). Keo lai bao nhieu lan cung duoc: phan nguoi da ra giu nguyen. */
 r.post("/ky/:ky/dong-bo-dvbh", async (c) => {
   const ky = c.req.param("ky");
   if (!kyHopLe(ky)) return c.json({ error: "KY_SAI" }, 400);
-  const db = c.env.DB, luc = nowVN();
-  const [tu, den] = khoangKy(ky);
+  const b = await c.req.json<{ cho_giam?: boolean; ly_do?: string }>().catch(() => ({}) as { cho_giam?: boolean; ly_do?: string });
+  if (b.cho_giam && !(b.ly_do ?? "").trim()) return c.json({ error: "CAN_LY_DO" }, 400);
+  const db = c.env.DB, luc = nowVN(), log = (n: number, kq: string) => db.prepare("INSERT INTO dong_bo_log (ky, nguon, luc, boi, so_dong, ket_qua) VALUES (?, 'dvbh', ?, ?, ?, ?)").bind(ky, luc, nguoi(c), n, kq).run();
   try {
-    const rows = await keoCaDvbh(c.env, tu, den);
-    const n = await ghiCaKy(db, ky, rows.map((x) => chuanCa(x, ky, luc)));
-    await db.prepare("INSERT INTO dong_bo_log (ky, nguon, luc, boi, so_dong, ket_qua) VALUES (?, 'dvbh', ?, ?, ?, 'ok')").bind(ky, luc, nguoi(c), n).run();
+    const k = await keoCaKy(c.env, ky, !!b.cho_giam);
+    if (k.trang_thai === "cho_xac_nhan") { await log(k.so_ca, `Chờ xác nhận: lần trước ${k.cu} ca`); return c.json({ error: "SO_CA_GIAM", cu: k.cu, moi: k.so_ca, chi_tiet: `lần trước ${k.cu} ca, lần này ${k.so_ca}` }, 409); }
+    await log(k.so_ca, "ok");
     await db.prepare("INSERT OR IGNORE INTO ky_moc (ky, moc, xong_luc, xong_boi, ghi_chu) VALUES (?, 'nhan_du_lieu', ?, ?, 'Đồng bộ DVBH')").bind(ky, luc, nguoi(c)).run();
-    return c.json({ ok: true, so_ca: n });
+    await ghiNhatKy(db, { nguoi: nguoi(c), hanh_dong: "Kéo ca từ DVBH", ky, sau: k, ly_do: b.ly_do?.trim() || null });
+    return c.json({ ok: true, ...k });
   } catch (e) {
-    const ma = String((e as Error).message);
-    await db.prepare("INSERT INTO dong_bo_log (ky, nguon, luc, boi, so_dong, ket_qua) VALUES (?, 'dvbh', ?, ?, 0, ?)").bind(ky, luc, nguoi(c), ma).run();
-    return c.json({ error: ma }, 502);
+    const ma = String((e as Error).message), biet = /^[A-Z0-9_]+$/.test(ma);
+    if (!biet) console.error("keo ca DVBH", ky, ma);
+    await log(0, ma.slice(0, 200));
+    return c.json({ error: biet ? ma : "DVBH_LOI" }, ["KY_CHUA_MO", "CHUA_CO_THAM_SO", "KY_NAP_TU_FILE"].includes(ma) ? 409 : 502);
   }
 });
 

@@ -1,5 +1,12 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## v0.019 · Lấy ca DVBH → bảng đánh giá ca (28/12/2026, chưa deploy)
+- `lib/keoCa.ts`: `keoCaKy(env, ky, choGiam)`, `nguoiLam`, `laDieuHoa`, `chuanLoi`, `COT_NGUON` (cột ghi đè khi kéo lại), `napQuyTac` (bang_tra `nguon_dvbh`: tien_do_tinh, tai_khoan_chung, gan_ve, doi_loi, doi_loi_co_lk, giam_toi_da). Mã người thật chỉ ở DB và `seed/gan-ktv-dvbh.json`.
+- `lib/dvbh.ts`: `keoCaDvbh` kiểm JSON (cổng chưa có thì DVBH trả trang web 200) và đủ `total`; `cauGhiCa` trả câu lệnh để gộp 1 `db.batch`.
+- POST `/ky/:ky/dong-bo-dvbh` {cho_giam?, ly_do?}. Lỗi: `SO_CA_GIAM` (409), `KY_NAP_TU_FILE`, `CHUA_CO_THAM_SO`, `DVBH_CHUA_MO_CONG`, `DVBH_THIEU_DONG`, `DVBH_KHONG_CO_CA`, `DVBH_HTTP_xxx`.
+- `routes/raSoat.ts`: `/de-xuat` ghi `phan_loai_tngs`, `su_vu_tngs` cho ca điều hoà chưa rà; `/giu`, `/sua` ghi 2 cột này cho mọi ca.
+- 1 tháng ~20.000 ca, 5 trang; dựng và ghi ~3 giây ở máy.
+
 ## v0.018 · Duyệt Q3, vào bảng lương (26/12/2026, deploy 28/12/2026 cùng v0.018) — phần 5/5
 - Migration 0015 `q3_duyet` (khoá ky + tai_khoan; `du_lieu` = bản chụp {nguoi, don, chenh}).
 - `lib/duyetQ3.ts`: `xemDuyet(db, ky)` (dòng đề nghị + `vuong` = lý do chưa gửi được), `soDon`, `laNguonQ3`. `chenhKyTruoc` chỉ chạy khi kỳ trước đã có người duyệt trên app.

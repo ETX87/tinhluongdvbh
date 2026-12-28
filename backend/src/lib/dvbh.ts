@@ -14,11 +14,12 @@ export interface CaDvbh {
   hinh_thuc_bao_hanh: string | null; thoi_gian_cskh_tiep_nhan: string | null; thoi_gian_hen_xu_ly: string | null; thoi_gian_hoan_thanh: string;
   ly_do_qua_han: string | null; ngay_san_xuat: string | null; ngay_mua: string | null;
   dt_san_pham: number | null; dt_linh_kien: number | null; dt_dich_vu: number | null;
+  xa_cu: string | null; muc_do: string | null; khach_khoa: string | null; ktv_trien_khai: string | null;
 }
 
 /** Truong can cho tinh luong (52 buoc) va cho lay trong DVBH. co: "co" = cot case_dvbh co san; "mot_phan"; "chua" = DVBH chua co. */
 export const TRUONG_CAN: { truong: string; buoc: string; cot_dvbh: string; co: "co" | "mot_phan" | "chua"; ghi_chu: string }[] = [
-  { truong: "Mã ca, KTV, tỉnh / huyện / xã", buoc: "B01, B02", cot_dvbh: "id, ky_thuat_vien, tinh, quan_huyen, xa_moi", co: "co", ghi_chu: "" },
+  { truong: "Mã ca, KTV, tỉnh / huyện / xã", buoc: "B01, B02", cot_dvbh: "id, ky_thuat_vien, ktv_trien_khai, tinh, quan_huyen, xa_cu", co: "co", ghi_chu: "" },
   { truong: "Sản phẩm, hãng, seri", buoc: "B02, B27", cot_dvbh: "san_pham_bao_hanh, hang, seri_san_pham", co: "co", ghi_chu: "Ghép mã tiêu chuẩn theo tên sản phẩm gốc (bỏ tiền tố [KRF-…])" },
   { truong: "Nhóm / loại yêu cầu, cách xử lý, hình thức BH", buoc: "B02, B07", cot_dvbh: "nhom_yeu_cau, loai_yeu_cau, cach_thuc_xu_ly, hinh_thuc_bao_hanh", co: "co", ghi_chu: "Suy ra Dịch vụ + Nhóm sự vụ cấp 1 → cần logic phân loại công ca (S1)" },
   { truong: "Thời gian tiếp nhận / hẹn / hoàn thành, lý do quá hạn", buoc: "B03, B05", cot_dvbh: "thoi_gian_cskh_tiep_nhan, thoi_gian_hen_xu_ly, thoi_gian_hoan_thanh, ly_do_qua_han", co: "co", ghi_chu: "" },
@@ -37,33 +38,39 @@ export const TRUONG_CAN: { truong: string; buoc: string; cot_dvbh: string; co: "
   { truong: "Khảo sát hài lòng, thẻ phạt", buoc: "B17", cot_dvbh: "bảng khảo sát + vi_pham (DVBH)", co: "mot_phan", ghi_chu: "Có trong DVBH nhưng chưa có cổng đọc cho app lương" },
 ];
 
+/** Keo DU moi ca hoan thanh trong khoang; thieu dong / tra ve khong phai JSON -> nem loi (nguoi goi khong duoc ghi du lieu thieu) */
 export async function keoCaDvbh(env: Env, tu: string, den: string): Promise<CaDvbh[]> {
   if (!env.DVBH_TINH_LUONG_API_KEY) throw new Error("CHUA_CO_KHOA_DVBH");
-  const out: CaDvbh[] = [];
+  const out = new Map<string, CaDvbh>();
+  let total = 0;
   for (let page = 1; page < 50; page++) {
     const url = `${env.DVBH_API_BASE}/api/partner/tinh-luong/ca?tu=${tu}&den=${den}&page=${page}&pageSize=5000`;
     const res = await env.DVBH_SERVICE.fetch(url, { headers: { "X-API-Key": env.DVBH_TINH_LUONG_API_KEY } });
-    if (res.status === 404) throw new Error("DVBH_CHUA_MO_CONG");
-    if (!res.ok) throw new Error(`DVBH_HTTP_${res.status}`);
+    const json = (res.headers.get("content-type") ?? "").includes("json");
+    if (res.status === 404 || (res.ok && !json)) { await res.body?.cancel(); throw new Error("DVBH_CHUA_MO_CONG"); }      // chua co cong: DVBH tra trang web 200
+    if (!res.ok) { await res.body?.cancel(); throw new Error(`DVBH_HTTP_${res.status}`); }
     const j = (await res.json()) as { rows: CaDvbh[]; total: number };
-    out.push(...j.rows);
-    if (!j.rows.length || out.length >= j.total) break;
+    for (const x of j.rows) out.set(x.id, x);
+    total = j.total;
+    if (!j.rows.length || page * 5000 >= total) break;
   }
-  return out;
+  if (out.size < total) throw new Error("DVBH_THIEU_DONG");       // ca doi trong luc keo lam lech trang -> keo lai
+  return [...out.values()];
 }
 
 /** "(abc.ns-123) KTV HCM - Nguyen Van A" -> "abc.ns-123" */
 export const idKtv = (s: string | null | undefined) => (String(s ?? "").match(/^\s*\(([^)]+)\)/)?.[1] ?? "").trim() || null;
 
-export function chuanCa(r: CaDvbh, ky: string, luc: string) {
+export function chuanCa(r: CaDvbh, ky: string, luc: string, nguoi: string | null = idKtv(r.ky_thuat_vien)) {
   return {
-    ky, id: r.id, ktv_id: idKtv(r.ky_thuat_vien), ktv: r.ky_thuat_vien, kenh: r.doi_tac, bo_phan: null,
-    tinh: r.tinh, huyen: r.quan_huyen, xa: r.xa_moi, hang: r.hang, san_pham: r.san_pham_bao_hanh, seri: r.seri_san_pham,
+    ky, id: r.id, ktv_id: nguoi, ktv: r.ky_thuat_vien, kenh: r.doi_tac, bo_phan: null,
+    tinh: r.tinh, huyen: r.quan_huyen, xa: r.xa_cu,   // dia gioi CU: bang do km lap theo tinh + huyen + xa truoc sap nhap
+    hang: r.hang, san_pham: r.san_pham_bao_hanh, seri: r.seri_san_pham,
     nhom_yeu_cau: r.nhom_yeu_cau, loai_yeu_cau: r.loai_yeu_cau, mo_ta_loi: r.mo_ta_loi, luu_y_lk: r.luu_y_loi_linh_kien,
     cach_xu_ly: r.cach_thuc_xu_ly, tien_do: r.tien_do_hoan_thanh, hinh_thuc_bh: r.hinh_thuc_bao_hanh,
     tiep_nhan: r.thoi_gian_cskh_tiep_nhan, hen_xu_ly: r.thoi_gian_hen_xu_ly, hoan_thanh: r.thoi_gian_hoan_thanh, ly_do_qua_han: r.ly_do_qua_han,
     ngay_sx: r.ngay_san_xuat, ngay_mua: r.ngay_mua, dt_sp: Number(r.dt_san_pham ?? 0), dt_lk: Number(r.dt_linh_kien ?? 0), dt_dv: Number(r.dt_dich_vu ?? 0),
-    phan_loai_cong_ca: null, nguon: "dvbh", dong_bo_luc: luc,
+    phan_loai_cong_ca: null, nguon: "dvbh", dong_bo_luc: luc, muc_do: r.muc_do, khach_khoa: r.khach_khoa,
   };
 }
 
@@ -71,11 +78,10 @@ const COT_CA = ["ky", "id", "ktv_id", "ktv", "kenh", "bo_phan", "tinh", "huyen",
   "mo_ta_loi", "luu_y_lk", "cach_xu_ly", "tien_do", "hinh_thuc_bh", "tiep_nhan", "hen_xu_ly", "hoan_thanh", "ly_do_qua_han", "ngay_sx", "ngay_mua",
   "dt_sp", "dt_lk", "dt_dv", "phan_loai_cong_ca", "nguon", "dong_bo_luc"] as const;
 
-/** Ghi de toan bo ca cua ky (1 bind JSON / lo 300 dong - D1 gioi han 100 tham so). */
-export async function ghiCaKy(db: D1Database, ky: string, ds: ReturnType<typeof chuanCa>[]) {
-  const stmts: D1PreparedStatement[] = [db.prepare("DELETE FROM ca_ky WHERE ky = ?").bind(ky)];
+/** Cac cau ghi de toan bo ca cua ky (1 bind JSON / lo 500 dong - D1 gioi han 100 tham so); nguoi goi chay trong 1 db.batch */
+export function cauGhiCa(db: D1Database, ky: string, ds: ReturnType<typeof chuanCa>[]) {
+  const st: D1PreparedStatement[] = [db.prepare("DELETE FROM ca_ky WHERE ky = ?").bind(ky)];
   const sql = `INSERT OR REPLACE INTO ca_ky (${COT_CA.join(", ")}) SELECT ${COT_CA.map((c) => `json_extract(value,'$.${c}')`).join(", ")} FROM json_each(?)`;
-  for (let i = 0; i < ds.length; i += 300) stmts.push(db.prepare(sql).bind(JSON.stringify(ds.slice(i, i + 300))));
-  for (let i = 0; i < stmts.length; i += 50) await db.batch(stmts.slice(i, i + 50));
-  return ds.length;
+  for (let i = 0; i < ds.length; i += 500) st.push(db.prepare(sql).bind(JSON.stringify(ds.slice(i, i + 500))));
+  return st;
 }

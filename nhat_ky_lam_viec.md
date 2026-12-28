@@ -1,5 +1,18 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-28 – TDH-060 · v0.019 · Lấy ca từ DVBH và dựng bảng đánh giá ca (chưa deploy)
+
+**Yêu cầu nguyên văn:** "Làm luôn" (phần nhận ca và dựng bảng đánh giá ca trong app Tính lương)
+**Đã làm:** `lib/keoCa.ts` (mới), sửa `lib/dvbh.ts`, nút Lấy ca ở màn Tiến độ kỳ; quy tắc nguồn ca nằm ở Tham số › "Ca lấy từ DVBH".
+- **Who:** Làm lương / Quản trị. **When:** mốc 1 của kỳ, và bất cứ lúc nào trước khi khoá kỳ. **Where:** Kỳ lương › Tiến độ kỳ › Lấy ca / Lấy lại ca từ DVBH.
+- **What:** kéo ca hoàn thành, gán đúng người làm, dựng bảng đánh giá ca để Máy đề xuất và Tính lương chạy tiếp. **Why:** trước đây kéo ca xong không đi tiếp được, T10 phải nạp bằng script từ Excel.
+- **How:** bấm Lấy ca → xem bảng kết quả (ca mới, đổi, bỏ, thiếu người, thiếu xã) → sang Rà ngoại lệ. Lấy lại thì phần đã rà giữ nguyên. Số ca giảm quá 10% → không ghi, cần xác nhận kèm lý do. Lỗi / thiếu trang → không ghi gì.
+**Sửa kèm:** ca điều hoà rà trên app giờ mới đổi được lương (trước đây ghi thiếu cột "TNGS phản hồi").
+**Kiểm thử (dữ liệu DVBH thật T10/2026, bản sao ở máy):** 19.936 ca hoàn thành; người làm, loại người, điều hoà, mức ưu tiên khớp 100% với file lương ở 17.746 ca; 23 phép thử (cổng chưa có, sai khoá, đứt giữa chừng, thiếu dòng, kéo lại, giữ phần đã rà, ca mất, giảm ca…).
+Máy đề xuất đúng 89,6% dịch vụ cuối (hệ cũ 89,0%). So lương T10 đã chốt: chưa rà lệch −1,11% tổng thực lĩnh; mô phỏng rà xong ca máy gợi ý lệch +0,72%, 79 / 101 người lệch ≤ 2%. KPI và các khoản vẫn lấy từ file tay.
+**Phát hiện:** từ T10 DVBH ghi "lưu ý lỗi" kiểu mới (`A — B`, nhiều nguyên nhân nối `;`, "Không có lỗi"); T12 khoảng 25% ca không tra được bảng cũ → đã thêm quy đổi. "Không có lỗi" đoán theo có / không tiền linh kiện, đúng khoảng 81%.
+**Còn thiếu:** cổng DVBH chưa deploy nên chưa kéo thật từ app; nhân sự (Linh kiện), KPI chưa nối; quy tắc gán người thật nằm ở `seed/`, cần nạp khi mở kỳ trên bản thật.
+
 ## 2026-12-28 – TDH-060 · Rà soát kỳ T12 và luồng chính (tài liệu, không cần mã Mây: chưa đổi quy trình)
 
 **Yêu cầu nguyên văn:** "kiểm tra kỳ lương tháng 12 xem có vấn đề gì không" · "1. Dữ liệu đều có thể kéo từ dvbh về: anh sẽ cấp khóa 2. danh sách nhân sự kéo từ app linh kiện app về 3. Chúng ta rà soát luồng chính để đánh giá vấn đề, các vài trò là bổ sung sau khi hệ thống online thật. 4. => tất cả khóa, key phải lưu theo luật lên etx87 khoa"

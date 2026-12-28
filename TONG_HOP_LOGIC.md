@@ -433,3 +433,13 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 - **Đơn đổi sau duyệt:** số đã duyệt giữ nguyên; kỳ sau đề nghị thêm "chênh lệch" = Q3 tính lại của kỳ trước − Q3 đã duyệt kỳ trước (có thể âm), kèm danh sách đơn đổi, ghi thành khoản riêng (nguồn `q3_chenh:<kỳ trước>`). Người đang chờ / bị trả lại ở kỳ trước thì không tự đưa sang.
 - **Nhập tay Q3:** tắt từ kỳ có chính sách Q3 áp dụng; kỳ trước đó nhập tay như cũ.
 - **Cổng CTV / Trạm:** phiếu lương hiện số đơn, doanh thu theo loại, thưởng mốc, chênh lệch của Q3 đã duyệt.
+
+**Lấy ca từ DVBH và dựng bảng đánh giá ca (v0.019, `lib/keoCa.ts`):**
+- Nguồn: `GET /api/partner/tinh-luong/ca` của DVBH, ca hoàn thành trong tháng của kỳ. Chỉ lấy ca có tiến độ nằm trong danh sách "được tính" (mặc định "Hoàn thành XLSC").
+- **Người làm** = mã trong ngoặc của kỹ thuật viên. Tài khoản dùng chung (theo danh sách) → lấy "KTV triển khai". Sau đó áp bảng gán tài khoản phụ về người nhận lương. Tài khoản không nằm trong danh sách dùng chung thì KHÔNG đọc "KTV triển khai".
+- **Địa chỉ** = địa giới cũ (tỉnh + huyện + xã cũ), vì bảng km lập theo địa giới cũ.
+- **Điều hoà** = tên sản phẩm có "điều hoà", trừ quạt điều hoà. Mức ưu tiên trống = "Cao". Loại người lấy từ danh sách nhân sự; người chưa có trong danh sách thì ca không vào bảng lương và được báo ra.
+- **Lưu ý lỗi:** quy đổi `A — B` → `[A] B`; nhiều nguyên nhân thì lấy nguyên nhân đầu có trong bảng; "Không có lỗi" có tiền linh kiện → "Máy không lỗi" (Bảo hành tại nhà), không có → "Không lỗi kỹ thuật…" (Khảo sát). Câu gốc giữ ở bảng ca.
+- **Lấy lại:** ghi đè cột nguồn, giữ kết quả người rà và danh sách nhập tay; ca không còn trên DVBH thì bỏ khỏi kỳ và báo nếu đã rà. Ghi trong 1 giao dịch, chỉ khi kéo đủ mọi trang. Giảm quá ngưỡng (mặc định 10%) → chờ xác nhận có lý do. Kỳ nạp từ file Excel (T10) không bị kéo đè.
+- Mọi quy tắc trên sửa ở Tham số › "Ca lấy từ DVBH" (bảng `nguon_dvbh`, theo phiên bản tham số).
+- Người rà sửa ca nào thì ghi luôn "TNGS phản hồi" của ca đó; ca điều hoà chưa rà lấy theo máy. Lương điều hoà và thưởng nạp gas nhanh đọc hai cột này.

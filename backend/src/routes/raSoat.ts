@@ -77,6 +77,8 @@ export function dangKyRaSoat(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Datab
       const co = [...d.co, ...(t?.co ?? [])];
       return { id: x.id, mang_ve_may: mv, mang_ve_bh: x.nguon === "may" ? mv : x.mang_ve_bh, phan_loai_may: d.phan_loai, su_vu_may: d.su_vu, phan_loai: moi ? d.phan_loai : x.phan_loai, su_vu_1: moi ? d.su_vu : x.su_vu_1,
         km_may: t ? t.km : x.km_may, dmx_may: t ? t.dmx : x.dmx_may, vung_may: t ? t.vung : x.vung_may, khu_vuc_may: t ? t.khu_vuc : x.khu_vuc_may, diem_di: t ? t.diem_di : x.diem_di,
+        // luong dieu hoa doc cot "TNGS phan hoi": ca chua ai ra thi lay ket qua may
+        phan_loai_tngs: moi && low(x.dhkk) === "đhkk" ? d.phan_loai : x.phan_loai_tngs, su_vu_tngs: moi && low(x.dhkk) === "đhkk" ? d.su_vu : x.su_vu_tngs,
         km: moi && t ? t.km : x.km, dmx_thay_loi: moi && t ? t.dmx : x.dmx_thay_loi, vung: moi && t ? t.vung : x.vung, khu_vuc: moi && t ? t.khu_vuc : x.khu_vuc,
         _x: x, _co: co };
     });
@@ -98,7 +100,7 @@ export function dangKyRaSoat(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Datab
     }
     // chi ghi dong co thay doi (giam thoi gian / so lan ghi D1)
     const COT = ["mang_ve_may", "mang_ve_bh", "phan_loai_may", "su_vu_may", "phan_loai", "su_vu_1", "diem_rui_ro", "can_ra", "km_may", "dmx_may", "vung_may", "khu_vuc_may", "diem_di",
-      "km", "dmx_thay_loi", "vung", "khu_vuc"];
+      "km", "dmx_thay_loi", "vung", "khu_vuc", "phan_loai_tngs", "su_vu_tngs"];
     const doi = kq.filter((y: any) => COT.some((c) => (c === "diem_rui_ro" ? Math.abs((y[c] ?? 0) - (y._x[c] ?? 0)) > 1e-9 || (y[c] == null) !== (y._x[c] == null) : (y[c] ?? null) !== (y._x[c] ?? null))));
     const st = capNhat(db, ky, COT, doi.map(({ _x, _co, ...y }: any) => y));
     for (let i = 0; i < st.length; i += 500) await db.batch(st.slice(i, i + 500));
@@ -150,8 +152,9 @@ export function dangKyRaSoat(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Datab
     const db = c.env.DB;
     const ds = (await db.prepare("SELECT * FROM danh_gia_ca WHERE ky = ?1 AND id IN (SELECT value FROM json_each(?2))").bind(ky, JSON.stringify(ids)).all()).results as any[];
     const luc = nowVN(), ai = c.get("user").email;
-    const kq = ds.map((x) => ({ id: x.id, ...gia(x), ra_boi: ai, ra_luc: luc, ly_do: lyDo ?? x.ly_do }));
-    const st = capNhat(db, ky, ["phan_loai", "su_vu_1", "trang_thai_ra", "nguon", "ra_boi", "ra_luc", "ly_do"], kq);
+    // nguoi ra = "TNGS phan hoi": luong dieu hoa va thuong nap gas nhanh doc 2 cot nay
+    const kq = ds.map((x) => { const g = gia(x); return { ...g, id: x.id, phan_loai_tngs: g.phan_loai, su_vu_tngs: g.su_vu_1, ra_boi: ai, ra_luc: luc, ly_do: lyDo ?? x.ly_do }; });
+    const st = capNhat(db, ky, ["phan_loai", "su_vu_1", "phan_loai_tngs", "su_vu_tngs", "trang_thai_ra", "nguon", "ra_boi", "ra_luc", "ly_do"], kq);
     for (let i = 0; i < st.length; i += 500) await db.batch(st.slice(i, i + 500));
     await ghiNhatKy(db, { nguoi: ai, hanh_dong: hanhDong, ky, doi_tuong: ids.length > 5 ? `${ids.length} ca` : ids.join(", "),
       truoc: ds.slice(0, 50).map((x) => [x.id, x.phan_loai, x.su_vu_1]), sau: kq.slice(0, 50).map((x: any) => [x.id, x.phan_loai, x.su_vu_1]), ly_do: lyDo });
