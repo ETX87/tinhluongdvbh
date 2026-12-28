@@ -9,6 +9,8 @@
 **Còn thiếu cho đợt 2, 3:** khoá đọc Lada riêng · nạp giá + chính sách · danh sách KTV / CTV / Trạm (bản thật trống, app chưa có màn nhập) · gán 3 tài khoản thợ trạm · file Q3 T10 (Q3 T10 tính thẳng từ Lada còn thấp hơn số đã trả vì Lada thiếu đơn đầu tháng 10 và 3 tài khoản chưa gán) · bảng lương KTV.
 **Deploy 28/12/2026:** commit `7710c8d`, build từ bản sạch (git worktree); migration 0012–0015 đủ 6 bảng Q3; Version ID `efe6915e`.
 **Kiểm app thật:** trang mở 200, bản 0.018, file web trùng bản build · 5 đường API (Q3 doanh thu, chính sách, duyệt, khoản, nút kéo) chưa đăng nhập đều 401, dev-login 404 · chưa có lượt kéo, đơn, chính sách nào. Chưa kiểm: các màn sau khi đăng nhập trên bản thật.
+**Chốt 28/12/2026 (nguyên văn: "Gán về anh Thanh"):** doanh thu 3 tài khoản thợ của trạm tính cho người đứng tên trạm. Đã ghi vào file chính sách nội bộ ở `seed/` (không commit), nạp cùng chính sách ở đợt 2; bản thật chưa đổi gì.
+**Tính thử (dữ liệu T10, T11 ở máy):** chỉ người đứng tên trạm đổi số, mọi người khác giữ nguyên, tổng doanh thu không đổi. Số tiền để ở `seed/`, không ghi vào kho công khai.
 
 ## 2026-12-25 – TDH-060 · Tính Q3 tự động từ Lada: chốt BRD bản 2, chia 5 phần
 
