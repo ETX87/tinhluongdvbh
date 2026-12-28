@@ -44,3 +44,19 @@ Kho đã có sẵn 3 khoá của app lương: `SESSION_SECRET`, `GOOGLE_CLIENT_I
 3. Nối ca DVBH (3) — cần DVBH mở cổng, làm ở phiên của DVBH.
 4. KPI (6).
 5. Nạp tham số lên bản thật, chạy T11 so với bảng đã chốt, rồi T12.
+
+## Bổ sung 28/12/2026 (chiều): cổng ca DVBH đối chiếu với file lương T10
+Cổng `GET /api/partner/tinh-luong/ca` đã viết ở app DVBH (v1.832, chưa commit, chưa deploy). Đối chiếu bằng truy vấn chỉ đọc trên dữ liệu DVBH thật:
+
+| Mục | Kết quả |
+|---|---|
+| Ca trong file lương T10 có ở DVBH | 17.746 / 17.746 |
+| Giờ hoàn thành trùng | 100% |
+| Doanh thu sản phẩm / linh kiện / dịch vụ trùng | 99,7% / 99,6% / 99,9% số ca |
+| Mức độ ưu tiên | Trùng ở mọi ca có dữ liệu (697 ca trống, trong file đều là "Cao") |
+| Địa chỉ | File lương và bảng tra km dùng **địa giới cũ**: `tinh` + `quan_huyen` + `xa_cu`. `xa_cu` trống 1.400 ca T10, T12 chỉ trống 1 ca |
+| Người làm | Khác 623 ca (3,5%), phần lớn do DVBH ghi tài khoản chung của trạm, file lương đã gán về người thật |
+
+**App lương cần chỉnh khi nối cổng:** lấy `xa_cu` (đang lấy `xa_moi`), chỉ giữ ca "Hoàn thành XLSC", nhận thêm `muc_do` và `khach_khoa`, có bảng gán tài khoản chung về người thật, báo rõ khi cổng trả về không phải JSON.
+**Cần hỏi người làm lương:** 2.190 ca hoàn thành T10 không có trong file lương; hầu hết của KTV kinh doanh, B2B, tài khoản chung, nhưng có 88 ca thuộc CTV / Trạm có bảng lương.
+**Khoá:** đã có đủ `LINHKIEN_API_KEY`, `DVBH_TINH_LUONG_API_KEY`, `CENTER3T_API_TOKEN` trong kho và trên Cloudflare, gọi thử đạt (28/12/2026). Khoá Lada dùng chung với app Khiếu nại.

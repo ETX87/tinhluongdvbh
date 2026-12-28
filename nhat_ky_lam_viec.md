@@ -5,6 +5,7 @@
 **Yêu cầu nguyên văn:** "kiểm tra kỳ lương tháng 12 xem có vấn đề gì không" · "1. Dữ liệu đều có thể kéo từ dvbh về: anh sẽ cấp khóa 2. danh sách nhân sự kéo từ app linh kiện app về 3. Chúng ta rà soát luồng chính để đánh giá vấn đề, các vài trò là bổ sung sau khi hệ thống online thật. 4. => tất cả khóa, key phải lưu theo luật lên etx87 khoa"
 **Kết quả:** `RA_SOAT_LUONG_CHINH.md`. Luồng đứt ở 3 chỗ: DVBH chưa có cổng ca cho app lương, chưa có bước dựng bảng đánh giá ca từ ca kéo về, chưa có chỗ nạp KPI. Bản thật còn trống, chưa mở kỳ nào.
 **Chạy thử (bản sao T10):** máy tự tính lệch +2,41% tổng thực lĩnh, rà xong ca máy gợi ý còn +0,09%. Chưa sửa mã, chưa đụng bản thật.
+**Chiều 28/12:** đặt đủ 3 khoá (Linh kiện, DVBH, Lada) vào kho `etx87-khoa` và Cloudflare, gọi thử đạt; đối chiếu cổng ca DVBH mới với file lương T10 (mục bổ sung cuối `RA_SOAT_LUONG_CHINH.md`).
 **Phát hiện thêm:** từ giữa T12/2026 Lada ghi mã ca ở cột "ID Truy xuất" thay cho "Admin Ghi chú", app chưa đọc cột này.
 
 ## 2026-12-28 – TDH-060 · 3TNV-2601356 · v0.018 · Đưa phần Q3 lên bản thật, đợt 1/3 (chỉ code + bảng dữ liệu)
