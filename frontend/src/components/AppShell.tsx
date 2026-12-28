@@ -15,6 +15,7 @@ export const NAV: MucGoc[] = [
   { to: "/", label: "Kỳ lương", icon: "calendar", con: [
     { to: "/", label: "Tiến độ kỳ", icon: "trend" },
     { to: "/ra-soat", label: "Rà ngoại lệ", icon: "filter" },
+    { to: "/kpi", label: "KPI", icon: "trend" },
     { to: "/khoan", label: "Các khoản theo người", icon: "clipboard" },
     { to: "/do-pha", label: "Tiền đò phà", icon: "send" },
     { to: "/ds-ca", label: "Danh sách theo ca", icon: "tag" },

@@ -47,7 +47,7 @@ python scripts/nap_t10_luong.py   # file lương CTV/Trạm T10 ĐÃ CHỐT (.xl
 | Kỳ lương (tháng ca hoàn thành) + 8 mốc + hạn | `backend/src/lib/ky.ts` (`MOC`, `hanMoc`) |
 | Phân quyền 8 vai trò | `backend/src/middleware/session.ts` (`VAI_TRO`, `coQuyen`) — bản sao FE `frontend/src/lib/quyen.tsx` |
 | **Công thức lương CTV / Trạm** lọc nước + điều hoà (từng ca + theo người, hằng số mặc định) | `backend/src/lib/tinhLuong.ts` — mọi sửa phải giữ màn Đối chiếu T10 = 0đ |
-| **KPI** LN (9 chỉ tiêu) + ĐH (6 tỷ lệ) | `backend/src/lib/kpi.ts` |
+| **KPI** LN (9 chỉ tiêu) + ĐH (6 tỷ lệ) · đầu vào KPI tính từ ca + phần nạp file | `backend/src/lib/kpi.ts` · `lib/kpiNguon.ts`, `routes/kpi.ts` |
 | **Máy đề xuất** dịch vụ / sự vụ cấp 1 (tầng A) | `backend/src/lib/deXuat.ts` (khớp 17.755/17.755 ca T10 với cột "từ hệ thống") |
 | **Điểm rủi ro** + chọn ca cần rà | `backend/src/lib/ruiRo.ts` + `routes/raSoat.ts` (`/ky/:ky/de-xuat`) |
 | Phân quyền rà ngoại lệ (`/ra-soat/*`: Admin, Làm lương, Rà công ca) · khoản (`/khoan/*`: + HCNS, chỉ loại `LOAI_HCNS`) | `middleware/session.ts` `CAN_RA_SOAT`, `CAN_KHOAN` · `routes/khoan.ts` |

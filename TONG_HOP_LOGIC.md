@@ -166,7 +166,15 @@ Phân loại dịch vụ và sự vụ lấy cột **"TNGS phản hồi"**, khô
 - Người < 10 ca điều hoà: 100%. Điểm dưới 70%: nâng lên 70%.
 
 **Đầu vào KPI** (chỉ tiêu và thực đạt từng mục) đang nạp từ **bảng KPI trong file lương đã chốt**. Không lấy từ file chấm công, vì file chấm công có thể được sửa sau khi chốt: T10 có chỉ tiêu lặp điều hoà được thêm sau, làm KPI một trạm lệch.
-Bước sau: tính các chỉ tiêu này thẳng từ dữ liệu DVBH.
+Từ v0.021, kỳ lấy ca từ DVBH thì tính thẳng từ ca như dưới đây; kỳ nạp từ file đã chốt (T10) giữ nguyên số trong file.
+
+**KPI tính từ ca (v0.021, `lib/kpiNguon.ts`, màn Kỳ lương › KPI):**
+- **Giờ xử lý** = hoàn thành − tiếp nhận; khách hẹn lại lịch thì tính từ giờ hẹn; trừ giờ chờ linh kiện / gửi kho (danh sách theo ca, không ảnh hưởng thưởng ca). Chưa trừ ngày lễ.
+- **Máy tính:** đúng hạn (ngưỡng giờ theo khu vực + nhóm lỗi) · 24h (bỏ ca quá 24h nếu mang về bảo hành, miền núi, quầy kệ; chỉ tiêu riêng từng người nếu có) · RTAT (chỉ tiêu trung bình theo khu vực) · doanh thu (chỉ tiêu cộng theo ca, mức theo tỉnh, có mức riêng theo huyện thì lấy trước; tỉnh không giao thì bỏ chỉ tiêu) · tỷ lệ 4 ngày của điều hoà. Ca trùng vẫn tính vào số ca, đúng như file T10.
+- **Người nạp:** lọc nước: hài lòng, lỗi lặp, bài test, đào tạo, hẹn lịch 120'; điều hoà: Tổng quan KTV, Hài lòng, Đáp ứng 2 giờ, Đúng hẹn, Lỗi lặp. Ô trống giữ số cũ, "-" là xoá.
+- Bấm Tính lương thì phần máy được tính lại trước, phần người nạp giữ nguyên. Đầu vào đã khoá thì không đổi.
+- Mốc **Chốt bộ phận** bị chặn khi còn người thiếu KPI / chỉ tiêu, trừ khi ghi lý do.
+- Ngưỡng nằm ở Tham số, theo phiên bản kỳ: `kpi_sla`, `kpi_rtat`, `kpi_dt_tinh`, `kpi_24h`, `hang_so_kpi_nguon`.
 
 ## Máy đề xuất + rà ngoại lệ (v0.004 · đợt S2)
 **Máy đề xuất** — áp cho mọi ca, đúng công thức cột "3T - Dịch vụ / Nhóm sự vụ cấp 1 (từ hệ thống)" trong file Phí DV.
@@ -383,10 +391,9 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 **Khoá đầu vào KPI:** sau khi khoá kỳ, đầu vào KPI không bị nạp đè nữa (script nạp bỏ qua các dòng đã khoá).
 
 **Chưa có trong app (đợt sau):**
-- **kỳ mới chưa tính được bằng nút bấm** (soát 23/12/2026): ca lấy từ DVBH vào `ca_ky` chưa được chuyển sang `danh_gia_ca`; KPI đầu vào chưa có chỗ nhập (T10 nạp bằng script);
 - chặn ghi nhận chi / đánh dấu mốc khi HCNS kiểm, Trình EO chưa xong;
 - các danh sách nhập tay của thưởng (SVIP, không thưởng, BH019, phòng ban) chưa có màn nhập trên app;
-- thực đạt KPI tính từ DVBH;
+- KPI: hài lòng, lỗi lặp, hẹn lịch và giờ chờ linh kiện còn nạp file, chưa kéo tự động; chưa trừ ngày lễ;
 - khai năng lực KTV (gộp S4); KTV tự khai đò phà (hiện TNGS nhập thay); tải ảnh vé lên app (hiện dán link); bảng kê chi tiết theo nhóm km / dịch vụ đính kèm mail tạm tính (như sheet "0.Email LN tạm tính");
 - lương KTV (S4).
 

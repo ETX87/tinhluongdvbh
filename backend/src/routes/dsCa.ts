@@ -22,6 +22,7 @@ export const LOAI_CA: Record<string, { ten: string; cot: string[]; kieu: Kieu; g
   cho_may: { ten: "Có chở máy", cot: ["cho_may"], kieu: "co", gia_co: "Có vận chuyển", quyen: ["Lam luong", "Ra cong ca"], goi_y: "Có / Không" },
   di_2_lan: { ten: "Ca B2B di chuyển 2 lần", cot: ["di_2_lan"], kieu: "co", gia_co: 2, quyen: ["Lam luong", "Ra cong ca"], goi_y: "Có / Không" },
   ca_trung: { ten: "Ca trùng / lặp / loại trừ", cot: ["loai_tru", "loai_tru_goc"], kieu: "co", gia_co: CA_TRUNG, quyen: ["Lam luong", "Ra cong ca"], goi_y: "Có / Không" },
+  cho_lk: { ten: "Giờ chờ linh kiện / gửi kho (KPI)", cot: ["cho_lk_gio"], kieu: "so", quyen: ["Lam luong", "Ra cong ca"], goi_y: "Số giờ trừ khỏi thời gian xử lý khi tính KPI" },
   gas_dh: { ten: "Gas điều hoà (biểu phí)", cot: ["tien_gas"], kieu: "so", quyen: ["Lam luong", "Ra cong ca"], goi_y: "Số tiền" },
   khong_thuong_dh: { ten: "Không thưởng điều hoà", cot: ["khong_thuong"], kieu: "chu", quyen: ["Lam luong", "Ra cong ca"], goi_y: "Lý do (để trống = bỏ)" },
 };

@@ -16,6 +16,11 @@ type C = Context<{ Bindings: Env }>;
 export const BANG_SUA: [string, string, string][] = [
   ["hang_so", "Hằng số lương CTV / Trạm", "Sàn KPI, công nạp gas, tiền chở máy, km trên 100…"],
   ["hang_so_kpi", "Hằng số KPI", "Trọng số, ngưỡng, chỉ tiêu mặc định"],
+  ["hang_so_kpi_nguon", "KPI · chỉ tiêu và loại trừ", "Chỉ tiêu từng mục, đối tác được tính doanh thu, người không giao chỉ tiêu"],
+  ["kpi_sla", "KPI · hạn xử lý (giờ)", "Theo khu vực và nhóm lỗi"],
+  ["kpi_rtat", "KPI · RTAT mục tiêu (giờ)", "Theo khu vực"],
+  ["kpi_dt_tinh", "KPI · chỉ tiêu doanh thu / ca", "Theo tỉnh; tỉnh không có trong bảng thì không giao chỉ tiêu"],
+  ["kpi_24h", "KPI · chỉ tiêu 24h từng người", "Người không có trong bảng dùng mức chung"],
   ["hang_so_thuong", "Thưởng ca", "Mức thưởng, hệ số, ngưỡng giờ"],
   ["hang_so_do_pha", "Đò phà", "Mức duyệt 50K / 200K, người duyệt"],
   ["hang_so_de_xuat", "Máy đề xuất / rủi ro", "Ngưỡng điểm rủi ro, tỷ lệ rà"],

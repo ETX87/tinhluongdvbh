@@ -5,6 +5,7 @@ import { kyHopLe, nowVN } from "../lib/ky";
 import { COT_LUONG, HANG_SO_MAC_DINH, KHOAN, tinhCa, tinhCaDH, tinhNguoi, vaoBangLuongDH, vaoBangLuongLN, type BangTra, type DanhGiaCa } from "../lib/tinhLuong";
 import { HANG_SO_KPI_MAC_DINH, kpiDH, kpiLN, type HangSoKpi } from "../lib/kpi";
 import { maDichVu, napBangDiaDiem } from "../lib/deXuat";
+import { ghiKpiTuCa } from "../lib/kpiNguon";
 import { HANG_SO_THUONG_MAC_DINH, napBangThuong, tinhThuong, type HangSoThuong } from "../lib/thuong";
 
 type C = Context<{ Bindings: Env }>;
@@ -24,7 +25,7 @@ async function bangTra(db: D1Database, pb: string | null): Promise<BangTra> {
   return bt;
 }
 /** Hang so KPI cua phien ban (bang_tra 'hang_so_kpi'), thieu khoa nao lay mac dinh */
-async function hangSoKpi(db: D1Database, pb: string | null): Promise<HangSoKpi> {
+export async function hangSoKpi(db: D1Database, pb: string | null): Promise<HangSoKpi> {
   const rs = pb ? (await db.prepare("SELECT khoa, gia_tri FROM bang_tra WHERE ky_hieu_luc = ? AND bang = 'hang_so_kpi'").bind(pb).all()).results as any[] : [];
   const h: any = { ...HANG_SO_KPI_MAC_DINH };
   for (const x of rs) h[x.khoa] = JSON.parse(x.gia_tri);
@@ -46,6 +47,7 @@ export function dangKyLuong(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Databa
     const db = c.env.DB;
     const k = await db.prepare("SELECT tham_so_ky FROM ky_luong WHERE ky = ?").bind(ky).first<{ tham_so_ky: string | null }>();
     if (!k) return c.json({ error: "KY_CHUA_MO" }, 404);
+    const kpiMay = await ghiKpiTuCa(db, ky);            // chi tieu KPI tinh duoc tu ca: luon theo ca moi nhat (ky nap tu file / da khoa dau vao: khong doi)
     const [dgRs, kpiRs, khRs, nsRs, kvRs, dpRs] = await db.batch([
       db.prepare("SELECT * FROM danh_gia_ca WHERE ky = ?").bind(ky),
       db.prepare("SELECT ktv_id, kpi FROM kpi_ky WHERE ky = ?").bind(ky),
@@ -118,7 +120,7 @@ export function dangKyLuong(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Databa
     for (let i = 0; i < st.length; i += 50) await db.batch(st.slice(i, i + 50));
     const coCa = [...caLN, ...caDH].filter((x) => x.co.length).length;
     await ghiNhatKy(db, { nguoi: c.get("user").email, hanh_dong: "Tính lương CTV / Trạm", ky, sau: { so_ca: caLN.length, so_nguoi: nguoi.length, ca_co_canh_bao: coCa, tham_so: k.tham_so_ky } });
-    return c.json({ ok: true, ma_dv_khac_ban_nap: maDoi, thuong_khac_ban_nap: thuongDoi, so_ca: caLN.length + caDH.length, so_ca_dh: caDH.length, so_nguoi: nguoi.length, ca_co_canh_bao: coCa });
+    return c.json({ ok: true, ma_dv_khac_ban_nap: maDoi, thuong_khac_ban_nap: thuongDoi, so_ca: caLN.length + caDH.length, so_ca_dh: caDH.length, so_nguoi: nguoi.length, ca_co_canh_bao: coCa, kpi: kpiMay.trang_thai });
   });
 
   /** Bang luong theo nguoi + so chot (neu co) */

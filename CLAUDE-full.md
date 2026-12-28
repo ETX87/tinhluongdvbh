@@ -1,5 +1,13 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## v0.021 · KPI tính từ ca (28/12/2026, chưa deploy)
+- Migration 0017: `danh_gia_ca.cho_lk_gio`. Nhập ở `routes/dsCa.ts` loại `cho_lk`.
+- `lib/kpiNguon.ts`: `tinhDauVaoKpi` (hàm thuần), `gioKpi`, `napBangKpi`, `ghiKpiTuCa(db, ky)` → `ok | tu_file | da_khoa | thieu_bang`; `CHI_TIEU_TAY`. Khoá trong `du_lieu` giữ tên cột cũ, nên nhãn ĐH khác tên khoá (vd `sla_4_ngay` = Đáp ứng 2 giờ; `dung_hen` = tỷ lệ 4 ngày do máy tính).
+- `routes/kpi.ts`: GET `/ky/:ky/kpi`; POST `/ky/:ky/kpi/tinh`, `/ky/:ky/kpi/nap` {nguon, dong[{ktv_id, "LN.hai_long": …, ghi_chu}]} (nhận 98%, 98, 0,98). Lỗi `KPI_CHUA_DU` (409, ở mốc `chot_bo_phan`), `KPI_DA_KHOA`, `CHUA_CO_BANG_KPI`.
+- `tinh-luong` gọi `ghiKpiTuCa` trước, trả thêm `kpi`.
+- Bảng ngưỡng: `python scripts/nap_kpi_bang.py <file chấm công> <kỳ> [mã người không giao doanh thu]` → `seed/kpi_bang_<kỳ>.sql` (có mã người, không commit). Mức riêng theo huyện thêm tay với khoá "huyện, tỉnh".
+- Đối chiếu T10: 117/136 trùng tuyệt đối, 135/136 lệch ≤ 1 điểm khi có giờ chờ linh kiện.
+
 ## v0.020 · Nhân sự từ app Linh kiện (28/12/2026, chưa deploy)
 - Migration 0016: `nhan_su` thêm `lk_vai_tro, lk_email, lk_khu_vuc, lk_dang_lam, lk_luc, cho_xac_nhan`.
 - `lib/nhanSu.ts`: `dongBoNhanSu(env)`, `LOAI_NGUOI`, `khacLoai`, `tenGon`. Gọi `GET /api/partner/v1/danh-ba-kho` qua `LINHKIEN_SERVICE`, secret `LINHKIEN_API_KEY`.

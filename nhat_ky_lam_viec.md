@@ -1,5 +1,17 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-28 – TDH-060 · v0.021 · KPI tính từ ca, nạp phần còn lại từ file, chặn chốt khi thiếu (chưa deploy)
+
+**Yêu cầu nguyên văn:** "Làm tiếp KPI"
+**Đã làm:** migration 0017 (`danh_gia_ca.cho_lk_gio`), `lib/kpiNguon.ts`, `routes/kpi.ts`, màn Kỳ lương › KPI, `scripts/nap_kpi_bang.py`; 5 bảng ngưỡng KPI sửa được ở Tham số; loại danh sách theo ca mới "Giờ chờ linh kiện / gửi kho (KPI)".
+- **Who:** Làm lương / Quản trị tính và nạp; mọi vai trò xem. **When:** sau khi lấy ca, trước mốc Chốt bộ phận. **Where:** Kỳ lương › KPI.
+- **What:** máy tính đúng hạn, xử lý 24h, RTAT, doanh thu, số ca, tỷ lệ 4 ngày của điều hoà. Người nạp 5 chỉ tiêu lọc nước (hài lòng, lỗi lặp, bài test, đào tạo, hẹn lịch 120') và 5 chỉ tiêu điều hoà. **Why:** kỳ mới không có KPI thì công ca và di chuyển ra 0đ.
+- **How:** bấm Tính KPI từ ca → Tải file mẫu → Nạp file chỉ tiêu → nạp giờ chờ linh kiện ở Danh sách theo ca → Tính lương. Bấm Tính lương thì KPI tự tính lại, giữ số đã nạp. Thiếu KPI / chỉ tiêu thì không chốt được bộ phận, trừ khi ghi lý do.
+**Đối chiếu T10 đã chốt (136 người):** có giờ chờ linh kiện: 117 người trùng tuyệt đối, 135 người lệch ≤ 1 điểm, lệch nhất 2,6 điểm. Không có giờ chờ: 86 trùng, 118 lệch ≤ 1 điểm, lệch nhất 14,7 điểm. Chưa nạp 5 chỉ tiêu tay: trung bình thấp hơn 4,3 điểm, lệch nhất 25,9 điểm.
+**Kiểm thử luồng T12 (bản sao ở máy):** 13/13 đạt: kỳ T10 nạp từ file không bị đè, tính lại không đổi 142 người; chặn chốt, quyền, dòng lỗi, nhiều dạng số, giữ số đã nạp, giờ chờ linh kiện, khoá đầu vào. 139 người có KPI (trước đó công ca và di chuyển đều 0đ), 132 người có tiền. Màn KPI ở 1440 và 390px không tràn.
+**Phát hiện:** file T10 bỏ trống chỉ tiêu doanh thu ở 277 ca CTV / Trạm (sót của file tay).
+**Còn thiếu:** file 5 chỉ tiêu + giờ chờ linh kiện của T11, T12; chưa trừ ngày lễ khỏi giờ xử lý; bản thật chưa có bảng ngưỡng.
+
 ## 2026-12-28 – TDH-060 · v0.020 · Nhân sự lấy từ app Linh kiện, kéo ca chịu được lỗi thoáng qua (chưa deploy)
 
 **Yêu cầu nguyên văn:** "danh sách nhân sự kéo từ app linh kiện app về" · "Làm tiếp"

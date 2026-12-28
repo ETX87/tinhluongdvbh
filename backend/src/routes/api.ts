@@ -21,6 +21,7 @@ import { dangKyChinhSachQ3 } from "./chinhSachQ3";
 import { dangKyQ3Don } from "./q3Don";
 import { dangKyDuyetQ3 } from "./duyetQ3";
 import { dangKyNhanSu } from "./nhanSu";
+import { dangKyKpi, xemKpi } from "./kpi";
 
 type C = Context<{ Bindings: Env }>;
 const r = new Hono<{ Bindings: Env }>();
@@ -67,6 +68,7 @@ dangKyChinhSachQ3(r, ghiNhatKy);
 dangKyQ3Don(r, ghiNhatKy);
 dangKyDuyetQ3(r, ghiNhatKy);
 dangKyNhanSu(r, ghiNhatKy);
+dangKyKpi(r, ghiNhatKy);
 
 // ---------- Ky luong ----------
 r.get("/ky", async (c) => {
@@ -116,6 +118,11 @@ r.post("/ky/:ky/moc/:moc", async (c) => {
   if (moc !== "chi_khoa" && (await kyKhoa(c.env.DB, ky))) return c.json({ error: "KY_DA_KHOA", ky }, 409);
   const db = c.env.DB;
   if (!(await db.prepare("SELECT 1 FROM ky_luong WHERE ky = ?").bind(ky).first())) return c.json({ error: "KY_CHUA_MO" }, 404);
+  // chot bo phan khi KPI chua du -> chan, tru khi ghi ly do (ghi chu)
+  if (b.xong && moc === "chot_bo_phan" && !(b.ghi_chu ?? "").trim()) {
+    const k = await xemKpi(db, ky);
+    if (k.chua_kpi.length || k.thieu_nguon.length) return c.json({ error: "KPI_CHUA_DU", chi_tiet: [k.chua_kpi.length ? `${k.chua_kpi.length} người chưa có KPI` : "", k.thieu_nguon.length ? `chưa nạp: ${k.thieu_nguon.join(", ")}` : ""].filter(Boolean).join("; ") }, 409);
+  }
   if (b.xong) await db.prepare("INSERT OR REPLACE INTO ky_moc (ky, moc, xong_luc, xong_boi, ghi_chu) VALUES (?, ?, ?, ?, ?)").bind(ky, moc, nowVN(), nguoi(c), b.ghi_chu ?? null).run();
   else await db.prepare("DELETE FROM ky_moc WHERE ky = ? AND moc = ?").bind(ky, moc).run();
   await ghiNhatKy(db, { nguoi: nguoi(c), hanh_dong: b.xong ? "Đánh dấu xong mốc" : "Bỏ đánh dấu mốc", doi_tuong: moc, ky, ly_do: b.ghi_chu ?? null });
