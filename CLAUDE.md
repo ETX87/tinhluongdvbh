@@ -77,7 +77,7 @@ python scripts/nap_t10_luong.py   # file lương CTV/Trạm T10 ĐÃ CHỐT (.xl
 
 ## Tài liệu
 
-`KE_HOACH_TRIEN_KHAI_APP_TINH_LUONG.md` (kế hoạch) · `TONG_HOP_LOGIC.md` (logic) · `SRS_tong_hop.md` (yêu cầu) · `nhat_ky_lam_viec.md` (nhật ký) · `CLAUDE-full.md` (kỹ thuật).
+`KE_HOACH_TRIEN_KHAI_APP_TINH_LUONG.md` (kế hoạch) · `KE_HOACH_LEN_BAN_THAT_T12.md` (lên bản thật) · `TONG_HOP_LOGIC.md` (logic) · `SRS_tong_hop.md` (yêu cầu) · `nhat_ky_lam_viec.md` (nhật ký) · `CLAUDE-full.md` (kỹ thuật).
 
 ## Trợ lý Mây
 

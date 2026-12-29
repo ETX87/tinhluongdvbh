@@ -1,5 +1,13 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-29 – TDH-060 · Kế hoạch đưa app lên bản thật cho kỳ T12 (tài liệu, không cần mã Mây: chưa đổi quy trình)
+
+**Yêu cầu nguyên văn:** "tại sao dữ liệu trên web tôi vào chưa thấy gì cả" → "Lập kế hoạch"
+**Nguyên nhân web trống:** bản thật là v0.018, cấu trúc tới 0015; nhân sự, ca, kỳ lương, tham số, bảng tra đều 0 dòng (đếm chỉ đọc 29/12/2026). Phần tự lấy dữ liệu có từ v0.019–v0.020, mới chạy ở máy.
+**Đã làm:** `KE_HOACH_LEN_BAN_THAT_T12.md` (bản 1): 6 đợt, thứ tự nạp, điều kiện dừng, cách lùi, 6 việc cần chủ hệ thống, 4 câu cần chốt. Chưa đổi mã, chưa đụng bản thật.
+**Đã kiểm:** cổng DVBH (ca, hẹn lịch) đang chạy; đủ 6 khoá trên Cloudflare (chỉ xem tên). **Chưa kiểm:** gọi KPI bằng khoá thật.
+**Còn dở:** chờ chốt 4 câu và duyệt trên Mây; phần nhập thẻ phạt Excel vẫn chưa commit.
+
 ## 2026-12-28 – TDH-060 · v0.028 · Phần 5/7 (đang làm): giờ chờ linh kiện lấy từ app Linh kiện (chưa deploy)
 
 **Yêu cầu nguyên văn:** "Mở phiên, làm phần 5"
