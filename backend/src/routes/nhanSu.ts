@@ -2,11 +2,27 @@
 import type { Hono, Context } from "hono";
 import type { Env } from "../types";
 import { nowVN } from "../lib/ky";
+import { ghiNhatKy } from "../lib/nhatKy";
 import { LOAI_NGUOI, dongBoNhanSu, khacLoai } from "../lib/nhanSu";
 
 type C = Context<{ Bindings: Env }>;
 const low = (v: unknown) => (v == null ? "" : String(v).trim().toLowerCase());
-export function dangKyNhanSu(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Database, x: any) => Promise<void>) {
+/** Cap nhat nhan su tu app Linh kien + ghi log. Dung cho nut bam va luong tu chay. Nem ma loi */
+export async function layNhanSu(env: Env, ai: string) {
+  const db = env.DB, luc = nowVN(), log = (n: number, k: string) => db.prepare("INSERT INTO dong_bo_log (ky, nguon, luc, boi, so_dong, ket_qua) VALUES (NULL, 'linhkien', ?, ?, ?, ?)").bind(luc, ai, n, k).run();
+  try {
+    const k = await dongBoNhanSu(env);
+    await log(k.so_nguoi, "ok");
+    if (k.them || k.doi || k.mat) await ghiNhatKy(db, { nguoi: ai, hanh_dong: "Cập nhật nhân sự từ Linh kiện", sau: k });
+    return k;
+  } catch (e) {
+    const ma = String((e as Error).message), biet = /^[A-Z0-9_]+$/.test(ma);
+    if (!biet) console.error("dong bo nhan su", ma);
+    await log(0, ma.slice(0, 200));
+    throw new Error(biet ? ma : "LINHKIEN_LOI");
+  }
+}
+export function dangKyNhanSu(r: Hono<{ Bindings: Env }>, _ghi?: unknown) {
   r.get("/nhan-su", async (c: C) => {
     const db = c.env.DB, [ds, ca, lan] = await Promise.all([db.prepare("SELECT * FROM nhan_su ORDER BY loai, tinh, id").all(), db.prepare("SELECT ktv_id, COUNT(*) AS n FROM ca_ky WHERE ky IN (SELECT ky FROM ky_luong ORDER BY ky DESC LIMIT 2) AND ktv_id IS NOT NULL GROUP BY 1").all(),
       db.prepare("SELECT luc, boi, so_dong, ket_qua FROM dong_bo_log WHERE nguon = 'linhkien' ORDER BY id DESC LIMIT 1").first()]);
@@ -15,18 +31,8 @@ export function dangKyNhanSu(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Datab
     return c.json({ rows, loai: LOAI_NGUOI, lan_cuoi: lan, co_khoa: !!c.env.LINHKIEN_API_KEY });
   });
   r.post("/nhan-su/dong-bo", async (c: C) => {
-    const db = c.env.DB, ai = c.get("user").email, luc = nowVN(), log = (n: number, k: string) => db.prepare("INSERT INTO dong_bo_log (ky, nguon, luc, boi, so_dong, ket_qua) VALUES (NULL, 'linhkien', ?, ?, ?, ?)").bind(luc, ai, n, k).run();
-    try {
-      const k = await dongBoNhanSu(c.env);
-      await log(k.so_nguoi, "ok");
-      if (k.them || k.doi || k.mat) await ghiNhatKy(db, { nguoi: ai, hanh_dong: "Cập nhật nhân sự từ Linh kiện", sau: k });
-      return c.json({ ok: true, ...k });
-    } catch (e) {
-      const ma = String((e as Error).message), biet = /^[A-Z0-9_]+$/.test(ma);
-      if (!biet) console.error("dong bo nhan su", ma);
-      await log(0, ma.slice(0, 200));
-      return c.json({ error: biet ? ma : "LINHKIEN_LOI" }, 502);
-    }
+    try { return c.json({ ok: true, ...(await layNhanSu(c.env, c.get("user").email)) }); }
+    catch (e) { return c.json({ error: String((e as Error).message) }, 502); }
   });
   /** Sua / them nguoi. Doi loai -> cap nhat luon bang danh gia ca cua cac ky CHUA khoa (tru ky nap tu file chot) */
   r.post("/nhan-su/sua", async (c: C) => {

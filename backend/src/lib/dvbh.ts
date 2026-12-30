@@ -41,7 +41,7 @@ export const TRUONG_CAN: { truong: string; buoc: string; cot_dvbh: string; co: "
   { truong: "Khảo sát hài lòng, thẻ phạt", buoc: "B17", cot_dvbh: "bảng khảo sát + vi_pham (DVBH)", co: "mot_phan", ghi_chu: "Có trong DVBH nhưng chưa có cổng đọc cho app lương" },
 ];
 
-const CO_TRANG = 2500;      // 5.000 dong / trang doi luc bi DVBH tra 500 (28/12/2026)
+const CO_TRANG = 2500;      // ~3,5 MB / trang. 5.000 dong / trang doi luc bi DVBH tra 500 (28/12/2026)
 /** 1 trang; loi thoang qua (5xx, 429, mat mang) -> thu lai, toi da 5 lan trong ~22 giay */
 async function trangCa<T = CaDvbh>(env: Env, url: string): Promise<{ rows: T[]; total: number }> {
   let loi = "";
@@ -58,19 +58,20 @@ async function trangCa<T = CaDvbh>(env: Env, url: string): Promise<{ rows: T[]; 
   }
   throw new Error(loi);
 }
-/** Keo DU moi ca hoan thanh trong khoang; thieu dong / tra ve khong phai JSON -> nem loi (nguoi goi khong duoc ghi du lieu thieu) */
-export async function keoCaDvbh(env: Env, tu: string, den: string): Promise<CaDvbh[]> {
+/** Doc lan luot tung trang ca hoan thanh trong khoang, dua cho `nhan` (khong giu ca thang trong bo nho). Thieu dong / tra ve khong phai JSON -> nem loi (nguoi goi khong duoc dung du lieu thieu) */
+export async function duyetCaDvbh(env: Env, tu: string, den: string, nhan: (rows: CaDvbh[]) => Promise<void>): Promise<number> {
   if (!env.DVBH_TINH_LUONG_API_KEY) throw new Error("CHUA_CO_KHOA_DVBH");
-  const out = new Map<string, CaDvbh>();
+  const co = new Set<string>();
   let total = 0;
   for (let page = 1; page < 60; page++) {
     const j = await trangCa(env, `${env.DVBH_API_BASE}/api/partner/tinh-luong/ca?tu=${tu}&den=${den}&page=${page}&pageSize=${CO_TRANG}`);
-    for (const x of j.rows) out.set(x.id, x);
+    for (const x of j.rows) co.add(x.id);
     total = j.total;
+    if (j.rows.length) await nhan(j.rows);
     if (!j.rows.length || page * CO_TRANG >= total) break;
   }
-  if (out.size < total) throw new Error("DVBH_THIEU_DONG");       // ca doi trong luc keo lam lech trang -> keo lai
-  return [...out.values()];
+  if (co.size < total) throw new Error("DVBH_THIEU_DONG");       // ca doi trong luc keo lam lech trang -> keo lai
+  return co.size;
 }
 
 /** Hen lich 120' theo THANG TIEP NHAN. Cong chua co -> null (KPI hen lich nap file nhu cu), khong lam hong viec lay ca */
@@ -100,10 +101,7 @@ const COT_CA = ["ky", "id", "ktv_id", "ktv", "kenh", "bo_phan", "tinh", "huyen",
   "mo_ta_loi", "luu_y_lk", "cach_xu_ly", "tien_do", "hinh_thuc_bh", "tiep_nhan", "hen_xu_ly", "hoan_thanh", "ly_do_qua_han", "ngay_sx", "ngay_mua",
   "dt_sp", "dt_lk", "dt_dv", "phan_loai_cong_ca", "nguon", "dong_bo_luc", "hai_long", "lap_ra_soat", "lap_loi", "lap_ktv_id", "lap_xu_ly", "svip_dvbh"] as const;
 
-/** Cac cau ghi de toan bo ca cua ky (1 bind JSON / lo 500 dong - D1 gioi han 100 tham so); nguoi goi chay trong 1 db.batch */
-export function cauGhiCa(db: D1Database, ky: string, ds: ReturnType<typeof chuanCa>[]) {
-  const st: D1PreparedStatement[] = [db.prepare("DELETE FROM ca_ky WHERE ky = ?").bind(ky)];
-  const sql = `INSERT OR REPLACE INTO ca_ky (${COT_CA.join(", ")}) SELECT ${COT_CA.map((c) => `json_extract(value,'$.${c}')`).join(", ")} FROM json_each(?)`;
-  for (let i = 0; i < ds.length; i += 500) st.push(db.prepare(sql).bind(JSON.stringify(ds.slice(i, i + 500))));
-  return st;
-}
+/** Chuyen ca tu vung tam sang ca_ky (ghi de ca ky); chay trong 1 db.batch cung cac cau khac */
+export const cauGhiCa = (db: D1Database, ky: string, luot: string) => [
+  db.prepare("DELETE FROM ca_ky WHERE ky = ?").bind(ky),
+  db.prepare(`INSERT OR REPLACE INTO ca_ky (${COT_CA.join(", ")}) SELECT ${COT_CA.map((c) => `json_extract(du_lieu,'$.c.${c}')`).join(", ")} FROM ca_tam WHERE luot = ?`).bind(luot)];

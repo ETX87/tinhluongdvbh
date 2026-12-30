@@ -96,3 +96,12 @@ Mọi vai trò đã duyệt đều xem được các màn (gồm bảng lương)
 - Nhật ký: ai sửa gì, khi nào, số cũ → số mới.
 - Kết quả tính lặp lại được: cùng dữ liệu kỳ + cùng phiên bản tham số thì ra đúng cùng một số.
 - Xuất Excel đủ cột cho HCNS và kế toán.
+
+## Luồng tự chạy (v0.029)
+- Mở kỳ là máy tự làm hết: cập nhật nhân sự → lấy ca DVBH → đánh giá ca → KPI + lương. Không bước nào chờ người.
+- Ca máy chưa chắc, km ước lượng, người chưa xác nhận loại: vẫn tính, chỉ đánh dấu để bổ sung sau.
+- Người sửa ca, km, khoản, KPI, đò phà, thẻ phạt, tham số, nhân sự → sau 1 phút không ai sửa thêm, máy tính lại. Phần người sửa luôn thắng số của máy.
+- 05:00 mỗi ngày kéo lại ca của kỳ chưa chốt bộ phận và hết tháng chưa quá 45 ngày. Số ca giảm quá 10% thì giữ dữ liệu cũ và báo lỗi.
+- Lỗi: thử lại sau 2, 4, 8… phút, tối đa 1 giờ; quá 8 lần thì 6 giờ 1 lần. Kỳ đã khoá không bao giờ tính lại.
+- Km chưa đo = trung vị các xã cùng huyện đã đo từ cùng điểm xuất phát. Điều hoà: máy ra "Bảo hành tại nhà / Không" hoặc không ra gì thì tính là "Khảo sát".
+- Chưa có nguồn tự động: bài test, đào tạo, thẻ phạt, truy thu / truy lĩnh, cọc, Q3.

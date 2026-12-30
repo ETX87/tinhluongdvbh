@@ -5,10 +5,10 @@
  * Da doi chieu T10: 17.755/17.755 ca khop ca 2 cot. So sanh chuoi khong phan biet hoa thuong (nhu Excel).
  * Ket qua cuoi = may, tru khi nguoi ra (TNGS) sua tren man Ra ngoai le.
  */
-import { diemTheoTen, kmTheoTen } from "./tenXa";
+import { diemTheoTen, kmTheoHuyen, kmTheoTen } from "./tenXa";
 
 export interface LoiLk { nhom_loi: string | null; dich_vu: string | null; su_vu: string | null; van_chuyen: string | null }
-export interface HangSoDeXuat {
+export interface HangSoDeXuat { dh_doi: string[];
   sp_hc18: string[]; tu_mach: string; mang_ve: string; loai_yc_quay_ke: string; ly_do_ve_hang: string;
   hinh_thuc_khao_sat: string[]; hinh_thuc_lap_may: string; cach_xu_ly_khong_loi: string[];
   dv_khao_sat: string; dv_bao_hanh: string; dv_lap_dat: string; dv_sua_quay_ke: string; su_vu_khong: string;
@@ -17,7 +17,7 @@ export interface HangSoDeXuat {
   /** Co may hoc: ty le ca LN it tin cay nhat dua cho nguoi xem (thay ra_ty_le) */
   hoc_ty_le_xem: number;
 }
-export const HANG_SO_DE_XUAT_MAC_DINH: HangSoDeXuat = {
+export const HANG_SO_DE_XUAT_MAC_DINH: HangSoDeXuat = { dh_doi: ["Bảo hành tại nhà|Không=Khảo sát|Không", "|=Khảo sát|Không"],
   sp_hc18: ["Cây nóng lạnh KAROFI HC18", "Cây nóng lạnh KAROFI HC18RO"], tu_mach: "mạch", mang_ve: "Thực sự mang về bảo hành",
   loai_yc_quay_ke: "XLSC Quầy kệ", ly_do_ve_hang: "Mang máy về TTBH của hãng", hinh_thuc_khao_sat: ["Kiểm tra, tư vấn tại nhà", "Khảo sát"],
   hinh_thuc_lap_may: "Lắp máy",
@@ -93,6 +93,12 @@ export interface DauVaoThem { tinh: string | null; huyen: string | null; xa: str
 /** Ten goc san pham: Excel RIGHT(M, LEN(M) - FIND("]") - 1) = bo moi thu den "]" va dung 1 ky tu sau no (khong trim) */
 export const spGoc = (sp: string | null) => { const s = sp ?? ""; const i = s.indexOf("]"); return i >= 0 ? s.slice(i + 2) : s; };
 
+export const CO_KM_UOC = "km máy ước theo huyện";
+/** Dieu hoa: quy tac may -> dich vu tinh luong khi chua ai ra. T10/2026 nguoi ra doi "Bảo hành tại nhà | Không" thanh "Khảo sát" 20/26 ca, T11 19/25 ca */
+export function dichVuDieuHoa(dv: string | null, sv: string | null, h: HangSoDeXuat): { dv: string | null; sv: string | null } {
+  const k = low(`${dv ?? ""}|${sv ?? ""}`), d = h.dh_doi.find((x) => low(x.split("=")[0]) === k)?.split("=")[1]?.split("|");
+  return d ? { dv: d[0], sv: d[1] } : { dv, sv };
+}
 export function deXuatThem(c: DauVaoThem, b: BangDiaDiem, h: HangSoDiaDiem) {
   const co: string[] = [];
   const D = c.tinh ?? "", E = c.huyen ?? "", F = c.xa ?? "";
@@ -120,8 +126,11 @@ export function deXuatThem(c: DauVaoThem, b: BangDiaDiem, h: HangSoDiaDiem) {
   const diem_di = BJ === "" || BJ === "KHÔNG CÓ" ? b.noi_di_xa.get(low(BK)) ?? b.noi_di_huyen.get(low(BD)) ?? b.noi_di_fix.get(low(BD))
     ?? (F ? diemTheoTen(b.noi_di_xa, BK) : null) ?? diemTheoTen(b.noi_di_huyen, BD) : BJ;
   if (!diem_di) co.push("chưa có điểm xuất phát");
-  const km = diem_di ? b.do_km.get(low(`${diem_di} - ${BK}`)) ?? (F ? kmTheoTen(b.do_km, `${diem_di} - ${BK}`, h.km_ten_lech) : null) : null;
-  if (diem_di && km == null) co.push("chưa đo km cặp điểm này");
+  let km = diem_di ? b.do_km.get(low(`${diem_di} - ${BK}`)) ?? (F ? kmTheoTen(b.do_km, `${diem_di} - ${BK}`, h.km_ten_lech) : null) : null;
+  if (diem_di && km == null) {
+    km = E && D ? kmTheoHuyen(b.do_km, diem_di, E, D) : null;
+    co.push(km == null ? "chưa đo km cặp điểm này" : CO_KM_UOC);
+  }
   return { vung, khu_vuc, dmx, diem_di, diem_den: BK, km, co };
 }
 

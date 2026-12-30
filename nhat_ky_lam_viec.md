@@ -1,5 +1,20 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-30 – TDH-060 · v0.029 · Máy tự chạy từ lấy dữ liệu tới bảng lương (chưa deploy)
+
+**Yêu cầu nguyên văn:** "logic: ưu tiên tự động, data tự kéo về, tự phân tích, tự đánh giá => tự tính thành KPIs => lương => hoàn toàn 100% tự động. thao tác con người là chỉnh sửa, bổ sung sau=> sau đó sẽ thay đổi theo sự bổ sung sau => triển khai data tháng T10 + T11 lên hệ thống thật theo hướng tự động 100%, không có sự tương tác của con người tôi đánh giá luồng thực tế"
+**Đã làm:** migration 0022; `lib/tuDong.ts` (4 bước: nhân sự → lấy ca → máy đánh giá → KPI + lương), thẻ "Máy tự chạy" ở Tiến độ kỳ; kéo ca và đề xuất theo từng trang (Worker chỉ có 128 MB, 1 tháng khoảng 26 MB dữ liệu); km chưa đo thì ước theo huyện; quy tắc dịch vụ cho ca điều hoà; `scripts/xuat_nen.py` soạn dữ liệu nền.
+- **Who:** máy chạy; Làm lương xem, sửa, bổ sung. **When:** ngay khi mở kỳ; kéo lại 05:00 mỗi ngày tới khi chốt bộ phận (hết tháng chưa quá 45 ngày). **Where:** Kỳ lương › Tiến độ kỳ › Máy tự chạy.
+- **What:** ra KPI và bảng lương không cần ai bấm. Phần máy chưa chắc chỉ được đánh dấu, không chặn. **Why:** trước đây phải bấm 5 bước đúng thứ tự, thiếu 1 bước là lương trống.
+- **How:** sửa ca, km, khoản, KPI, tham số, nhân sự như cũ; 1 phút sau lần sửa cuối máy tự tính lại, phần người sửa luôn được giữ. Lỗi thì thẻ báo đỏ và máy tự thử lại. Kỳ đã khoá không đổi. Có nút Chạy lại từ đầu, Tắt tự chạy.
+**Chạy thử không ai chạm (ca DVBH thật, tham số T10, CSDL trống):** 2 kỳ xong trong 49 giây.
+- T11 so với kết quả rà tay trong file (cùng KPI, chưa có các khoản): tổng thực lĩnh **−0,16%**; 71 / 141 người lệch ≤ 2%, 106 người ≤ 5%.
+- T10 so với bảng đã chốt (bỏ các khoản): **−2,91%**; 43 / 142 người lệch ≤ 2%, 83 người ≤ 5%. Kém hơn vì T10 chưa có tháng trước để máy học, 1.430 ca thiếu xã, KPI máy tính cao hơn file trung bình 3 điểm.
+- Trước khi ước km và sửa quy tắc điều hoà: T11 −2,35%, T10 −7,25%.
+**Kiểm thử:** 10 / 10 (quyền, sửa ca, thêm khoản, chỉ đúng 2 người đổi, kéo lại không mất phần đã sửa, lương không đổi sau khi kéo lại); T10 nạp từ file tính lại không đổi 142 / 142 người, 8.832 / 8.832 ca; giao diện 1440 và 390px; typecheck, build đạt.
+**Giới hạn:** ước km sai trung vị 4 km (T10), 11 km (T11), luôn gắn cờ. Ca điều hoà mới đúng khoảng 2 / 3. Bài test, đào tạo, thẻ phạt, truy thu, Q3 chưa có nguồn tự động nên thiếu cho tới khi người bổ sung. Chưa đo bộ nhớ và thời gian trên bản thật. Chưa thử: sửa tham số / nhân sự rồi máy tự đánh giá lại, lịch kéo 05:00, tự thử lại khi cổng lỗi. Học lại khi khoá kỳ vẫn đọc cả tháng 1 lần.
+**Còn dở:** đưa lên bản thật, chờ xác nhận đã duyệt (đụng tiền lương).
+
 ## 2026-12-29 – TDH-060 · Kế hoạch đưa app lên bản thật cho kỳ T12 (tài liệu, không cần mã Mây: chưa đổi quy trình)
 
 **Yêu cầu nguyên văn:** "tại sao dữ liệu trên web tôi vào chưa thấy gì cả" → "Lập kế hoạch"

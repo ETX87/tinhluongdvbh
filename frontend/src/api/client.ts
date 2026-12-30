@@ -66,6 +66,8 @@ const THONG_DIEP: Record<string, string> = {
   LADA_FILE_HONG: "File Lada trả về không đọc được — chưa ghi gì.",
   LADA_DOI_COT: "Lada đã đổi tên cột trong file xuất — chưa ghi gì, báo Quản trị.",
   LADA_THIEU_MA_TINH: "Tỉnh trong chính sách chưa có mã Lada.",
+  SO_CA_GIAM: "Số ca DVBH trả về giảm bất thường nên máy giữ dữ liệu cũ. Kiểm DVBH rồi bấm Lấy lại ca.",
+  LOI_HE_THONG: "Máy gặp lỗi ở bước này.",
   LADA_LOI: "Kéo từ Lada bị lỗi — chưa ghi gì.",
 };
 export const loiVN = (e: unknown) => {

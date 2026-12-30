@@ -2,6 +2,7 @@
 import type { Hono, Context } from "hono";
 import type { Env } from "../types";
 import { kyHopLe, nowVN } from "../lib/ky";
+import { ghiNhatKy } from "../lib/nhatKy";
 import { COT_LUONG, HANG_SO_MAC_DINH, KHOAN, tinhCa, tinhCaDH, tinhNguoi, vaoBangLuongDH, vaoBangLuongLN, type BangTra, type DanhGiaCa } from "../lib/tinhLuong";
 import { HANG_SO_KPI_MAC_DINH, kpiDH, kpiLN, type HangSoKpi } from "../lib/kpi";
 import { maDichVu, napBangDiaDiem } from "../lib/deXuat";
@@ -41,90 +42,98 @@ async function ghiJson(db: D1Database, sqlDau: string, cot: string[], bang: stri
   return st;
 }
 
-export function dangKyLuong(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Database, x: any) => Promise<void>) {
-  /** Tinh lai luong CTV / Tram cua ky (ghi de ket qua cu) */
+/** Cot can de tinh (bo cot chu dai: Worker chi co 128 MB, 1 ky ~20.000 ca) */
+const COT_TINH = ["id", "ktv_id", "loai_nguoi", "dhkk", "loai_tru", "loai_tru_goc", "do_uu_tien", "khach_khoa", "loai_yeu_cau", "nhom_yeu_cau", "phan_loai", "su_vu_1", "ma_dv", "km", "dmx_thay_loi", "mang_ve_bh", "sp_mang_ve",
+  "cho_may", "di_2_lan", "ho_tro_tt", "phi_dv", "xuat_hd", "thuong", "hoan_thanh", "tiep_nhan", "tinh", "huyen", "san_pham", "phan_loai_tngs", "su_vu_tngs", "vung", "khu_vuc", "tien_gas", "khong_thuong", "gio_tru", "phong_ban",
+  "svip", "ty_le_svip", "khong_thuong_ca", "thuong_bh019", "xep_hang", "dinh_muc", "ve_karofi"].join(", ");
+/** Tinh lai luong CTV / Tram cua ky (ghi de ket qua cu). Nut bam va luong tu chay deu goi ham nay */
+export async function tinhLuongKy(db: D1Database, ky: string, ai: string) {
+  const k = await db.prepare("SELECT tham_so_ky FROM ky_luong WHERE ky = ?").bind(ky).first<{ tham_so_ky: string | null }>();
+  if (!k) throw new Error("KY_CHUA_MO");
+  await tuChot(db, ky);                               // ca cho xac nhan da het han -> tinh theo de xuat, ghi trang thai truoc khi tinh
+  if (k.tham_so_ky) await capNhatSvip(db, ky, k.tham_so_ky);
+  const kpiMay = await ghiKpiTuCa(db, ky);            // chi tieu KPI tinh duoc tu ca: luon theo ca moi nhat (ky nap tu file / da khoa dau vao: khong doi)
+  const [dgRs, kpiRs, khRs, nsRs, kvRs, dpRs] = await db.batch([
+    db.prepare(`SELECT ${COT_TINH} FROM danh_gia_ca WHERE ky = ?`).bind(ky),
+    db.prepare("SELECT ktv_id, kpi FROM kpi_ky WHERE ky = ?").bind(ky),
+    db.prepare("SELECT ktv_id, loai, so_tien FROM khoan_ky WHERE ky = ?").bind(ky),
+    db.prepare("SELECT id, loai FROM nhan_su"),
+    db.prepare("SELECT ktv_id, nhom, du_lieu FROM kpi_dau_vao WHERE ky = ?").bind(ky),
+    db.prepare("SELECT ktv_id, nhom, so_tien FROM do_pha WHERE ky = ? AND trang_thai = 'da_duyet'").bind(ky),
+  ]);
+  const dg = dgRs.results as unknown as DanhGiaCa[];
+  // ma DV tinh lai tu dich vu / su vu CUOI (sau ra soat) - giong cot DS "0.0" (dung BV/BW)
+  const bdd = await napBangDiaDiem(db, k.tham_so_ky);
+  let maDoi = 0;
+  if (bdd) for (const x of dg as any[]) { const m = maDichVu(x.san_pham, x.phan_loai, x.su_vu_1, bdd); if ((m ?? null) !== (x.ma_dv ?? null)) maDoi++; x.ma_dv = m; }
+  // thuong ca tinh lai tu ket qua CUOI (lib/thuong.ts) - giong cot CF "0.0"
+  const bth = await napBangThuong(db, k.tham_so_ky);
+  let thuongDoi = 0;
+  if (bth) {
+    const hth: HangSoThuong = { ...HANG_SO_THUONG_MAC_DINH };
+    const hs = (await db.prepare("SELECT khoa, gia_tri FROM bang_tra WHERE ky_hieu_luc = ? AND bang = 'hang_so_thuong'").bind(k.tham_so_ky).all()).results as any[];
+    if (!hs.length) await db.batch(Object.entries(HANG_SO_THUONG_MAC_DINH).map(([kh, v]) =>
+      db.prepare("INSERT OR IGNORE INTO bang_tra (ky_hieu_luc, bang, khoa, gia_tri) VALUES (?, 'hang_so_thuong', ?, ?)").bind(k.tham_so_ky, kh, JSON.stringify(v))));
+    for (const x of hs) (hth as any)[x.khoa] = JSON.parse(x.gia_tri);
+    const th = tinhThuong((dg as any[]).map((x) => {
+      const kr = bdd?.km_rieng_ktv.get(String(x.ktv_id ?? "").toLowerCase());
+      return { ...x, mien_ktv: x.loai_nguoi, thu_viec_xong: kr && kr.tu_ngay ? (x.hoan_thanh ?? "") >= kr.tu_ngay : null };
+    }), bth, hth);
+    for (const x of dg as any[]) { const t = th.get(x.id); if (!t) continue; if (Math.abs((x.thuong ?? 0) - t.thuong) >= 0.5) thuongDoi++; x.thuong = t.thuong; }
+  }
+  if (!dg.length) throw new Error("CHUA_CO_DANH_GIA_CA");
+  // hang so chua co trong phien ban -> ghi gia tri mac dinh vao bang_tra (de xem / sua tren man Tham so, khong viet cung)
+  if (k.tham_so_ky && !(await db.prepare("SELECT 1 FROM bang_tra WHERE ky_hieu_luc = ? AND bang = 'hang_so' LIMIT 1").bind(k.tham_so_ky).first())) {
+    await db.batch(Object.entries(HANG_SO_MAC_DINH).map(([kh, v]) =>
+      db.prepare("INSERT INTO bang_tra (ky_hieu_luc, bang, khoa, gia_tri) VALUES (?, 'hang_so', ?, ?)").bind(k.tham_so_ky, kh, JSON.stringify(v))));
+    await db.batch(Object.entries(HANG_SO_KPI_MAC_DINH).map(([kh, v]) =>
+      db.prepare("INSERT OR IGNORE INTO bang_tra (ky_hieu_luc, bang, khoa, gia_tri) VALUES (?, 'hang_so_kpi', ?, ?)").bind(k.tham_so_ky, kh, JSON.stringify(v))));
+    await ghiNhatKy(db, { nguoi: ai, hanh_dong: "Khởi tạo hằng số tính lương", doi_tuong: `tham số ${k.tham_so_ky}`, ky });
+  }
+  const bt = await bangTra(db, k.tham_so_ky);
+  // KPI: tinh tu dau vao chi tieu (kpi_dau_vao); nguoi khong co dau vao -> KPI tong da nhap (kpi_ky)
+  const hk = await hangSoKpi(db, k.tham_so_ky);
+  const kpi = new Map((kpiRs.results as any[]).map((x) => [String(x.ktv_id).toLowerCase(), x.kpi as number]));
+  const kpiChiTiet = new Map<string, unknown>();
+  const soCaDH = new Map<string, number>();
+  for (const x of dg) if (x.ktv_id && x.dhkk === "ĐHKK" && (!x.loai_tru || x.loai_tru === "Không")) soCaDH.set(x.ktv_id.toLowerCase(), (soCaDH.get(x.ktv_id.toLowerCase()) ?? 0) + 1);
+  const kpiDh = new Map<string, number | null>();
+  for (const x of kvRs.results as any[]) {
+    const u = String(x.ktv_id).toLowerCase(), v = JSON.parse(x.du_lieu);
+    if (x.nhom === "LN") { const r = kpiLN(v, hk); kpi.set(u, r.tong); kpiChiTiet.set(u, r.chi_tieu); }
+    else { const r = kpiDH(v, soCaDH.get(u) ?? 0, hk); kpiDh.set(u, r.tong); }
+  }
+  const kpiCua = (u: string) => kpi.get(u.toLowerCase()) ?? null;
+  const kpiDhCua = (u: string) => (kpiDh.has(u.toLowerCase()) ? kpiDh.get(u.toLowerCase())! : (soCaDH.get(u.toLowerCase()) ?? 0) < hk.dh_it_ca ? 1 : null);
+  // loai nguoi: uu tien theo danh gia ca cua ky (giong DS KTV luc chot), thieu thi lay danh ba
+  const loai = new Map<string, string>();
+  for (const x of nsRs.results as any[]) if (x.loai) loai.set(String(x.id).toLowerCase(), x.loai);
+  for (const x of dg) if (x.ktv_id && x.loai_nguoi) loai.set(x.ktv_id.toLowerCase(), x.loai_nguoi);
+  const caLN = tinhCa(dg.filter((x) => vaoBangLuongLN(x, bt)), bt, kpiCua).map((x) => ({ ...x, nhom: "LN" as const }));
+  const caDH = tinhCaDH(dg.filter((x) => vaoBangLuongDH(x)), bt, kpiDhCua);
+  const nguoi = tinhNguoi(caLN, caDH, dg, (u) => loai.get(u.toLowerCase()) ?? null, khRs.results as any[], kpiCua, kpiDhCua, bt, dpRs.results as any[]);
+  const luc = nowVN();
+  const st = [
+    ...(await ghiJson(db, `DELETE FROM luong_ca WHERE ky = '${ky}'`, ["ky", "nhom", "id", "ktv_id", "di_chuyen", "cong_ca", "tong_truoc_kpi", "kpi", "sau_kpi",
+      "cong_ca_sau_kpi", "di_chuyen_sau_kpi", "thuong", "phi_dv_tru", "giai_thich"], "luong_ca",
+      [...caLN, ...caDH].map((x) => ({ ...x, ky, giai_thich: JSON.stringify({ ...x.giai_thich, co: x.co }) })))),
+    ...(await ghiJson(db, `DELETE FROM luong_nguoi WHERE ky = '${ky}'`, ["ky", "ktv_id", "loai", "so_ca", "ket_qua", "tinh_luc", "phien_ban_tham_so"], "luong_nguoi",
+      nguoi.map((x) => ({ ky, ktv_id: x.ktv_id, loai: x.loai, so_ca: x.so_ca, ket_qua: JSON.stringify({ ...x.ket_qua, kpi_chi_tieu: kpiChiTiet.get(x.ktv_id.toLowerCase()) ?? null }), tinh_luc: luc, phien_ban_tham_so: k.tham_so_ky })))),
+    db.prepare("INSERT OR REPLACE INTO ky_moc (ky, moc, xong_luc, xong_boi, ghi_chu) VALUES (?, 'may_tinh', ?, ?, ?)")
+      .bind(ky, luc, ai, `Máy tính ${caLN.length} ca LN + ${caDH.length} ca ĐH · ${nguoi.length} người`),
+  ];
+  for (let i = 0; i < st.length; i += 50) await db.batch(st.slice(i, i + 50));
+  const coCa = [...caLN, ...caDH].filter((x) => x.co.length).length;
+  await ghiNhatKy(db, { nguoi: ai, hanh_dong: "Tính lương CTV / Trạm", ky, sau: { so_ca: caLN.length, so_nguoi: nguoi.length, ca_co_canh_bao: coCa, tham_so: k.tham_so_ky } });
+  return { ma_dv_khac_ban_nap: maDoi, thuong_khac_ban_nap: thuongDoi, so_ca: caLN.length + caDH.length, so_ca_dh: caDH.length, so_nguoi: nguoi.length, ca_co_canh_bao: coCa, kpi: kpiMay.trang_thai };
+}
+
+export function dangKyLuong(r: Hono<{ Bindings: Env }>, _ghi?: unknown) {
   r.post("/ky/:ky/tinh-luong", async (c: C) => {
     const ky = c.req.param("ky");
     if (!kyHopLe(ky)) return c.json({ error: "KY_SAI" }, 400);
-    const db = c.env.DB;
-    const k = await db.prepare("SELECT tham_so_ky FROM ky_luong WHERE ky = ?").bind(ky).first<{ tham_so_ky: string | null }>();
-    if (!k) return c.json({ error: "KY_CHUA_MO" }, 404);
-    await tuChot(db, ky);                               // ca cho xac nhan da het han -> tinh theo de xuat, ghi trang thai truoc khi tinh
-    if (k.tham_so_ky) await capNhatSvip(db, ky, k.tham_so_ky);
-    const kpiMay = await ghiKpiTuCa(db, ky);            // chi tieu KPI tinh duoc tu ca: luon theo ca moi nhat (ky nap tu file / da khoa dau vao: khong doi)
-    const [dgRs, kpiRs, khRs, nsRs, kvRs, dpRs] = await db.batch([
-      db.prepare("SELECT * FROM danh_gia_ca WHERE ky = ?").bind(ky),
-      db.prepare("SELECT ktv_id, kpi FROM kpi_ky WHERE ky = ?").bind(ky),
-      db.prepare("SELECT ktv_id, loai, so_tien FROM khoan_ky WHERE ky = ?").bind(ky),
-      db.prepare("SELECT id, loai FROM nhan_su"),
-      db.prepare("SELECT ktv_id, nhom, du_lieu FROM kpi_dau_vao WHERE ky = ?").bind(ky),
-      db.prepare("SELECT ktv_id, nhom, so_tien FROM do_pha WHERE ky = ? AND trang_thai = 'da_duyet'").bind(ky),
-    ]);
-    const dg = dgRs.results as unknown as DanhGiaCa[];
-    // ma DV tinh lai tu dich vu / su vu CUOI (sau ra soat) - giong cot DS "0.0" (dung BV/BW)
-    const bdd = await napBangDiaDiem(db, k.tham_so_ky);
-    let maDoi = 0;
-    if (bdd) for (const x of dg as any[]) { const m = maDichVu(x.san_pham, x.phan_loai, x.su_vu_1, bdd); if ((m ?? null) !== (x.ma_dv ?? null)) maDoi++; x.ma_dv = m; }
-    // thuong ca tinh lai tu ket qua CUOI (lib/thuong.ts) - giong cot CF "0.0"
-    const bth = await napBangThuong(db, k.tham_so_ky);
-    let thuongDoi = 0;
-    if (bth) {
-      const hth: HangSoThuong = { ...HANG_SO_THUONG_MAC_DINH };
-      const hs = (await db.prepare("SELECT khoa, gia_tri FROM bang_tra WHERE ky_hieu_luc = ? AND bang = 'hang_so_thuong'").bind(k.tham_so_ky).all()).results as any[];
-      if (!hs.length) await db.batch(Object.entries(HANG_SO_THUONG_MAC_DINH).map(([kh, v]) =>
-        db.prepare("INSERT OR IGNORE INTO bang_tra (ky_hieu_luc, bang, khoa, gia_tri) VALUES (?, 'hang_so_thuong', ?, ?)").bind(k.tham_so_ky, kh, JSON.stringify(v))));
-      for (const x of hs) (hth as any)[x.khoa] = JSON.parse(x.gia_tri);
-      const th = tinhThuong((dg as any[]).map((x) => {
-        const kr = bdd?.km_rieng_ktv.get(String(x.ktv_id ?? "").toLowerCase());
-        return { ...x, mien_ktv: x.loai_nguoi, thu_viec_xong: kr && kr.tu_ngay ? (x.hoan_thanh ?? "") >= kr.tu_ngay : null };
-      }), bth, hth);
-      for (const x of dg as any[]) { const t = th.get(x.id); if (!t) continue; if (Math.abs((x.thuong ?? 0) - t.thuong) >= 0.5) thuongDoi++; x.thuong = t.thuong; }
-    }
-    if (!dg.length) return c.json({ error: "CHUA_CO_DANH_GIA_CA" }, 409);
-    // hang so chua co trong phien ban -> ghi gia tri mac dinh vao bang_tra (de xem / sua tren man Tham so, khong viet cung)
-    if (k.tham_so_ky && !(await db.prepare("SELECT 1 FROM bang_tra WHERE ky_hieu_luc = ? AND bang = 'hang_so' LIMIT 1").bind(k.tham_so_ky).first())) {
-      await db.batch(Object.entries(HANG_SO_MAC_DINH).map(([kh, v]) =>
-        db.prepare("INSERT INTO bang_tra (ky_hieu_luc, bang, khoa, gia_tri) VALUES (?, 'hang_so', ?, ?)").bind(k.tham_so_ky, kh, JSON.stringify(v))));
-      await db.batch(Object.entries(HANG_SO_KPI_MAC_DINH).map(([kh, v]) =>
-        db.prepare("INSERT OR IGNORE INTO bang_tra (ky_hieu_luc, bang, khoa, gia_tri) VALUES (?, 'hang_so_kpi', ?, ?)").bind(k.tham_so_ky, kh, JSON.stringify(v))));
-      await ghiNhatKy(db, { nguoi: c.get("user").email, hanh_dong: "Khởi tạo hằng số tính lương", doi_tuong: `tham số ${k.tham_so_ky}`, ky });
-    }
-    const bt = await bangTra(db, k.tham_so_ky);
-    // KPI: tinh tu dau vao chi tieu (kpi_dau_vao); nguoi khong co dau vao -> KPI tong da nhap (kpi_ky)
-    const hk = await hangSoKpi(db, k.tham_so_ky);
-    const kpi = new Map((kpiRs.results as any[]).map((x) => [String(x.ktv_id).toLowerCase(), x.kpi as number]));
-    const kpiChiTiet = new Map<string, unknown>();
-    const soCaDH = new Map<string, number>();
-    for (const x of dg) if (x.ktv_id && x.dhkk === "ĐHKK" && (!x.loai_tru || x.loai_tru === "Không")) soCaDH.set(x.ktv_id.toLowerCase(), (soCaDH.get(x.ktv_id.toLowerCase()) ?? 0) + 1);
-    const kpiDh = new Map<string, number | null>();
-    for (const x of kvRs.results as any[]) {
-      const u = String(x.ktv_id).toLowerCase(), v = JSON.parse(x.du_lieu);
-      if (x.nhom === "LN") { const r = kpiLN(v, hk); kpi.set(u, r.tong); kpiChiTiet.set(u, r.chi_tieu); }
-      else { const r = kpiDH(v, soCaDH.get(u) ?? 0, hk); kpiDh.set(u, r.tong); }
-    }
-    const kpiCua = (u: string) => kpi.get(u.toLowerCase()) ?? null;
-    const kpiDhCua = (u: string) => (kpiDh.has(u.toLowerCase()) ? kpiDh.get(u.toLowerCase())! : (soCaDH.get(u.toLowerCase()) ?? 0) < hk.dh_it_ca ? 1 : null);
-    // loai nguoi: uu tien theo danh gia ca cua ky (giong DS KTV luc chot), thieu thi lay danh ba
-    const loai = new Map<string, string>();
-    for (const x of nsRs.results as any[]) if (x.loai) loai.set(String(x.id).toLowerCase(), x.loai);
-    for (const x of dg) if (x.ktv_id && x.loai_nguoi) loai.set(x.ktv_id.toLowerCase(), x.loai_nguoi);
-    const caLN = tinhCa(dg.filter((x) => vaoBangLuongLN(x, bt)), bt, kpiCua).map((x) => ({ ...x, nhom: "LN" as const }));
-    const caDH = tinhCaDH(dg.filter((x) => vaoBangLuongDH(x)), bt, kpiDhCua);
-    const nguoi = tinhNguoi(caLN, caDH, dg, (u) => loai.get(u.toLowerCase()) ?? null, khRs.results as any[], kpiCua, kpiDhCua, bt, dpRs.results as any[]);
-    const luc = nowVN();
-    const st = [
-      ...(await ghiJson(db, `DELETE FROM luong_ca WHERE ky = '${ky}'`, ["ky", "nhom", "id", "ktv_id", "di_chuyen", "cong_ca", "tong_truoc_kpi", "kpi", "sau_kpi",
-        "cong_ca_sau_kpi", "di_chuyen_sau_kpi", "thuong", "phi_dv_tru", "giai_thich"], "luong_ca",
-        [...caLN, ...caDH].map((x) => ({ ...x, ky, giai_thich: JSON.stringify({ ...x.giai_thich, co: x.co }) })))),
-      ...(await ghiJson(db, `DELETE FROM luong_nguoi WHERE ky = '${ky}'`, ["ky", "ktv_id", "loai", "so_ca", "ket_qua", "tinh_luc", "phien_ban_tham_so"], "luong_nguoi",
-        nguoi.map((x) => ({ ky, ktv_id: x.ktv_id, loai: x.loai, so_ca: x.so_ca, ket_qua: JSON.stringify({ ...x.ket_qua, kpi_chi_tieu: kpiChiTiet.get(x.ktv_id.toLowerCase()) ?? null }), tinh_luc: luc, phien_ban_tham_so: k.tham_so_ky })))),
-      db.prepare("INSERT OR REPLACE INTO ky_moc (ky, moc, xong_luc, xong_boi, ghi_chu) VALUES (?, 'may_tinh', ?, ?, ?)")
-        .bind(ky, luc, c.get("user").email, `Máy tính ${caLN.length} ca LN + ${caDH.length} ca ĐH · ${nguoi.length} người`),
-    ];
-    for (let i = 0; i < st.length; i += 50) await db.batch(st.slice(i, i + 50));
-    const coCa = [...caLN, ...caDH].filter((x) => x.co.length).length;
-    await ghiNhatKy(db, { nguoi: c.get("user").email, hanh_dong: "Tính lương CTV / Trạm", ky, sau: { so_ca: caLN.length, so_nguoi: nguoi.length, ca_co_canh_bao: coCa, tham_so: k.tham_so_ky } });
-    return c.json({ ok: true, ma_dv_khac_ban_nap: maDoi, thuong_khac_ban_nap: thuongDoi, so_ca: caLN.length + caDH.length, so_ca_dh: caDH.length, so_nguoi: nguoi.length, ca_co_canh_bao: coCa, kpi: kpiMay.trang_thai });
+    try { return c.json({ ok: true, ...(await tinhLuongKy(c.env.DB, ky, c.get("user").email)) }); }
+    catch (e) { const m = (e as Error).message; if (m === "KY_CHUA_MO") return c.json({ error: m }, 404); if (m === "CHUA_CO_DANH_GIA_CA") return c.json({ error: m }, 409); throw e; }
   });
 
   /** Bang luong theo nguoi + so chot (neu co) */

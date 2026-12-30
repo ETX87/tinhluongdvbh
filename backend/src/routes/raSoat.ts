@@ -2,11 +2,12 @@
 import type { Hono, Context } from "hono";
 import type { Env } from "../types";
 import { homNayVN, kyHopLe, nowVN } from "../lib/ky";
-import { HANG_SO_DE_XUAT_MAC_DINH, HANG_SO_DIA_DIEM_MAC_DINH, deXuat, deXuatThem, napBangDiaDiem, type HangSoDeXuat, type HangSoDiaDiem, type LoiLk } from "../lib/deXuat";
+import { HANG_SO_DE_XUAT_MAC_DINH, HANG_SO_DIA_DIEM_MAC_DINH, deXuat, deXuatThem, dichVuDieuHoa, napBangDiaDiem, type HangSoDeXuat, type HangSoDiaDiem, type LoiLk } from "../lib/deXuat";
 import { diem, hoc, type MoHinh } from "../lib/ruiRo";
 import { boDoanDv, hocDv, type MoHinhDv } from "../lib/hocDichVu";
 import { vaoBangLuongDH, vaoBangLuongLN } from "../lib/tinhLuong";
 import { mangVe } from "../lib/thuong";
+import { ghiNhatKy } from "../lib/nhatKy";
 import { capNhatSvip, hocDanhSach, lapGoiY } from "../lib/danhSachCa";
 import { datHanNeuChua, demCho, giaHan, tuChot } from "../lib/choXacNhan";
 
@@ -63,7 +64,7 @@ const CO_LOI_LA = "lỗi linh kiện chưa có trong bảng";   // co may hoc th
 const nhanLN = (x: any) => vaoBangLuongLN(x, { tinh_rieng: [] } as any);
 
 /** Hoc mo hinh rui ro + dich vu tu 1 ky da ra (nhan = ket qua cuoi). Goi bang nut, va tu chay khi danh dau "Chi · khoa ky" */
-export async function hocTuKy(db: D1Database, ky: string, ai: string, ghiNhatKy: (db: D1Database, x: any) => Promise<void>) {
+export async function hocTuKy(db: D1Database, ky: string, ai: string) {
   const ds = ((await db.prepare("SELECT * FROM danh_gia_ca WHERE ky = ? AND phan_loai_may IS NOT NULL").bind(ky).all()).results as any[]).filter(nhanLN);
   if (!ds.length) return null;
   const m = hoc(ds.map((x) => ({ ca: x, doi: low(x.phan_loai) !== low(x.phan_loai_may) || low(x.su_vu_1) !== low(x.su_vu_may) })));
@@ -90,77 +91,92 @@ export async function hocTuKy(db: D1Database, ky: string, ai: string, ghiNhatKy:
   return { so_ca: ds.length, so_doi: m.tong_doi, dac_trung: m.dem.size, ca_hoc_dich_vu: hocDuoc };
 }
 
-export function dangKyRaSoat(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Database, x: any) => Promise<void>) {
-  /** May de xuat + diem rui ro + danh sach can ra cho ca ky. Khong de len ket qua da co nguoi ra / so nap tu file chot. */
-  r.post("/ky/:ky/de-xuat", async (c: C) => {
-    const ky = c.req.param("ky");
-    if (!kyHopLe(ky)) return c.json({ error: "KY_SAI" }, 400);
-    const db = c.env.DB;
-    const k = await db.prepare("SELECT tham_so_ky FROM ky_luong WHERE ky = ?").bind(ky).first<{ tham_so_ky: string | null }>();
-    if (!k) return c.json({ error: "KY_CHUA_MO" }, 404);
-    const [h, bang, mh, hdd, bdd, mdv] = await Promise.all([hangSo(db, k.tham_so_ky), bangLoi(db, k.tham_so_ky), moHinh(db, ky),
-      hangSoDiaDiem(db, k.tham_so_ky), napBangDiaDiem(db, k.tham_so_ky), moHinhDv(db, ky)]);
-    const doan = mdv ? boDoanDv(mdv.m) : null;
-    if (!bang.size) return c.json({ error: "CHUA_CO_BANG_LOI_LK" }, 409);
-    const ds = (await db.prepare("SELECT * FROM danh_gia_ca WHERE ky = ?").bind(ky).all()).results as any[];
-    let khopMay = 0, coMay = 0, soCo = 0;
-    const kq = ds.map((x) => {
+/** Cot may de xuat ghi vao danh_gia_ca */
+const COT_DE_XUAT = ["mang_ve_may", "mang_ve_bh", "phan_loai_may", "su_vu_may", "phan_loai", "su_vu_1", "diem_rui_ro", "can_ra", "km_may", "dmx_may", "vung_may", "khu_vuc_may", "diem_di",
+  "km", "dmx_thay_loi", "vung", "khu_vuc", "phan_loai_tngs", "su_vu_tngs", "phan_loai_hoc", "su_vu_hoc", "tin_cay"];
+const CO_TRANG_DE_XUAT = 4000;      // doc tung trang, chi giu ket qua gon: 1 ky ~20.000 ca, Worker chi co 128 MB
+const khacNhau = (c: string, a: any, b: any) => (c === "diem_rui_ro" ? Math.abs((a ?? 0) - (b ?? 0)) > 1e-9 || (a == null) !== (b == null) : (a ?? null) !== (b ?? null));
+
+/** May de xuat ca ky. Nut bam va luong tu chay deu goi ham nay */
+export async function chayDeXuat(db: D1Database, ky: string, ai: string) {
+  const k = await db.prepare("SELECT tham_so_ky FROM ky_luong WHERE ky = ?").bind(ky).first<{ tham_so_ky: string | null }>();
+  if (!k) throw new Error("KY_CHUA_MO");
+  const [h, bang, mh, hdd, bdd, mdv] = await Promise.all([hangSo(db, k.tham_so_ky), bangLoi(db, k.tham_so_ky), moHinh(db, ky),
+    hangSoDiaDiem(db, k.tham_so_ky), napBangDiaDiem(db, k.tham_so_ky), moHinhDv(db, ky)]);
+  const doan = mdv ? boDoanDv(mdv.m) : null;
+  if (!bang.size) throw new Error("CHUA_CO_BANG_LOI_LK");
+  let khopMay = 0, coMay = 0, soCo = 0, soCa = 0, kmKhop = 0, mangVeKhop = 0, tuFile = true;
+  const kq: any[] = [];
+  for (let sau = ""; ;) {
+    const ds = (await db.prepare("SELECT * FROM danh_gia_ca WHERE ky = ? AND id > ? ORDER BY id LIMIT ?").bind(ky, sau, CO_TRANG_DE_XUAT).all()).results as any[];
+    for (const x of ds) {
+      soCa++; if (x.nguon !== "excel") tuFile = false;
       // mang ve BH (CH) tinh truoc - dich vu may dung no; khong co nguoi sua nen ket qua cuoi = may
       const mv = mangVe(x, bang.get(low(x.luu_y_lk))?.nhom_loi ?? null);
       const d = deXuat({ ...x, mang_ve_bh: mv }, bang, h);
       if (d.co.length) soCo++;
       if (x.phan_loai != null) { coMay++; if (low(x.phan_loai) === low(d.phan_loai) && low(x.su_vu_1) === low(d.su_vu)) khopMay++; }
       const moi = x.nguon === "may" && (!x.trang_thai_ra || x.trang_thai_ra === "tu_chot");   // ky moi: ket qua = may cho toi khi nguoi ra
-      const t = bdd ? deXuatThem(x, bdd, hdd) : null;
-      const hv = doan && nhanLN(x) ? doan({ ...x, phan_loai_may: d.phan_loai, su_vu_may: d.su_vu }) : null;       // may hoc chi cho ca loc nuoc CTV / Tram
-      const dv = hv?.dv ?? d.phan_loai, sv = hv?.sv ?? d.su_vu;
-      const co = [...(hv ? d.co.filter((z) => z !== CO_LOI_LA) : d.co), ...(t?.co ?? [])];
-      return { id: x.id, mang_ve_may: mv, mang_ve_bh: x.nguon === "may" ? mv : x.mang_ve_bh, phan_loai_may: d.phan_loai, su_vu_may: d.su_vu, phan_loai: moi ? dv : x.phan_loai, su_vu_1: moi ? sv : x.su_vu_1,
+      const t = bdd ? deXuatThem(x, bdd, hdd) : null, ln = nhanLN(x), dh = vaoBangLuongDH(x);
+      const hv = doan && ln ? doan({ ...x, phan_loai_may: d.phan_loai, su_vu_may: d.su_vu }) : null;       // may hoc chi cho ca loc nuoc CTV / Tram
+      const dv = hv?.dv ?? d.phan_loai, sv = hv?.sv ?? d.su_vu, cu = dichVuDieuHoa(d.phan_loai, d.su_vu, h);
+      const y: any = { id: x.id, mang_ve_may: mv, mang_ve_bh: x.nguon === "may" ? mv : x.mang_ve_bh, phan_loai_may: d.phan_loai, su_vu_may: d.su_vu, phan_loai: moi ? dv : x.phan_loai, su_vu_1: moi ? sv : x.su_vu_1,
         phan_loai_hoc: hv?.dv ?? null, su_vu_hoc: hv?.sv ?? null, tin_cay: hv?.tin_cay ?? null,
         km_may: t ? t.km : x.km_may, dmx_may: t ? t.dmx : x.dmx_may, vung_may: t ? t.vung : x.vung_may, khu_vuc_may: t ? t.khu_vuc : x.khu_vuc_may, diem_di: t ? t.diem_di : x.diem_di,
         // luong dieu hoa doc cot "TNGS phan hoi": ca chua ai ra thi lay ket qua may
-        phan_loai_tngs: moi && low(x.dhkk) === "đhkk" ? d.phan_loai : x.phan_loai_tngs, su_vu_tngs: moi && low(x.dhkk) === "đhkk" ? d.su_vu : x.su_vu_tngs,
-        km: moi && t ? t.km : x.km, dmx_thay_loi: moi && t ? t.dmx : x.dmx_thay_loi, vung: moi && t ? t.vung : x.vung, khu_vuc: moi && t ? t.khu_vuc : x.khu_vuc,
-        _x: x, _co: co };
-    });
-    // diem rui ro + chon ca can ra
-    const ln = kq.filter((y) => nhanLN(y._x));
-    for (const y of kq) (y as any).diem_rui_ro = mh.m ? diem(mh.m, { ...y._x, phan_loai_may: y.phan_loai_may, su_vu_may: y.su_vu_may }) : null;
-    const xep = [...ln].filter((y) => (y as any).diem_rui_ro != null).sort((a: any, b: any) => b.diem_rui_ro - a.diem_rui_ro);
-    const top = doan ? new Set([...ln].sort((a, b) => a.tin_cay! - b.tin_cay!).slice(0, Math.round(ln.length * h.hoc_ty_le_xem)).map((y) => y.id))
-      : new Set(xep.slice(0, Math.round(ln.length * h.ra_ty_le)).map((y) => y.id));
-    for (const y of kq as any[]) {
-      const ly: string[] = [];
-      if (vaoBangLuongDH(y._x)) ly.push("Điều hoà (rà toàn bộ)");
-      else if (nhanLN(y._x)) {
-        if (top.has(y.id)) ly.push(doan ? "Máy học chưa chắc" : `Rủi ro cao (top ${Math.round(h.ra_ty_le * 100)}%)`);
-        if (h.ra_su_vu.some((s) => low(s) === low(y.su_vu_may) || low(s) === low(y.su_vu_hoc))) ly.push("Nạp gas");
-        if (y.km == null) ly.push("Thiếu km"); else if (y.km > h.ra_km_nguong) ly.push(`Km > ${h.ra_km_nguong}`);
-        if (y._co.length) ly.push(...y._co);
-      }
-      y.can_ra = ly.length ? ly.join(" · ") : null;
+        phan_loai_tngs: moi && low(x.dhkk) === "đhkk" ? cu.dv : x.phan_loai_tngs, su_vu_tngs: moi && low(x.dhkk) === "đhkk" ? cu.sv : x.su_vu_tngs,
+        km: moi && t ? t.km : x.km, dmx_thay_loi: moi && t ? t.dmx : x.dmx_thay_loi, vung: moi && t ? t.vung : x.vung, khu_vuc: moi && t ? t.khu_vuc : x.khu_vuc };
+      y.diem_rui_ro = mh.m ? diem(mh.m, { ...x, phan_loai_may: y.phan_loai_may, su_vu_may: y.su_vu_may }) : null;
+      if (bdd && y.km_may === x.km) kmKhop++;
+      if (low(mv) === low(x.mang_ve_bh ?? "Không")) mangVeKhop++;
+      y._ln = ln; y._dh = dh; y._co = [...(hv ? d.co.filter((z) => z !== CO_LOI_LA) : d.co), ...(t?.co ?? [])];
+      y._can_ra = x.can_ra ?? null; y._doi = COT_DE_XUAT.some((c) => c !== "can_ra" && khacNhau(c, y[c], x[c]));
+      kq.push(y);
     }
-    // chi ghi dong co thay doi (giam thoi gian / so lan ghi D1)
-    const COT = ["mang_ve_may", "mang_ve_bh", "phan_loai_may", "su_vu_may", "phan_loai", "su_vu_1", "diem_rui_ro", "can_ra", "km_may", "dmx_may", "vung_may", "khu_vuc_may", "diem_di",
-      "km", "dmx_thay_loi", "vung", "khu_vuc", "phan_loai_tngs", "su_vu_tngs", "phan_loai_hoc", "su_vu_hoc", "tin_cay"];
-    const doi = kq.filter((y: any) => COT.some((c) => (c === "diem_rui_ro" ? Math.abs((y[c] ?? 0) - (y._x[c] ?? 0)) > 1e-9 || (y[c] == null) !== (y._x[c] == null) : (y[c] ?? null) !== (y._x[c] ?? null))));
-    const st = capNhat(db, ky, COT, doi.map(({ _x, _co, ...y }: any) => y));
-    for (let i = 0; i < st.length; i += 500) await db.batch(st.slice(i, i + 500));
-    const soRa = kq.filter((y: any) => y.can_ra).length;
-    if (ds.some((x) => x.nguon !== "excel")) { await datHanNeuChua(db, ky); await tuChot(db, ky); }
-    const goiY = await lapGoiY(db, ky, k.tham_so_ky!), sv = await capNhatSvip(db, ky, k.tham_so_ky!);
-    await ghiNhatKy(db, { nguoi: c.get("user").email, hanh_dong: "Máy đề xuất đánh giá ca", ky,
-      sau: { so_ca: ds.length, khop_ket_qua_hien_co: khopMay, co_ket_qua: coMay, can_ra: soRa, mo_hinh: mh.pb, trong_ky: mh.trong_ky, may_hoc: mdv?.pb ?? null } });
-    const kmKhop = bdd ? ds.filter((x, i) => (kq[i] as any).km_may === x.km).length : null;
-    const mangVeKhop = ds.filter((x, i) => low((kq[i] as any).mang_ve_may) === low(x.mang_ve_bh ?? "Không")).length;
-    return c.json({ ok: true, so_ca: ds.length, so_dong_ghi: doi.length, km_may_khop_km_hien_co: kmKhop, mang_ve_may_khop: mangVeKhop, khop_ket_qua_hien_co: khopMay, co_ket_qua: coMay, ca_co_canh_bao: soCo, can_ra: soRa, so_ca_ln: ln.length,
-      mo_hinh: mh.pb, mo_hinh_trong_ky: mh.trong_ky, may_hoc: mdv?.pb ?? null, goi_y: goiY, svip: sv.svip });
+    if (ds.length < CO_TRANG_DE_XUAT) break;
+    sau = ds[ds.length - 1].id;
+  }
+  // chon ca can ra
+  const ln = kq.filter((y) => y._ln);
+  const xep = ln.filter((y) => y.diem_rui_ro != null).sort((a, b) => b.diem_rui_ro - a.diem_rui_ro);
+  const top = doan ? new Set([...ln].sort((a, b) => a.tin_cay! - b.tin_cay!).slice(0, Math.round(ln.length * h.hoc_ty_le_xem)).map((y) => y.id))
+    : new Set(xep.slice(0, Math.round(ln.length * h.ra_ty_le)).map((y) => y.id));
+  for (const y of kq) {
+    const ly: string[] = [];
+    if (y._dh) ly.push("Điều hoà (rà toàn bộ)");
+    else if (y._ln) {
+      if (top.has(y.id)) ly.push(doan ? "Máy học chưa chắc" : `Rủi ro cao (top ${Math.round(h.ra_ty_le * 100)}%)`);
+      if (h.ra_su_vu.some((s) => low(s) === low(y.su_vu_may) || low(s) === low(y.su_vu_hoc))) ly.push("Nạp gas");
+      if (y.km == null) ly.push("Thiếu km"); else if (y.km > h.ra_km_nguong) ly.push(`Km > ${h.ra_km_nguong}`);
+      if (y._co.length) ly.push(...y._co);
+    }
+    y.can_ra = ly.length ? ly.join(" · ") : null;
+  }
+  // chi ghi dong co thay doi (giam thoi gian / so lan ghi D1)
+  const doi = kq.filter((y) => y._doi || y.can_ra !== y._can_ra);
+  for (let i = 0; i < doi.length; i += 500) await db.batch(capNhat(db, ky, COT_DE_XUAT, doi.slice(i, i + 500)));
+  const soRa = kq.filter((y) => y.can_ra).length;
+  if (soCa && !tuFile) { await datHanNeuChua(db, ky); await tuChot(db, ky); }
+  const goiY = await lapGoiY(db, ky, k.tham_so_ky!), sv = await capNhatSvip(db, ky, k.tham_so_ky!);
+  await ghiNhatKy(db, { nguoi: ai, hanh_dong: "Máy đề xuất đánh giá ca", ky,
+    sau: { so_ca: soCa, khop_ket_qua_hien_co: khopMay, co_ket_qua: coMay, can_ra: soRa, mo_hinh: mh.pb, trong_ky: mh.trong_ky, may_hoc: mdv?.pb ?? null } });
+  return { so_ca: soCa, so_dong_ghi: doi.length, km_may_khop_km_hien_co: bdd ? kmKhop : null, mang_ve_may_khop: mangVeKhop, khop_ket_qua_hien_co: khopMay, co_ket_qua: coMay, ca_co_canh_bao: soCo, can_ra: soRa, so_ca_ln: ln.length,
+    mo_hinh: mh.pb, mo_hinh_trong_ky: mh.trong_ky, may_hoc: mdv?.pb ?? null, goi_y: goiY, svip: sv.svip };
+}
+
+export function dangKyRaSoat(r: Hono<{ Bindings: Env }>, _ghi?: unknown) {
+  /** May de xuat + diem rui ro + danh sach can ra cho ca ky. Khong de len ket qua da co nguoi ra / so nap tu file chot. */
+  r.post("/ky/:ky/de-xuat", async (c: C) => {
+    const ky = c.req.param("ky");
+    if (!kyHopLe(ky)) return c.json({ error: "KY_SAI" }, 400);
+    try { return c.json({ ok: true, ...(await chayDeXuat(c.env.DB, ky, c.get("user").email)) }); }
+    catch (e) { const m = (e as Error).message; if (m === "KY_CHUA_MO") return c.json({ error: m }, 404); if (m === "CHUA_CO_BANG_LOI_LK") return c.json({ error: m }, 409); throw e; }
   });
 
   r.post("/ky/:ky/hoc-mo-hinh", async (c: C) => {
     const ky = c.req.param("ky");
     if (!kyHopLe(ky)) return c.json({ error: "KY_SAI" }, 400);
-    const k = await hocTuKy(c.env.DB, ky, c.get("user").email, ghiNhatKy);
+    const k = await hocTuKy(c.env.DB, ky, c.get("user").email);
     return k ? c.json({ ok: true, ...k }) : c.json({ error: "CHUA_CO_DE_XUAT" }, 409);
   });
 

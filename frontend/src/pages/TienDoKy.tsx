@@ -6,6 +6,7 @@ import { BangDemo } from "../gd/Bang";
 import { Kpi, LuongMoc, type MocLuong } from "../gd/Khoi";
 import { TamTruot, useThanhTren, useToast } from "../gd/ThanhTren";
 import { ThanhViec } from "../components/ThanhViec";
+import { TuDong } from "../components/TuDong";
 import { useQuyen, VaiTroToi } from "../lib/quyen";
 import { gioDu, kyCong, kyNhan, ngayDu, ngayNgan, tien, useKy, type KyRow } from "../lib/ky";
 
@@ -65,6 +66,7 @@ export default function TienDoKy() {
                 : <span />)}
             </div>))}</div>}
         </div>
+        {row.nguon !== "excel" && <TuDong key={row.ky} ky={row.ky} khoa={!row.moc_dang} />}
         <div className="g5" style={{ marginBottom: 10 }}>
           <Kpi l="Ca trong kỳ" v={tien(row.so_ca)} s={row.so_ca ? `nguồn: ${row.nguon === "excel" ? "file Excel (đối chứng)" : "DVBH"}` : "chưa có dữ liệu"} onClick={() => nav(`/ca?ky=${row.ky}`)} />
           <Kpi l="KTV / CTV / Trạm có ca" v={tien(row.so_nguoi)} />
@@ -162,7 +164,7 @@ function TamMoKy({ goiY, daCo, onClose, onXong }: { goiY: string; daCo: string[]
         <label>Tháng ca hoàn thành<input type="month" value={`${ky.slice(0, 4)}-${ky.slice(4)}`} onChange={(e) => setKy(e.target.value.replace("-", ""))} /></label>
         <label>Ghi chú<input value={ghi} onChange={(e) => setGhi(e.target.value)} /></label>
       </div>
-      <p className="ghichu">Kỳ dùng phiên bản tham số mới nhất có hiệu lực từ tháng này trở về trước. Sau khi mở: lấy ca từ DVBH (mốc 1), hạn ngày 1 tháng sau.</p>
+      <p className="ghichu">Kỳ dùng phiên bản tham số mới nhất có hiệu lực từ tháng này trở về trước. Mở xong máy tự lấy ca, đánh giá, tính KPI và lương; người chỉ sửa hoặc bổ sung sau.</p>
     </TamTruot>
   );
 }

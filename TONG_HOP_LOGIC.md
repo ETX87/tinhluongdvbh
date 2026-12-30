@@ -481,3 +481,12 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 - Linh kiện trả ít hơn 70% số người lần trước, trả rỗng hoặc lỗi → không ghi gì.
 - Kết quả Lấy ca liệt kê người có ca mà chưa có trong danh sách, hoặc chưa xác nhận loại.
 - Kéo ca DVBH: trang 2.500 ca, lỗi thoáng qua tự thử lại 3 lần.
+
+## Luồng tự chạy (v0.029)
+- Mở kỳ là máy tự làm hết: cập nhật nhân sự → lấy ca DVBH → đánh giá ca → KPI + lương. Không bước nào chờ người.
+- Ca máy chưa chắc, km ước lượng, người chưa xác nhận loại: vẫn tính, chỉ đánh dấu để bổ sung sau.
+- Người sửa ca, km, khoản, KPI, đò phà, thẻ phạt, tham số, nhân sự → sau 1 phút không ai sửa thêm, máy tính lại. Phần người sửa luôn thắng số của máy.
+- 05:00 mỗi ngày kéo lại ca của kỳ chưa chốt bộ phận và hết tháng chưa quá 45 ngày. Số ca giảm quá 10% thì giữ dữ liệu cũ và báo lỗi.
+- Lỗi: thử lại sau 2, 4, 8… phút, tối đa 1 giờ; quá 8 lần thì 6 giờ 1 lần. Kỳ đã khoá không bao giờ tính lại.
+- Km chưa đo = trung vị các xã cùng huyện đã đo từ cùng điểm xuất phát. Điều hoà: máy ra "Bảo hành tại nhà / Không" hoặc không ra gì thì tính là "Khảo sát".
+- Chưa có nguồn tự động: bài test, đào tạo, thẻ phạt, truy thu / truy lĩnh, cọc, Q3.

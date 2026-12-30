@@ -3,12 +3,14 @@ import type { Env } from "../types";
 import { verifySessionMiddleware, daDuyet, VAI_TRO } from "../middleware/session";
 import { MOC, duocDanhMoc, kyKhoa, hanMoc, homNayVN, khoangKy, kyCong, kyHopLe, nowVN } from "../lib/ky";
 import { TRUONG_CAN } from "../lib/dvbh";
-import { keoCaKy } from "../lib/keoCa";
 import { DON_GIA_NHAN } from "../lib/thamSo";
+import { ghiNhatKy } from "../lib/nhatKy";
+import { layCaKy } from "../lib/layCa";
+import { dangKyTuDong } from "./tuDong";
+import { batTuDong, buocCanChay, yeuCauTinhLai } from "../lib/tuDong";
 import { dangKyLuong } from "./luong";
 import { dangKyRaSoat, hocTuKy } from "./raSoat";
 import { demCho, tuChot } from "../lib/choXacNhan";
-import { capNhatChoLk } from "../lib/choLinhKien";
 import { dangKyKhoan } from "./khoan";
 import { dangKyDoPha } from "./doPha";
 import { dangKyDsCa } from "./dsCa";
@@ -44,15 +46,13 @@ r.use("*", async (c, next) => {
     if (b && typeof b.ky === "string") ky = b.ky;
   }
   if (ky && kyHopLe(ky) && (await kyKhoa(c.env.DB, ky))) return c.json({ error: "KY_DA_KHOA", ky }, 409);
-  return next();
+  await next();
+  // nguoi vua sua / bo sung -> may tu tinh lai (lib/tuDong.ts); loi danh dau khong lam hong thao tac da ghi
+  const buoc = c.res.ok ? buocCanChay(duong) : null;
+  if (buoc) await yeuCauTinhLai(c.env.DB, ky && kyHopLe(ky) ? ky : null, buoc).catch((e) => console.error("danh dau tinh lai", duong, e));
 });
 
 const nguoi = (c: C) => c.get("user").email;
-async function ghiNhatKy(db: D1Database, x: { nguoi: string; hanh_dong: string; doi_tuong?: string | null; ky?: string | null; truoc?: unknown; sau?: unknown; ly_do?: string | null }) {
-  await db.prepare("INSERT INTO nhat_ky (luc, nguoi, hanh_dong, doi_tuong, ky, truoc, sau, ly_do) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-    .bind(nowVN(), x.nguoi, x.hanh_dong, x.doi_tuong ?? null, x.ky ?? null,
-      x.truoc === undefined ? null : JSON.stringify(x.truoc), x.sau === undefined ? null : JSON.stringify(x.sau), x.ly_do ?? null).run();
-}
 
 dangKyLuong(r, ghiNhatKy);
 dangKyRaSoat(r, ghiNhatKy);
@@ -71,6 +71,7 @@ dangKyQ3Don(r, ghiNhatKy);
 dangKyDuyetQ3(r, ghiNhatKy);
 dangKyNhanSu(r, ghiNhatKy);
 dangKyKpi(r, ghiNhatKy);
+dangKyTuDong(r, ghiNhatKy);
 
 // ---------- Ky luong ----------
 r.get("/ky", async (c) => {
@@ -105,6 +106,7 @@ r.post("/ky", async (c) => {
   // phien ban tham so: moi nhat co hieu luc <= ky
   const ts = b.tham_so_ky ?? (await db.prepare("SELECT ky_hieu_luc FROM tham_so_phien_ban WHERE ky_hieu_luc <= ? ORDER BY ky_hieu_luc DESC LIMIT 1").bind(b.ky).first<{ ky_hieu_luc: string }>())?.ky_hieu_luc ?? null;
   await db.prepare("INSERT INTO ky_luong (ky, tham_so_ky, mo_luc, mo_boi, ghi_chu) VALUES (?, ?, ?, ?, ?)").bind(b.ky, ts, nowVN(), nguoi(c), b.ghi_chu ?? null).run();
+  if (ts) await batTuDong(db, b.ky);      // mo ky -> may tu chay het toi bang luong
   await ghiNhatKy(db, { nguoi: nguoi(c), hanh_dong: "Mở kỳ lương", ky: b.ky, sau: { tham_so_ky: ts } });
   return c.json({ ok: true, tham_so_ky: ts });
 });
@@ -131,7 +133,7 @@ r.post("/ky/:ky/moc/:moc", async (c) => {
   if (b.xong) await db.prepare("INSERT OR REPLACE INTO ky_moc (ky, moc, xong_luc, xong_boi, ghi_chu) VALUES (?, ?, ?, ?, ?)").bind(ky, moc, nowVN(), nguoi(c), b.ghi_chu ?? null).run();
   else await db.prepare("DELETE FROM ky_moc WHERE ky = ? AND moc = ?").bind(ky, moc).run();
   // khoa ky -> may hoc lai tu ket qua da chot, dung cho ky sau; hoc loi khong lam hong viec khoa ky
-  if (b.xong && moc === "chi_khoa") c.executionCtx.waitUntil(hocTuKy(db, ky, nguoi(c), ghiNhatKy).catch((e) => console.error("hoc mo hinh", ky, e)));
+  if (b.xong && moc === "chi_khoa") c.executionCtx.waitUntil(hocTuKy(db, ky, nguoi(c)).catch((e) => console.error("hoc mo hinh", ky, e)));
   await ghiNhatKy(db, { nguoi: nguoi(c), hanh_dong: b.xong ? "Đánh dấu xong mốc" : "Bỏ đánh dấu mốc", doi_tuong: moc, ky, ly_do: b.ghi_chu ?? null });
   return c.json({ ok: true });
 });
@@ -142,21 +144,13 @@ r.post("/ky/:ky/dong-bo-dvbh", async (c) => {
   if (!kyHopLe(ky)) return c.json({ error: "KY_SAI" }, 400);
   const b = await c.req.json<{ cho_giam?: boolean; ly_do?: string }>().catch(() => ({}) as { cho_giam?: boolean; ly_do?: string });
   if (b.cho_giam && !(b.ly_do ?? "").trim()) return c.json({ error: "CAN_LY_DO" }, 400);
-  const db = c.env.DB, luc = nowVN(), log = (n: number, kq: string) => db.prepare("INSERT INTO dong_bo_log (ky, nguon, luc, boi, so_dong, ket_qua) VALUES (?, 'dvbh', ?, ?, ?, ?)").bind(ky, luc, nguoi(c), n, kq).run();
   try {
-    const k = await keoCaKy(c.env, ky, !!b.cho_giam);
-    if (k.trang_thai === "cho_xac_nhan") { await log(k.so_ca, `Chờ xác nhận: lần trước ${k.cu} ca`); return c.json({ error: "SO_CA_GIAM", cu: k.cu, moi: k.so_ca, chi_tiet: `lần trước ${k.cu} ca, lần này ${k.so_ca}` }, 409); }
-    await log(k.so_ca, "ok");
-    // gio cho linh kien (KPI): app Linh kien loi thi van giu ca vua lay, bao lai de bam lai
-    const lk = await capNhatChoLk(c.env, ky).catch((e) => { const m = String((e as Error).message); if (!/^[A-Z0-9_]+$/.test(m)) console.error("cho linh kien", ky, m); return { loi: /^[A-Z0-9_]+$/.test(m) ? m : "LINHKIEN_LOI" }; });
-    await db.prepare("INSERT OR IGNORE INTO ky_moc (ky, moc, xong_luc, xong_boi, ghi_chu) VALUES (?, 'nhan_du_lieu', ?, ?, 'Đồng bộ DVBH')").bind(ky, luc, nguoi(c)).run();
-    await ghiNhatKy(db, { nguoi: nguoi(c), hanh_dong: "Kéo ca từ DVBH", ky, sau: { ...k, cho_lk: lk }, ly_do: b.ly_do?.trim() || null });
-    return c.json({ ok: true, ...k, cho_lk: lk });
+    const k = await layCaKy(c.env, ky, nguoi(c), !!b.cho_giam, b.ly_do?.trim() || null);
+    if (k.trang_thai === "cho_xac_nhan") return c.json({ error: "SO_CA_GIAM", cu: k.cu, moi: k.so_ca, chi_tiet: `lần trước ${k.cu} ca, lần này ${k.so_ca}` }, 409);
+    return c.json({ ok: true, ...k });
   } catch (e) {
-    const ma = String((e as Error).message), biet = /^[A-Z0-9_]+$/.test(ma);
-    if (!biet) console.error("keo ca DVBH", ky, ma);
-    await log(0, ma.slice(0, 200));
-    return c.json({ error: biet ? ma : "DVBH_LOI" }, ["KY_CHUA_MO", "CHUA_CO_THAM_SO", "KY_NAP_TU_FILE"].includes(ma) ? 409 : 502);
+    const ma = String((e as Error).message);
+    return c.json({ error: ma }, ["KY_CHUA_MO", "CHUA_CO_THAM_SO", "KY_NAP_TU_FILE"].includes(ma) ? 409 : 502);
   }
 });
 

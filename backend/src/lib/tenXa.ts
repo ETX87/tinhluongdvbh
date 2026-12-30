@@ -39,6 +39,19 @@ export function kmTheoTen(b: Map<string, number>, cap: string, lechToiDa: number
   const s = [...(layBang(b).get(khoa(cap)) ?? [])].sort((x, y) => x - y);
   return !s.length || s[s.length - 1] - s[0] > lechToiDa ? null : s[Math.floor((s.length - 1) / 2)];
 }
+/** Uoc km khi cap diem chua do: trung vi cac xa CUNG HUYEN da do tu cung diem xuat phat. Doi chieu: T10/2026 85% ca lech <= 10 km (trung vi 4 km), T11 49% (trung vi 11 km) -> luon gan co cho nguoi xem */
+const bangHuyen = new WeakMap<Map<string, number>, Map<string, number[]>>();
+export function kmTheoHuyen(b: Map<string, number>, diemDi: string, huyen: string, tinh: string): number | null {
+  let m = bangHuyen.get(b);
+  if (!m) {
+    m = new Map();
+    for (const [k, v] of b) { const [di, den] = khoa(k).split(">"), p = (den ?? "").split(","); if (p.length < 3 || typeof v !== "number") continue; const h = `${di}>${p.slice(-2).join(",")}`, a = m.get(h); if (a) a.push(v); else m.set(h, [v]); }
+    for (const a of m.values()) a.sort((x, y) => x - y);
+    bangHuyen.set(b, m);
+  }
+  const s = m.get(`${diem(diemDi)}>${diem(`${huyen}, ${tinh}`)}`);
+  return s?.length ? s[Math.floor((s.length - 1) / 2)] : null;
+}
 /** Diem xuat phat theo ten chuan; mau thuan -> null */
 export function diemTheoTen(b: Map<string, string>, ten: string): string | null {
   const s = layBang(b).get(khoa(ten)) ?? [];

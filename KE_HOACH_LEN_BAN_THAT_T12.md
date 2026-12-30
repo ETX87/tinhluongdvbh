@@ -1,6 +1,8 @@
-# Kế hoạch đưa app Tính lương lên bản thật cho kỳ T12 (TDH-060, bản 1, 29/12/2026)
+# Kế hoạch đưa app Tính lương lên bản thật cho kỳ T12 (TDH-060, bản 2, 30/12/2026)
 
-**Trạng thái: chờ chốt.** Chưa deploy, chưa nạp gì. Việc này đụng tiền lương (loại 3) nên phải có Giám đốc duyệt trên Mây trước Đợt 2.
+**Bản 2 (30/12/2026):** chủ hệ thống chọn hướng tự động 100%, người chỉ sửa / bổ sung sau; T10, T11 lên bản thật trước để đánh giá luồng. Phần này thay Đợt 1–4 bên dưới: deploy v0.029 → nạp dữ liệu nền → mở kỳ T10, T11 cho máy tự chạy. T12 mở sau khi đánh giá.
+
+**Trạng thái: chờ xác nhận đã duyệt để lên bản thật.** Chưa deploy, chưa nạp gì. Việc này đụng tiền lương (loại 3) nên phải có Giám đốc duyệt trên Mây trước Đợt 2.
 
 ## Hiện trạng (đếm trực tiếp ngày 29/12/2026)
 | Mục | Bản thật | Bản ở máy |

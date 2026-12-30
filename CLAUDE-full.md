@@ -1,5 +1,15 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## Luồng tự chạy (v0.029, TDH-060, 30/12/2026)
+
+- `lib/tuDong.ts`: bảng `tu_dong` 1 dòng / kỳ. Cron mỗi phút chạy đúng 1 bước của 1 kỳ (khoá `dang_tu`, treo quá 10 phút coi như chết). `buocCanChay(duong)` = đường ghi nào phải chạy lại từ bước nào; middleware ở `routes/api.ts` gọi `yeuCauTinhLai` sau khi ghi thành công. Thêm đường ghi mới có ảnh hưởng lương thì PHẢI thêm vào `buocCanChay`.
+- Nút bấm và luồng tự chạy dùng chung hàm: `layNhanSu`, `layCaKy` (`lib/layCa.ts`), `chayDeXuat`, `tinhLuongKy`. Nhật ký do máy làm ghi người = "Máy".
+- Kéo ca: `duyetCaDvbh` đọc từng trang → bảng tạm `ca_tam` → 1 giao dịch sang `ca_ky` + `danh_gia_ca`. Không giữ cả tháng trong bộ nhớ. DVBH hay trả 500 khi gọi 2 tháng cùng lúc → chỉ chạy tuần tự.
+- `tinhLuongKy` chỉ đọc cột `COT_TINH`; công thức cần cột mới thì thêm vào đó.
+- Km: `kmTheoHuyen` (`lib/tenXa.ts`) khi cặp điểm chưa đo, cờ `CO_KM_UOC`. Điều hoà: `dichVuDieuHoa`, quy tắc `dh_doi` ở Tham số (`hang_so_de_xuat`), chỉ đổi cột tính lương, giữ nguyên `phan_loai_may`.
+- Dữ liệu nền cho bản thật: `python scripts/xuat_nen.py <sqlite đã nạp T10 và đã học> 202610 202611` → `seed/nen_*.sql` (không commit), nạp `nen_1..3` rồi `nen_mo_ky`. Chỉ chạy trên CSDL trống.
+- Thử ở máy với cổng thật: `wrangler dev -c wrangler.jsonc` + 2 worker nối tên `dvbh`, `linhkien`, `--test-scheduled`, gọi `/cdn-cgi/handler/scheduled`.
+
 ## v0.028 · Giờ chờ linh kiện (28/12/2026, chưa deploy)
 - `lib/choLinhKien.ts` `gioCho`, `capNhatChoLk`: POST `/api/partner/v1/truy-vet-ca` qua `LINHKIEN_SERVICE`, 500 ca / lượt, khoá `LINHKIEN_API_KEY`. Gọi trong `/dong-bo-dvbh`, lỗi trả ở `cho_lk.loi`, không làm hỏng việc lấy ca.
 
