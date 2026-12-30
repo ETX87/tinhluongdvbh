@@ -1,6 +1,6 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
-## 2026-12-30 – TDH-060 · v0.033 · Xong phần 5/7 tự động hoá: đối chiếu KPI bằng số DVBH thật (chưa deploy)
+## 2026-12-30 – TDH-060 · v0.033 · Xong phần 5/7 tự động hoá: đối chiếu KPI bằng số DVBH thật (đã lên bản thật)
 
 **Yêu cầu nguyên văn:** "tiếp tục công việc đang dở" (phần 5: KPI kéo từ DVBH, dở từ v0.028)
 **Đã làm:** đối chiếu từng chỉ tiêu KPI với file T10; sửa cách tính bài test chưa nhập (`lib/kpi.ts`); máy tự loại ca DVBH đã kết luận không tính lương (`capNhatTrung`, `lib/danhSachCa.ts`).
@@ -12,7 +12,12 @@
 **Đã thử, không dùng:** ngưỡng tối thiểu 5 khảo sát hài lòng: số người lệch ≤ 1 điểm giảm từ 116 còn 92.
 **Ca trùng:** DVBH kết luận không tính lương trùng file tay 18 / 18 ca T11, 16 / 18 ca T10; còn 6 và 12 ca trong file không có kết luận trên DVBH, vẫn phải thêm tay.
 **Kiểm thử (T11 thật, bản sao ở máy):** 7 / 7; T10 đã chốt tính lại lệch 0đ ở 142 / 142 người; typecheck, build đạt.
-**Còn dở:** đưa v0.030–v0.033 lên bản thật (đổi cách tính, cần duyệt); phần 6 (Q3), phần 7 (km còn thiếu); phần 4, 5 của "Việc chờ theo vai trò".
+**Lên bản thật 30/12/2026 lúc 16:53** (chủ hệ thống: "Đã duyệt, deploy luôn"; chưa có mã MAY để ghi): sao lưu ở `.tmp/sao_luu/` (134 MB, đủ 282 người, kèm mốc khôi phục Cloudflare) → migration 0023 → deploy commit `e857199` từ bản sạch, Version `b6200ab8`. Gồm cả v0.030–v0.032.
+**T10, T11 tính lại trên bản thật (xong 16:57 và 16:59, không lỗi):** KPI trung bình T10 85,60 → 87,47, T11 85,78 → 87,77; người bị chấm 0 bài test 55 và 53 → 0; tự loại 18 ca CTV / Trạm mỗi kỳ, đều đúng ca DVBH kết luận không tính lương; tổng thực lĩnh T10 +3,85%, T11 +4,04%. Người giảm lương (3 và 4 người) đều có ca bị loại.
+**T10 trên bản thật so với bảng đã chốt (140 người, bỏ người tính riêng và các khoản):** tổng −1,77% → +1,62%; lệch ≤ 2%: 43 → 53 người, ≤ 5%: 91 → 92 người; KPI lệch trung bình −2,10 → −0,06 điểm. Chưa ai rà ca, chưa có bài test, đào tạo.
+**Đã kiểm sau deploy:** trang mở 200, bản 0.033, các đường API chưa đăng nhập trả 401, dev-login 404. Chưa xem được các màn sau khi đăng nhập trên bản thật.
+**Lùi lại nếu cần:** Version trước `6d8d4fb0` (v0.029).
+**Còn dở:** phần 6 (Q3), phần 7 (km còn thiếu); phần 4, 5 của "Việc chờ theo vai trò".
 
 ## 2026-12-30 – TDH-060 · v0.032 · Phần 3/5: xử lý ngay tại chỗ, Đào tạo tự nhập (chưa deploy)
 
