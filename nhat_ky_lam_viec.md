@@ -1,6 +1,6 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
-## 2026-12-30 – TDH-060 · v0.029 · Máy tự chạy từ lấy dữ liệu tới bảng lương (chưa deploy)
+## 2026-12-30 – TDH-060 · v0.029 · Máy tự chạy từ lấy dữ liệu tới bảng lương (đã lên bản thật)
 
 **Yêu cầu nguyên văn:** "logic: ưu tiên tự động, data tự kéo về, tự phân tích, tự đánh giá => tự tính thành KPIs => lương => hoàn toàn 100% tự động. thao tác con người là chỉnh sửa, bổ sung sau=> sau đó sẽ thay đổi theo sự bổ sung sau => triển khai data tháng T10 + T11 lên hệ thống thật theo hướng tự động 100%, không có sự tương tác của con người tôi đánh giá luồng thực tế"
 **Đã làm:** migration 0022; `lib/tuDong.ts` (4 bước: nhân sự → lấy ca → máy đánh giá → KPI + lương), thẻ "Máy tự chạy" ở Tiến độ kỳ; kéo ca và đề xuất theo từng trang (Worker chỉ có 128 MB, 1 tháng khoảng 26 MB dữ liệu); km chưa đo thì ước theo huyện; quy tắc dịch vụ cho ca điều hoà; `scripts/xuat_nen.py` soạn dữ liệu nền.
@@ -12,8 +12,11 @@
 - T10 so với bảng đã chốt (bỏ các khoản): **−2,91%**; 43 / 142 người lệch ≤ 2%, 83 người ≤ 5%. Kém hơn vì T10 chưa có tháng trước để máy học, 1.430 ca thiếu xã, KPI máy tính cao hơn file trung bình 3 điểm.
 - Trước khi ước km và sửa quy tắc điều hoà: T11 −2,35%, T10 −7,25%.
 **Kiểm thử:** 10 / 10 (quyền, sửa ca, thêm khoản, chỉ đúng 2 người đổi, kéo lại không mất phần đã sửa, lương không đổi sau khi kéo lại); T10 nạp từ file tính lại không đổi 142 / 142 người, 8.832 / 8.832 ca; giao diện 1440 và 390px; typecheck, build đạt.
-**Giới hạn:** ước km sai trung vị 4 km (T10), 11 km (T11), luôn gắn cờ. Ca điều hoà mới đúng khoảng 2 / 3. Bài test, đào tạo, thẻ phạt, truy thu, Q3 chưa có nguồn tự động nên thiếu cho tới khi người bổ sung. Chưa đo bộ nhớ và thời gian trên bản thật. Chưa thử: sửa tham số / nhân sự rồi máy tự đánh giá lại, lịch kéo 05:00, tự thử lại khi cổng lỗi. Học lại khi khoá kỳ vẫn đọc cả tháng 1 lần.
-**Còn dở:** đưa lên bản thật, chờ xác nhận đã duyệt (đụng tiền lương).
+**Giới hạn:** ước km sai trung vị 4 km (T10), 11 km (T11), luôn gắn cờ. Ca điều hoà mới đúng khoảng 2 / 3. Bài test, đào tạo, thẻ phạt, truy thu, Q3 chưa có nguồn tự động nên thiếu cho tới khi người bổ sung. Chưa thử: sửa tham số / nhân sự rồi máy tự đánh giá lại, lịch kéo 05:00, tự thử lại khi cổng lỗi. Học lại khi khoá kỳ vẫn đọc cả tháng 1 lần.
+**Lên bản thật 30/12/2026** (chủ hệ thống: "Đã duyệt, lên luôn"; chưa có mã MAY để ghi): sao lưu trước ở `.tmp/sao_luu/` → migration 0016–0022 → deploy commit `c959913` từ bản sạch, Version `6d8d4fb0` → nạp dữ liệu nền → mở kỳ T10, T11 lúc 08:32.
+**Kết quả trên bản thật:** T10 xong 08:35, T11 xong 08:39, không lỗi, không ai bấm. Bảng lương trùng tuyệt đối bản chạy thử: 142 / 142 người T10, 140 / 140 người T11. Bước lâu nhất: lấy ca 49 giây, đánh giá 47 giây; không vượt bộ nhớ.
+**Lùi lại nếu cần:** Version trước `899114e2` (v0.018); dữ liệu khôi phục từ bản sao lưu.
+**Còn dở:** chủ hệ thống đánh giá luồng; mã MAY để ghi bổ sung; chưa xem các màn sau khi đăng nhập trên bản thật; T12 chưa mở.
 
 ## 2026-12-29 – TDH-060 · Kế hoạch đưa app lên bản thật cho kỳ T12 (tài liệu, không cần mã Mây: chưa đổi quy trình)
 

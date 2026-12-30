@@ -7,7 +7,7 @@
 App Cloudflare Workers (Hono) + D1 + React thay 52 bước tính lương làm tay (Excel / Zalo / mail) của BO Bảo hành cho **CTV, Trạm, KTV**.
 Máy tính phần lặp lại, người chỉ rà ngoại lệ / duyệt / ký / chi. Phương án Giám đốc duyệt 17/12/2026; kế hoạch: `KE_HOACH_TRIEN_KHAI_APP_TINH_LUONG.md`
 (đợt S0 → S5, mốc cứng: lương T12 kỳ 01/01/2027 chạy trên app, chi CTV/Trạm ngày 15).
-Worker `tinhluongdvbh` (địa chỉ `https://tinhluongdvbh.dichvu3t.workers.dev`, chốt 18/12/2026; D1 `tinhluongdvbh-db`) — **bản thật v0.018 (28/12/2026), D1 thật còn trống; Q3 chưa bật: thiếu khoá Lada + chính sách Q3**.
+Worker `tinhluongdvbh` (địa chỉ `https://tinhluongdvbh.dichvu3t.workers.dev`, chốt 18/12/2026; D1 `tinhluongdvbh-db`) — **bản thật v0.029 (30/12/2026): T10, T11 do máy tự chạy để đánh giá, T12 chưa mở; Q3 chưa bật: chưa nạp chính sách**.
 
 ## Lệnh
 
