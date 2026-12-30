@@ -2,7 +2,7 @@
 
 **Bản 2 (30/12/2026):** chủ hệ thống chọn hướng tự động 100%, người chỉ sửa / bổ sung sau; T10, T11 lên bản thật trước để đánh giá luồng. Phần này thay Đợt 1–4 bên dưới: deploy v0.029 → nạp dữ liệu nền → mở kỳ T10, T11 cho máy tự chạy. T12 mở sau khi đánh giá.
 
-**Trạng thái: v0.029 đã lên bản thật 30/12/2026, T10 và T11 tự chạy xong. Đang chờ đánh giá để mở T12.** Việc này đụng tiền lương (loại 3) nên phải có Giám đốc duyệt trên Mây trước Đợt 2.
+**Trạng thái: v0.029 đã lên bản thật 30/12/2026, T10 và T11 tự chạy xong. Kỳ T12 đã mở 30/12/2026 lúc 21:10, máy tính xong lần đầu lúc 21:14.** Việc này đụng tiền lương (loại 3) nên phải có Giám đốc duyệt trên Mây trước Đợt 2.
 
 ## Hiện trạng (đếm trực tiếp ngày 29/12/2026)
 | Mục | Bản thật | Bản ở máy |

@@ -1,5 +1,16 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-30 – TDH-060 · Mở kỳ T12 trên bản thật (thao tác dữ liệu, không sửa code)
+
+**Yêu cầu nguyên văn:** "Mở kỳ T12"
+**Đã làm:** mở kỳ 202612 trên bản thật lúc 21:10, máy tự chạy xong lúc 21:14, không lỗi (lấy ca 56 giây, đánh giá ca 34 giây, tính lương 13 giây). Mở bằng 3 câu SQL giống nút Mở kỳ (kỳ lương, luồng tự chạy, nhật ký) vì phiên này không có tài khoản đăng nhập bản thật. Tham số dùng phiên bản 202610.
+- **Who:** máy tự tính; Giám sát, Làm lương, Đào tạo xử lý phần còn chờ. **When:** hạn xác nhận ca 23:59 ngày 04/01/2027; chi ngày 15/01/2027. **Where:** Việc chờ, Tiến độ kỳ, chọn kỳ 12/2026.
+- **What:** lương tạm tính, ca chỉ tới 15:00 ngày 30/12. **Why:** có số sớm để rà trước hạn. **How:** máy tự lấy lại ca lúc 05:00 mỗi ngày rồi tính lại.
+**Số liệu đã kiểm:** 17.560 ca vào kỳ (bỏ 3.339 ca chưa hoàn thành, 1.752 ca gọi điện tư vấn), trong đó 9.108 ca của CTV / Trạm. 140 người có lương, ai cũng có KPI, trung bình 87,33 (bộ KPI mới).
+**Cần người xem:** 1.660 ca cần rà; 240 gợi ý (ca trùng 80, chở máy 100, đi 2 lần 60); 20 ca thiếu km; 9 ca chưa có loại người; 3 người chưa có trong danh bạ; 7 người chờ xác nhận loại.
+**T10, T11:** không đổi, 0 / 282 người lệch.
+**Còn thiếu:** khảo sát hài lòng mới có ở 5 người; điểm bài test, các khoản cộng trừ chưa nạp; bảng km T11 chưa nạp lên bản thật.
+
 ## 2026-12-30 – TDH-060 · v0.034 · Bộ KPI mới áp từ kỳ T11, sửa thưởng nạp gas nhanh (đã lên bản thật)
 
 **Yêu cầu nguyên văn:** "Làm luôn" (bộ KPI theo kỳ và thưởng nạp gas, từ `DOI_CHIEU_LUONG_T11.md`)
