@@ -1,5 +1,15 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-30 – TDH-060 · Đối chiếu lương T11: file làm tay và app tự tính (tài liệu, chưa sửa code)
+
+**Yêu cầu nguyên văn:** "2 file tính lương tháng T11 => kiểm tra và rà soát với file tự động tính => đánh giá vấn đê"
+**Kết quả:** `DOI_CHIEU_LUONG_T11.md`; chi tiết từng người, từng ca ở `seed/doi_chieu_luong_T11.xlsx` (không commit).
+- App đủ ca, đúng đơn giá; lương sau KPI + thưởng lệch −1,52% trên ca chung, trong đó KPI chiếm −1,21%.
+- **Nguyên nhân chính:** quy định KPI CTV / Trạm đổi từ 01/11/2026, app vẫn dùng bộ T10. Công thức bộ mới đã thử lại, khớp 141 / 141 người.
+- Lỗi app: ca nạp gas máy tự chốt không được xét thưởng nhanh (86 ca). Thiếu nguồn: hài lòng, các khoản cộng trừ, trạm tính riêng.
+- Lỗi file tay: thưởng SVIP sai 38 ca; KPI hai file khác nhau 12 người; chỉ tiêu KRF gộp cả B2B.
+**Còn dở:** làm bộ KPI theo kỳ, sửa thưởng nạp gas nhanh trước khi mở T12.
+
 ## 2026-12-30 – TDH-060 · v0.033 · Xong phần 5/7 tự động hoá: đối chiếu KPI bằng số DVBH thật (đã lên bản thật)
 
 **Yêu cầu nguyên văn:** "tiếp tục công việc đang dở" (phần 5: KPI kéo từ DVBH, dở từ v0.028)
