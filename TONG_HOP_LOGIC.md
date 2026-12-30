@@ -172,6 +172,7 @@ Từ v0.021, kỳ lấy ca từ DVBH thì tính thẳng từ ca như dưới đ�
 - **Giờ xử lý** = hoàn thành − tiếp nhận; khách hẹn lại lịch thì tính từ giờ hẹn; trừ giờ chờ linh kiện / gửi kho (danh sách theo ca, không ảnh hưởng thưởng ca). Chưa trừ ngày lễ.
 - **Máy tính:** đúng hạn (ngưỡng giờ theo khu vực + nhóm lỗi) · 24h (bỏ ca quá 24h nếu mang về bảo hành, miền núi, quầy kệ; chỉ tiêu riêng từng người nếu có) · RTAT (chỉ tiêu trung bình theo khu vực) · doanh thu (chỉ tiêu cộng theo ca, mức theo tỉnh, có mức riêng theo huyện thì lấy trước; tỉnh không giao thì bỏ chỉ tiêu) · tỷ lệ 4 ngày của điều hoà. Ca trùng vẫn tính vào số ca, đúng như file T10.
 - **Người nạp:** lọc nước: hài lòng, lỗi lặp, bài test, đào tạo, hẹn lịch 120'; điều hoà: Tổng quan KTV, Hài lòng, Đáp ứng 2 giờ, Đúng hẹn, Lỗi lặp. Ô trống giữ số cũ, "-" là xoá.
+- **Bài test (v0.033):** chưa nhập thì bỏ khỏi mẫu số. Từ 50 ca mà không thi (ghi "Không có bài test" hoặc nhập 0) thì 0 điểm; dưới 50 ca chỉ tính khi đạt từ 75%.
 - **Giờ chờ linh kiện (v0.028, `lib/choLinhKien.ts`):** từ lúc đặt đơn tới lúc KTV nhận linh kiện, chỉ phần nằm trong thời gian ca mở; nhiều đơn chồng giờ tính 1 lần; đơn chưa nhận thì không trừ. Tự lấy sau mỗi lần Lấy ca, số nhập tay được giữ.
 - **Từ DVBH (v0.027):** hài lòng = (hài lòng + rất hài lòng) ÷ ca khảo sát được 5 mức; lỗi lặp = ca đã chốt lỗi lặp (tính cho người bị lỗi) ÷ ca cần rà soát, tách lọc nước và điều hoà; hẹn lịch 120' = (ca tiếp nhận trong tháng − ca nghi ngờ lỗi 120') ÷ ca tiếp nhận. Cổng chưa trả số thì để trống, không coi là 0. Số người nạp luôn thắng.
 - Bấm Tính lương thì phần máy được tính lại trước, phần người nạp giữ nguyên. Đầu vào đã khoá thì không đổi.
@@ -467,7 +468,7 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 **Danh sách theo ca tự động (v0.026, `lib/danhSachCa.ts`):**
 - **SVIP** (theo quy tắc QL NSKX của DVBH): đối tác NSKX, tiếp nhận từ 01/11/2026, ngày mua trong vòng 2 tháng tới ngày tiếp nhận. **Tỷ lệ SVIP** của người = số ca SVIP xong trong 6 giờ ÷ tổng ca SVIP. Tính lại trước mỗi lần tính lương.
 - **Chở máy, đi 2 lần:** máy học từ các tháng trước, chọn tối đa 100 và 60 ca giống nhất; loại yêu cầu có chữ "có vận chuyển" luôn được gợi ý.
-- **Ca trùng:** gợi ý khi cùng khách, máy, lỗi, người làm, mở sau khi ca trước xong và trong 7 ngày.
+- **Ca trùng:** DVBH rà ca lặp kết luận "không tính lương" thì máy tự loại khỏi lương (v0.033); DVBH đổi kết luận thì máy trả lại; người đã trả lời hoặc nhập tay thì giữ. Ngoài ra gợi ý khi cùng khách, máy, lỗi, người làm, mở sau khi ca trước xong và trong 7 ngày.
 - Gợi ý chưa ai trả lời "Có" thì không tính. Người nhập / trả lời thì máy không ghi đè, không hỏi lại. Kỳ nạp từ file đã chốt không áp dụng.
 - Các con số trên sửa ở Tham số › Danh sách theo ca (`hang_so_ds_ca`).
 

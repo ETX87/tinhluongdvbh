@@ -10,7 +10,7 @@ import { mangVe } from "../lib/thuong";
 import { ghiNhatKy } from "../lib/nhatKy";
 import { caNgoaiKv, dkKv, DK_CA, laNhanhCa } from "../lib/viecCho";
 import { kvGhi, kvXem } from "./viecCho";
-import { capNhatSvip, hocDanhSach, lapGoiY } from "../lib/danhSachCa";
+import { capNhatSvip, capNhatTrung, hocDanhSach, lapGoiY } from "../lib/danhSachCa";
 import { datHanNeuChua, demCho, giaHan, tuChot } from "../lib/choXacNhan";
 
 type C = Context<{ Bindings: Env }>;
@@ -109,6 +109,7 @@ export async function chayDeXuat(db: D1Database, ky: string, ai: string) {
     hangSoDiaDiem(db, k.tham_so_ky), napBangDiaDiem(db, k.tham_so_ky), moHinhDv(db, ky)]);
   const doan = mdv ? boDoanDv(mdv.m) : null;
   if (!bang.size) throw new Error("CHUA_CO_BANG_LOI_LK");
+  await capNhatTrung(db, ky);       // truoc khi danh gia: ca DVBH ket luan khong tinh luong khong can nguoi xem nua
   let khopMay = 0, coMay = 0, soCo = 0, soCa = 0, kmKhop = 0, mangVeKhop = 0, tuFile = true;
   const kq: any[] = [];
   for (let sau = ""; ;) {

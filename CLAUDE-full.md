@@ -1,5 +1,9 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## v0.033 · KPI đối chiếu số DVBH thật, tự loại ca lặp (30/12/2026, chưa deploy)
+- `kpiLN`: `bai_test` null / rỗng → bỏ qua; chuỗi "Không có bài test" hoặc 0 → 0 điểm khi ≥ 50 ca.
+- `capNhatTrung(db, ky)`: `ca_ky.lap_xu_ly` khớp "khong tinh luong" → `loai_tru`, `loai_tru_goc` = ca trùng, trừ ca có `ds_tay` chứa `ca_trung`. Chạy đầu `chayDeXuat` và trong `tinhLuongKy`; kỳ nạp file không đụng.
+
 ## Xử lý tại chỗ, Đào tạo tự nhập (v0.032, TDH-060, 30/12/2026, chưa deploy)
 
 - `components/XuLyCa.tsx`: `duocXuLy(d, bước, quyền)` quyết định bước nào có khung xử lý, `conViec` = còn việc người này làm được (0 thì trang ca sang ca sau). Dùng lại các đường ghi cũ (`/ra-soat/giu|sua|km`, `/ds-ca/ghi`, `/nhan-su/sua`), không có đường ghi riêng. `/ca-tien-do` trả thêm `sua`; `/ra-soat` trả thêm `cho_km`; `/ra-soat/lua-chon` = dịch vụ, sự vụ được chọn.

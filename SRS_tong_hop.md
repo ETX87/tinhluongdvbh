@@ -38,6 +38,7 @@ Thay 52 bước tính lương làm tay bằng Excel / Zalo / mail của BO Bảo
 Mọi vai trò đã duyệt đều xem được các màn (gồm bảng lương). CTV / Trạm không đăng nhập — dùng link riêng trong mail (cổng `/p/…`). KTV: đợt S4.
 
 ## 3. Màn hình chính
+> v0.033 thêm: chưa nhập bài test thì không chấm 0; tự loại ca DVBH kết luận không tính lương, người giữ quyền trả lại.
 > v0.028 thêm: giờ chờ linh kiện tự lấy từ app Linh kiện, xem và sửa từng ca.
 > v0.027 thêm: hài lòng, lỗi lặp, hẹn lịch lấy từ DVBH; màn KPI ghi nguồn từng chỉ tiêu; số nạp tay thắng số máy lấy.
 > v0.026 thêm: SVIP và tỷ lệ SVIP tự tính; tab "Máy nghi ngờ" cho chở máy, đi 2 lần, ca trùng, trả lời Có / Không; cột nguồn (máy tính, người nhập).

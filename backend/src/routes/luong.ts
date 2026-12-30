@@ -8,7 +8,7 @@ import { HANG_SO_KPI_MAC_DINH, kpiDH, kpiLN, type HangSoKpi } from "../lib/kpi";
 import { maDichVu, napBangDiaDiem } from "../lib/deXuat";
 import { ghiKpiTuCa } from "../lib/kpiNguon";
 import { tuChot } from "../lib/choXacNhan";
-import { capNhatSvip } from "../lib/danhSachCa";
+import { capNhatSvip, capNhatTrung } from "../lib/danhSachCa";
 import { HANG_SO_THUONG_MAC_DINH, napBangThuong, tinhThuong, type HangSoThuong } from "../lib/thuong";
 
 type C = Context<{ Bindings: Env }>;
@@ -51,6 +51,7 @@ export async function tinhLuongKy(db: D1Database, ky: string, ai: string) {
   const k = await db.prepare("SELECT tham_so_ky FROM ky_luong WHERE ky = ?").bind(ky).first<{ tham_so_ky: string | null }>();
   if (!k) throw new Error("KY_CHUA_MO");
   await tuChot(db, ky);                               // ca cho xac nhan da het han -> tinh theo de xuat, ghi trang thai truoc khi tinh
+  await capNhatTrung(db, ky);
   if (k.tham_so_ky) await capNhatSvip(db, ky, k.tham_so_ky);
   const kpiMay = await ghiKpiTuCa(db, ky);            // chi tieu KPI tinh duoc tu ca: luon theo ca moi nhat (ky nap tu file / da khoa dau vao: khong doi)
   const [dgRs, kpiRs, khRs, nsRs, kvRs, dpRs] = await db.batch([

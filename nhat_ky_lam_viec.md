@@ -1,5 +1,19 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-30 – TDH-060 · v0.033 · Xong phần 5/7 tự động hoá: đối chiếu KPI bằng số DVBH thật (chưa deploy)
+
+**Yêu cầu nguyên văn:** "tiếp tục công việc đang dở" (phần 5: KPI kéo từ DVBH, dở từ v0.028)
+**Đã làm:** đối chiếu từng chỉ tiêu KPI với file T10; sửa cách tính bài test chưa nhập (`lib/kpi.ts`); máy tự loại ca DVBH đã kết luận không tính lương (`capNhatTrung`, `lib/danhSachCa.ts`).
+- **Who:** máy tự làm; Làm lương, Giám sát sửa được từng ca. **When:** mỗi lần Lấy ca, Máy đề xuất, Tính lương. **Where:** Kỳ lương › KPI; Danh sách theo ca (loại Ca trùng, nguồn "Máy tính").
+- **What:** chưa nhập điểm bài test thì bỏ chỉ tiêu này khỏi KPI, không chấm 0; ca QC lặp ghi "không tính lương" thì không trả. **Why:** 55 người từ 50 ca đang bị chấm 0 bài test ở bản thật chỉ vì chưa ai nhập.
+- **How:** không phải thao tác thêm. Người thật sự không thi thì Đào tạo nhập 0. Muốn trả ca máy đã loại thì bỏ ca đó ở Danh sách theo ca, máy không loại lại.
+**Đối chiếu T10 (số DVBH thật so với file đã chốt):** lỗi lặp trùng 130 / 135 người, lệch ≤ 1 điểm 134; hẹn lịch trung bình 66,8% so với 67,0%; hài lòng trùng 63 / 81 người (21 người file có số mà app chưa có). Trên bản thật, trung bình mọi chỉ tiêu máy tự lấy đều sát file; KPI tổng thấp hơn file 1,99 điểm, chủ yếu do bài test bị chấm 0 (−2,12).
+**Đính chính:** mục v0.029 ghi KPI máy cao hơn file 3 điểm; đo lại trên bản thật là thấp hơn 1,99 điểm.
+**Đã thử, không dùng:** ngưỡng tối thiểu 5 khảo sát hài lòng: số người lệch ≤ 1 điểm giảm từ 116 còn 92.
+**Ca trùng:** DVBH kết luận không tính lương trùng file tay 18 / 18 ca T11, 16 / 18 ca T10; còn 6 và 12 ca trong file không có kết luận trên DVBH, vẫn phải thêm tay.
+**Kiểm thử (T11 thật, bản sao ở máy):** 7 / 7; T10 đã chốt tính lại lệch 0đ ở 142 / 142 người; typecheck, build đạt.
+**Còn dở:** đưa v0.030–v0.033 lên bản thật (đổi cách tính, cần duyệt); phần 6 (Q3), phần 7 (km còn thiếu); phần 4, 5 của "Việc chờ theo vai trò".
+
 ## 2026-12-30 – TDH-060 · v0.032 · Phần 3/5: xử lý ngay tại chỗ, Đào tạo tự nhập (chưa deploy)
 
 **Yêu cầu nguyên văn:** "Làm tiếp phần 3" (BRD `thiet-ke/viec-theo-vai-tro.html` bản 2)

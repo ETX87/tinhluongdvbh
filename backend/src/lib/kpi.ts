@@ -42,10 +42,11 @@ export function kpiLN(x: KpiLnVao, h: HangSoKpi) {
   d.lap = laSo(x.lap) ? (x.lap <= h.ln_lap_dat ? 1 : x.lap > nguong ? 0 : (nguong - x.lap) / (nguong - (laSo(x.lap_ct) ? x.lap_ct : h.ln_lap_dat))) : null;
   d.dt = !laSo(x.dt_ct) || x.dt_ct === 0 ? null : laSo(x.dt) ? Math.min(1, x.dt / x.dt_ct) : null;
   d.rtat = laSo(x.rtat) && laSo(x.rtat_ct) ? (x.rtat / x.rtat_ct < 1 ? 1 : x.rtat_ct / x.rtat) : null;
+  // CHUA NHAP (null) khac KHONG THI ("Không có bài test" / 0): chua nhap thi bo khoi mau so, khong cham 0
   // bai test: >= 50 ca: co bai thi lay diem, khong co bai = 0; < 50 ca: chi tinh khi diem >= 75% (Excel: chu > so -> "Khong co bai test" bi bo qua)
   const bt = x.bai_test;
   const coBai = bt != null && !(typeof bt === "string" && bt.trim().toLowerCase() === "không có bài test");
-  const av = soCa >= h.ln_bai_test_so_ca ? (coBai ? bt : 0) : (laSo(bt) && bt >= h.ln_bai_test_min ? bt : null);
+  const av = bt == null || bt === "" ? null : soCa >= h.ln_bai_test_so_ca ? (coBai ? bt : 0) : (laSo(bt) && bt >= h.ln_bai_test_min ? bt : null);
   d.bai_test = laSo(av) && laSo(x.bai_test_ct) ? Math.min(1, av / x.bai_test_ct) : null;
   d.dao_tao = typeof x.dao_tao === "string" && x.dao_tao.trim().toLowerCase() === "không xét" ? null : tyLe(x.dao_tao, x.dao_tao_ct);
   d.hen_lich = tyLe(laSo(x.hen_lich) ? Math.max(0, x.hen_lich) : x.hen_lich, x.hen_lich_ct);

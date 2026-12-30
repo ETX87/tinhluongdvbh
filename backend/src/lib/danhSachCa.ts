@@ -35,6 +35,23 @@ export function laSvip(c: { doi_tac: string | null; ngay_mua: string | null; tie
   return h.svip_doi_tac.some((x) => low(x) === low(c.doi_tac)) && c.ngay_mua.slice(0, 10) >= luiThang(c.tiep_nhan, h.svip_thang);
 }
 
+const CA_TRUNG = "9. Ca Trùng, lặp, loại trừ";
+export const dvbhKhongTinhLuong = (xuLy: string | null | undefined) => /khong tinh luong/i.test(xuLy ?? "");
+/** DVBH ra ca lap ket luan "khong tinh luong" -> may loai khoi luong; DVBH doi ket luan -> may tra lai. Nguoi da tra loi / nhap tay thi giu.
+ *  Doi chieu file tay: T11/2026 18/18 ca, T10 16/18 ca cung bi loai */
+export async function capNhatTrung(db: D1Database, ky: string): Promise<{ loai: number; doi: number }> {
+  const ds = (await db.prepare(`SELECT d.id, d.loai_tru, d.ds_tay, c.lap_xu_ly FROM danh_gia_ca d JOIN ca_ky c ON c.ky = d.ky AND c.id = d.id
+    WHERE d.ky = ?1 AND d.nguon <> 'excel' AND (c.lap_xu_ly IS NOT NULL OR d.loai_tru = ?2)`).bind(ky, CA_TRUNG).all()).results as { id: string; loai_tru: string | null; ds_tay: string | null; lap_xu_ly: string | null }[];
+  const st: D1PreparedStatement[] = []; let n = 0;
+  for (const x of ds) {
+    if (daNhapTay(x, "ca_trung")) continue;
+    const v = dvbhKhongTinhLuong(x.lap_xu_ly) ? CA_TRUNG : "Không"; if (v === CA_TRUNG) n++;
+    if (v !== (x.loai_tru ?? "Không")) st.push(db.prepare("UPDATE danh_gia_ca SET loai_tru = ?, loai_tru_goc = ? WHERE ky = ? AND id = ?").bind(v, v, ky, x.id));
+  }
+  for (let i = 0; i < st.length; i += 500) await db.batch(st.slice(i, i + 500));
+  return { loai: n, doi: st.length };
+}
+
 /** Tinh lai co SVIP + ty le SVIP theo nguoi; chi ghi dong doi. Goi truoc khi tinh luong va sau khi may de xuat */
 export async function capNhatSvip(db: D1Database, ky: string, pb: string): Promise<{ svip: number; doi: number }> {
   const h = await hangSoDsCa(db, pb);
@@ -85,9 +102,9 @@ export function timGoiY(ds: any[], mh: Partial<Record<LoaiHoc, MoHinhDv>>, h: Ha
     }
     o.push(...ung.values());
   }
-  // DVBH da ket luan "khong tinh luong" khi ra ca lap -> nghi ngo cao nhat
+  // DVBH da ket luan "khong tinh luong": may tu loai (capNhatTrung), chi hoi khi chua loai
   const qc = new Set<string>();
-  for (const x of ln) if (/khong tinh luong/i.test(x.lap_xu_ly ?? "")) { qc.add(x.id); o.push({ id: x.id, loai: "ca_trung", diem: 1, ly_do: "DVBH rà ca lặp: không tính lương" }); }
+  for (const x of ln) if (dvbhKhongTinhLuong(x.lap_xu_ly)) { qc.add(x.id); o.push({ id: x.id, loai: "ca_trung", diem: 1, ly_do: "DVBH rà ca lặp: không tính lương" }); }
   const nhom = new Map<string, any[]>();
   for (const x of ln) if (x.khach_khoa && x.hoan_thanh) { const k = [x.khach_khoa, low(x.ktv_id), low(x.san_pham)].join("|"), a = nhom.get(k); if (a) a.push(x); else nhom.set(k, [x]); }
   for (const a of nhom.values()) {
