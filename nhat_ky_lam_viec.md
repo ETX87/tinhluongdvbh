@@ -1,6 +1,6 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
-## 2026-12-30 – TDH-060 · v0.034 · Bộ KPI mới áp từ kỳ T11, sửa thưởng nạp gas nhanh (chưa deploy)
+## 2026-12-30 – TDH-060 · v0.034 · Bộ KPI mới áp từ kỳ T11, sửa thưởng nạp gas nhanh (đã lên bản thật)
 
 **Yêu cầu nguyên văn:** "Làm luôn" (bộ KPI theo kỳ và thưởng nạp gas, từ `DOI_CHIEU_LUONG_T11.md`)
 **Đã làm:** `lib/kpi.ts` (bộ 2, cột chỉ tiêu theo kỳ), `lib/kpiNguon.ts` (tính B2B / KRF từ ca), `routes/kpi.ts`, màn KPI, Bảng lương, Việc chờ; `routes/luong.ts` xét thưởng nạp gas cho ca máy tự chốt.
@@ -13,7 +13,12 @@
 - Ca lệch thưởng giảm từ 73 còn 57; thưởng ca nạp gas khớp 93 / 97 ca.
 **Kiểm thử:** T10 đã chốt tính lại lệch 0đ ở 142 / 142 người; công thức bộ mới khớp 141 / 141 người của file; quyền Đào tạo, mẫu nhập, số việc chờ (53 người), màn T10 và T11; giao diện 1211 và 375px; typecheck, build đạt.
 **Theo file T11, cần chủ hệ thống xác nhận:** chỉ tiêu KRF đang gộp cả ca B2B (`krf_gom_b2b` = đúng). Quy định ghi riêng "KH KRF".
-**Còn dở:** lên bản thật (đổi cách tính, cần duyệt); nguồn khảo sát hài lòng; các khoản T11; trạm tính riêng.
+**Lên bản thật 30/12/2026 lúc 19:44** (chủ hệ thống: "Đã duyệt, deploy luôn"; chưa có mã MAY để ghi): sao lưu ở `.tmp/sao_luu/` (134 MB, 8 bảng chính trùng số dòng với bản thật, đã khôi phục thử, kèm mốc khôi phục Cloudflare) → deploy commit `8eb9dbc` từ bản sạch, Version `b4cbfb47`; không có migration.
+**T10, T11 tính lại trên bản thật (xong 19:46 và 19:47, không lỗi):** T10 KPI không đổi, 20 người tăng do thưởng nạp gas, tổng +0,16%. T11 KPI trung bình 87,77 → 86,10, tổng +0,30%. So với bảng lương T11 làm tay (133 người, lương sau KPI + thưởng): lệch −1,39% → −1,06%, lệch ≤ 2% từ 56 lên 71 người.
+**Đã kiểm:** file web trùng bản build, đường API chưa đăng nhập trả 401, dev-login 404. Chưa xem được các màn sau khi đăng nhập trên bản thật.
+**Trục trặc lúc làm:** mạng tải về đứt nên `wrangler d1 export` báo lỗi 4 lần, file dở vẫn nằm lại; phải đếm dòng rồi tải tiếp bằng `curl -C -`. Lệnh deploy đầu cũng đứt giữa chừng, chạy lại mới xong.
+**Lùi lại nếu cần:** Version trước `b6200ab8` (v0.033).
+**Còn dở:** nguồn khảo sát hài lòng; các khoản T11; trạm tính riêng.
 
 ## 2026-12-30 – TDH-060 · Đối chiếu lương T11: file làm tay và app tự tính (tài liệu, chưa sửa code)
 

@@ -1,6 +1,6 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
-## v0.034 · Bộ KPI theo kỳ (30/12/2026, chưa deploy)
+## v0.034 · Bộ KPI theo kỳ (30/12/2026, đã lên bản thật)
 - `boKpi(ky, h)`: kỳ ≥ `bo2_tu_ky` ("202611") dùng bộ 2; `ghiKpiTuCa` ghi `du_lieu.bo = 2`, `kpiLN` rẽ theo cờ này. Mức giao + trọng số ở `hang_so_kpi.bo2`; cách nhận B2B ở `hang_so_kpi_nguon` (`b2b_nhom_yc`, `b2b_doi_tac_dau`, `krf_gom_b2b`).
 - `cotLn(bo, h)` trả cột cho màn KPI (GET `/ky/:ky/kpi` có thêm `bo`, `cot_ln`, `bai_test_so_ca`); FE không còn danh sách chỉ tiêu viết sẵn. `chiTieuTay(bo)`: bộ 2 bỏ "Tham gia đào tạo".
 - `hangSoKpi` tự thêm hằng số còn thiếu vào phiên bản tham số cũ.
