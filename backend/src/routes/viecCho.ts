@@ -2,7 +2,8 @@
 import type { Hono, Context } from "hono";
 import type { Env } from "../types";
 import { kyHopLe } from "../lib/ky";
-import { demViec, KHU_VUC, nguoiChoLoai, nguoiLa, tachKv } from "../lib/viecCho";
+import { kyCuaCa, tienDoCa } from "../lib/tienDoCa";
+import { caNgoaiKv, demViec, KHU_VUC, nguoiChoLoai, nguoiLa, tachKv } from "../lib/viecCho";
 
 type C = Context<{ Bindings: Env }>;
 /** Khu vuc dang xem: Giam sat co gan khu vuc -> luon la khu vuc cua minh; nguoi khac -> theo ?kv=MB1,MB2 (khong co = tat ca) */
@@ -19,6 +20,15 @@ export function dangKyViecCho(r: Hono<{ Bindings: Env }>) {
     if (!kyHopLe(ky)) return c.json({ error: "KY_SAI" }, 400);
     const kv = kvXem(c), u = c.get("user");
     return c.json({ ...(await demViec(c.env.DB, ky, kv)), kv, kv_co_dinh: u.vai_tro === "Ra cong ca" && !!u.khu_vuc, ds_kv: KHU_VUC, vai_cua_toi: u.vai_tro });
+  });
+  /** Tien do 1 ca (8 buoc). ky khong co ca nay -> tra ky dang co ca de giao dien chuyen sang */
+  r.get("/ca-tien-do", async (c: C) => {
+    const ky = c.req.query("ky"), id = (c.req.query("id") ?? "").trim();
+    if (!kyHopLe(ky) || !id || id.length > 60) return c.json({ error: "THAM_SO_SAI" }, 400);
+    const x = await tienDoCa(c.env.DB, ky, id);
+    if (!x) return c.json({ error: "KHONG_THAY_CA", ky_co: await kyCuaCa(c.env.DB, id) }, 404);
+    if (await caNgoaiKv(c.env.DB, ky, [id], kvGhi(c))) return c.json({ error: "NGOAI_KHU_VUC" }, 403);
+    return c.json({ ...x, dvbh: `${c.env.DVBH_API_BASE}/?ca=${encodeURIComponent(id)}` });
   });
   r.get("/viec-cho/nguoi", async (c: C) => {
     const ky = c.req.query("ky");

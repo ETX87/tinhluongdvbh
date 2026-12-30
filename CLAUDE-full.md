@@ -1,5 +1,11 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## Trang ca 8 bước (v0.031, TDH-060, 30/12/2026, chưa deploy)
+
+- `lib/tienDoCa.ts` `tienDoCa(db, ky, id)`: trạng thái từng bước (`may`, `tay`, `cho`, `thieu`, `chua`). "Cần xem" lấy từ `DK_CA` của `lib/viecCho.ts`, không viết điều kiện riêng. Người tính riêng (bang_tra `tinh_rieng`) thì KPI và Tiền là `chua`.
+- `GET /ca-tien-do?ky=&id=`: 404 kèm `ky_co` khi ca nằm ở kỳ khác; link gốc `DVBH_API_BASE/?ca=<mã>`.
+- Giao diện: `pages/TrangCa.tsx`, `components/MaCa.tsx` (`MaCa` = mã ca bấm được + sao chép, `NutChep` cho mã khác). `BangDemo` phát thứ tự dòng đang hiện qua `DongHien` để nút Ca sau đi đúng thứ tự.
+
 ## Việc chờ theo vai trò (v0.030, TDH-060, 30/12/2026, chưa deploy)
 
 - `lib/viecCho.ts`: `VAI`, `NHANH` (vai → nhánh, mốc, hậu quả), `DK_CA` (điều kiện SQL từng nhánh theo ca). Menu đếm bằng `DK_CA`, `/ra-soat?viec=` lọc cũng bằng `DK_CA`. Thêm lý do cần rà mới ở `deXuat` thì ca tự rơi vào `cong_ca`.

@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { MaCa } from "../components/MaCa";
 import { api, ApiLoi, loiVN } from "../api/client";
 import { BangDemo } from "../gd/Bang";
 import { TamTruot, useThanhTren, useToast } from "../gd/ThanhTren";
@@ -70,7 +71,7 @@ export default function DsCa({ nghiTruoc, ten }: { nghiTruoc?: boolean; ten?: st
         soDongTrang={[20, 50, 100, 500]} tenFile={`ca-may-nghi-ngo-${ky}`}
         cot={[
           { k: "loai", l: "Loại", t: "set", m: "badge", v: (r) => L[r.loai]?.ten ?? r.loai },
-          { k: "ma", l: "Mã ca", t: "text", m: "title" },
+          { k: "ma", l: "Mã ca", t: "text", m: "title", r: (r) => <MaCa id={r.ma} ky={ky} /> },
           { k: "ktv_id", l: "KTV / CTV / Trạm", t: "set", m: "sub", v: (r) => r.ktv_id ?? "" },
           { k: "ly_do", l: "Vì sao nghi", t: "text", m: "meta", r: (r) => gon(r.ly_do) },
           { k: "diem", l: "Mức nghi ngờ", t: "num", al: "r", v: (r) => Math.round(r.diem * 100), r: (r) => `${Math.round(r.diem * 100)}%` },
@@ -85,7 +86,7 @@ export default function DsCa({ nghiTruoc, ten }: { nghiTruoc?: boolean; ten?: st
         soDongTrang={[20, 50, 100, 500]} tenFile={`danh-sach-theo-ca-${ky}`}
         cot={[
           { k: "loai", l: "Loại", t: "set", m: "badge", v: (r) => L[r.loai]?.ten ?? r.loai },
-          { k: "ma", l: "Mã ca / ID KTV", t: "text", m: "title" },
+          { k: "ma", l: "Mã ca / ID KTV", t: "text", m: "title", r: (r) => (r.hoan_thanh ? <MaCa id={r.ma} ky={ky} /> : r.ma) },
           { k: "ktv_id", l: "KTV / CTV / Trạm", t: "set", m: "sub", v: (r) => r.ktv_id ?? "" },
           { k: "gia_tri", l: "Giá trị", t: "text", m: "amt", v: (r) => String(r.gia_tri ?? ""),
             r: (r) => { const t = typeof r.gia_tri === "number" ? (r.loai === "ty_le_svip" ? `${Math.round(r.gia_tri * 1000) / 10}%` : r.gia_tri.toLocaleString("vi-VN")) : String(r.gia_tri);

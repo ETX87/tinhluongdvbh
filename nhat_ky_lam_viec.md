@@ -1,5 +1,16 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-30 – TDH-060 · v0.031 · Phần 2/5: trang ca 8 bước (chưa deploy)
+
+**Yêu cầu nguyên văn:** "Làm tiếp phần 2" (BRD `thiet-ke/viec-theo-vai-tro.html` bản 2, bước 3)
+**Đã làm:** `lib/tienDoCa.ts`, đường `/ca-tien-do`, trang `/ca/<mã ca>`; mã ca bấm được và có nút sao chép ở Rà ngoại lệ, Danh sách theo ca, Ca của kỳ, Bảng lương; ô tìm trên cùng mở thẳng trang ca.
+- **Who:** mọi vai trò xem; Giám sát chỉ mở được ca khu vực mình. **When:** cần xem 1 ca, xử lý việc chờ, trả lời khiếu nại. **Where:** bấm mã ca ở bất kỳ bảng nào.
+- **What:** dòng đầu nói còn mấy bước, bước nào; 8 bước nằm ngang: Lấy ca, Người làm, Km, Công ca, Danh sách riêng, KPI, Tiền của ca, Chốt kỳ. M = máy chốt, ✓ = người chốt (tên, giờ), ! = cần xem, ✕ = thiếu. **Why:** trước đây phải mở 4 màn mới ghép được 1 ca.
+- **How:** bấm bước để xem vì sao, Xem chi tiết để thấy cả 8 bước và nhật ký, Ca sau / Ca trước đi theo đúng danh sách vừa mở, Mở ở DVBH ra đúng ca gốc. Ca không thuộc kỳ đang chọn thì chỉ kỳ đúng.
+**Kiểm thử (ca T11 thật, bản sao ở máy):** 28 / 28: 70 ca trên menu đều báo cần xem, 50 ca ngoài menu đều đủ, trạng thái đổi đúng sau khi giữ / sửa / nhập km / trả lời, tiền khớp bảng lương, ngoài khu vực bị chặn; mở 1 ca 0,2 giây; 1440 và 390px.
+**Sửa trong lúc thử:** 305 ca của người tính riêng từng bị báo thiếu, nay ghi rõ "tính riêng, nhập ở Các khoản".
+**Còn dở:** phần 3 (xử lý ngay trên trang ca, Đào tạo tự nhập), 4 (sao chép + link ở mọi mã còn lại), 5 (khoá có lý do).
+
 ## 2026-12-30 – TDH-060 · v0.030 · Phần 1/5: mục "Việc chờ" theo vai trò (chưa deploy)
 
 **Yêu cầu nguyên văn:** "Chốt cả 6 câu" (BRD `thiet-ke/viec-theo-vai-tro.html`, lên bản 2)

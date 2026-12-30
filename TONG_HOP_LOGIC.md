@@ -496,3 +496,7 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 - Đào tạo: người chưa có bài test, đào tạo. Làm lương: người chưa có trong danh sách, chưa xác nhận loại, máy lỗi, phản hồi, mốc chờ đánh dấu. HCNS: kỳ chưa có khoản trừ, kiểm lương, chưa ghi nhận chi. KSNB: thẻ chưa chốt. Quản lý duyệt: đò phà, Q3.
 - Hạn của nhánh = hạn của mốc. Kỳ đã khoá không còn việc. Việc chờ không chặn lương.
 - Giám sát có khu vực: chỉ thấy và chỉ sửa ca của người thuộc khu vực đó (theo app Linh kiện). Chưa gán = tất cả.
+
+## Tiến độ 1 ca (v0.031)
+- 8 bước: Lấy ca → Người làm → Km → Công ca → Danh sách riêng → KPI → Tiền của ca → Chốt kỳ. Người chốt = đã giữ, sửa, nhập km, trả lời gợi ý hoặc kỳ nạp từ file đã chốt; còn lại là máy chốt.
+- Thiếu: chưa có người làm, người chưa có trong danh sách, chưa có km, chưa có dịch vụ, chưa có KPI, chưa vào bảng lương. Ca của KTV công ty và người tính riêng không tính theo từng ca nên không báo thiếu.

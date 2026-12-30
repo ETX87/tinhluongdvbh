@@ -1,0 +1,97 @@
+/**
+ * TIEN DO 1 CA: 8 buoc, moi buoc noi ro may chot / nguoi chot / can xem / thieu (BRD thiet-ke/viec-theo-vai-tro.html buoc 3).
+ * Nguon dinh nghia DUY NHAT cua trang thai buoc. "Can xem" dung lai dieu kien DK_CA cua muc Việc chờ -> trang ca va menu khong bao gio noi khac nhau. Chi doc, khong tinh lai tien.
+ */
+import { hanMoc, MOC } from "./ky";
+import { DK_CA, type NhanhCa } from "./viecCho";
+import { gioKpi, napBangKpi } from "./kpiNguon";
+import { daNhapTay } from "./danhSachCa";
+
+/** may = may chot · tay = nguoi chot · cho = can nguoi xem · thieu = thieu so, chua tinh duoc · chua = chua toi / khong ap dung */
+export type TtBuoc = "may" | "tay" | "cho" | "thieu" | "chua";
+export interface BuocCa { k: string; l: string; tt: TtBuoc; tom: string; dong: [string, string][]; boi: string | null; luc: string | null; ly_do: string | null; viec: string | null }
+const low = (v: unknown) => (v == null ? "" : String(v).trim().toLowerCase().normalize("NFC"));
+const tien = (n: unknown) => `${Math.round(Number(n ?? 0)).toLocaleString("vi-VN")}đ`;
+const gio = (n: number) => `${(Math.round(n * 10) / 10).toLocaleString("vi-VN")} giờ`;
+const pt = (n: number) => `${Math.round(n * 100)}%`;
+const dvsv = (a: string | null, b: string | null) => (a ? `${a}${b && b !== "Không" ? ` · ${b}` : ""}` : "chưa có");
+const MUC_HL: Record<string, string> = { rat_khong_hai_long: "Rất không hài lòng", khong_hai_long: "Không hài lòng", binh_thuong: "Bình thường", hai_long: "Hài lòng", rat_hai_long: "Rất hài lòng" };
+const TEN_DS: Record<string, string> = { cho_may: "chở máy", di_2_lan: "đi 2 lần", ca_trung: "ca trùng" };
+
+export async function tienDoCa(db: D1Database, ky: string, id: string) {
+  const viec = (Object.keys(DK_CA) as NhanhCa[]).map((k) => `(${DK_CA[k]}) AS viec_${k}`).join(", ");
+  const [dR, cR, kR, lR, nR, gR, mR, tR, hR] = await db.batch([
+    db.prepare(`SELECT d.*, ${viec} FROM danh_gia_ca d WHERE d.ky = ?1 AND d.id = ?2`).bind(ky, id),
+    db.prepare("SELECT * FROM ca_ky WHERE ky = ? AND id = ?").bind(ky, id),
+    db.prepare("SELECT * FROM ky_luong WHERE ky = ?").bind(ky),
+    db.prepare("SELECT * FROM luong_ca WHERE ky = ? AND id = ?").bind(ky, id),
+    db.prepare("SELECT n.* FROM nhan_su n WHERE n.id = (SELECT ktv_id FROM danh_gia_ca WHERE ky = ? AND id = ?)").bind(ky, id),
+    db.prepare("SELECT loai, ly_do, tra_loi, boi, luc FROM goi_y_ca WHERE ky = ? AND id = ?").bind(ky, id),
+    db.prepare("SELECT moc, xong_luc, xong_boi FROM ky_moc WHERE ky = ? AND xong_luc IS NOT NULL").bind(ky),
+    db.prepare("SELECT buoc, yeu_cau, xong_luc FROM tu_dong WHERE ky = ? AND bat = 1").bind(ky),
+    db.prepare("SELECT luc, nguoi, hanh_dong, sau, ly_do FROM nhat_ky WHERE ky = ?1 AND (doi_tuong LIKE ?2 OR sau LIKE ?2) ORDER BY luc DESC LIMIT 20").bind(ky, `%${id.replace(/[%_]/g, "")}%`),
+  ]);
+  const d = dR.results[0] as any, c = (cR.results[0] ?? {}) as any, k = kR.results[0] as any;
+  if (!d || !k) return null;
+  const l = lR.results[0] as any, ns = nR.results[0] as any, gy = gR.results as any[], moc = new Map((mR.results as any[]).map((x) => [x.moc, x])), td = tR.results[0] as any;
+  const tep = d.nguon === "excel", trongBang = d.loai_nguoi === "2. CTV" || d.loai_nguoi === "3. Trạm", dh = low(d.dhkk) === "đhkk", tuChot = d.trang_thai_ra === "tu_chot", nguoiRa = d.trang_thai_ra === "giu_may" || d.trang_thai_ra === "da_sua";
+  // nguoi tinh rieng: Q2, phi dich vu nhap o Cac khoan, khong tinh theo tung ca loc nuoc (lib/tinhLuong.ts vaoBangLuongLN)
+  const rieng = !l && !dh && !!k.tham_so_ky && !!d.ktv_id && !!(await db.prepare("SELECT 1 FROM bang_tra WHERE ky_hieu_luc = ? AND bang = 'tinh_rieng' AND lower(khoa) = lower(?)").bind(k.tham_so_ky, d.ktv_id).first());
+  const RIENG = { tom: "người tính riêng", ly_do: "Người này thuộc diện tính riêng: tiền nhập ở màn Các khoản theo người, không tính theo từng ca." };
+  const lyDoRa: string[] = String(d.can_ra ?? "").split(" · ").filter(Boolean), laKm = (s: string) => /km|xuất phát/i.test(s);
+  const o = (x: Partial<BuocCa> & Pick<BuocCa, "k" | "l" | "tt" | "tom">): BuocCa => ({ dong: [], boi: null, luc: null, ly_do: null, viec: null, ...x });
+  const B: BuocCa[] = [];
+
+  B.push(o({ k: "lay_ca", l: "Lấy ca", tt: "may", tom: tep ? "từ file đã chốt" : "từ DVBH", luc: c.dong_bo_luc ?? null, boi: "Máy", dong: [["Hoàn thành", d.hoan_thanh ?? "—"], ["Tiếp nhận", d.tiep_nhan ?? "—"], ["Sản phẩm", d.san_pham ?? "—"], ["Yêu cầu", [d.nhom_yeu_cau, d.loai_yeu_cau].filter(Boolean).join(" · ") || "—"],
+    ["Doanh thu linh kiện · phí dịch vụ", `${tien(d.dt_lk)} · ${tien(d.phi_dv)}`]] }));
+
+  const nguoi = !d.ktv_id ? o({ k: "nguoi", l: "Người làm", tt: "thieu", tom: "DVBH chưa ghi người làm", ly_do: "Ca không có người làm nên không vào lương ai. Bổ sung ở DVBH, máy tự kéo lại lúc 05:00." })
+    : !ns ? o({ k: "nguoi", l: "Người làm", tt: "thieu", tom: `${d.ktv_id} chưa có trong danh sách`, ly_do: "Người này chưa có trong danh sách KTV / CTV / Trạm nên ca không vào lương.", viec: "nguoi_la" })
+    : ns.cho_xac_nhan || !ns.loai ? o({ k: "nguoi", l: "Người làm", tt: "cho", tom: `${d.ktv_id} · chưa xác nhận loại`, ly_do: "Loại do máy điền theo app Linh kiện. Loại quyết định thuế, cần người xác nhận.", viec: "loai_nguoi" })
+    : o({ k: "nguoi", l: "Người làm", tt: tep ? "tay" : "may", tom: `${d.ktv_id} · ${String(d.loai_nguoi ?? "").replace(/^\d+\.\s*/, "")}` });
+  nguoi.dong = [["Mã người", d.ktv_id ?? "—"], ["Tên", ns?.ten ?? c.ktv ?? "—"], ["Loại", d.loai_nguoi ?? "—"], ["Khu vực", ns?.lk_khu_vuc ?? "—"]];
+  B.push(nguoi);
+  const daTinh = td && (td.buoc || td.yeu_cau) ? "Máy đang tính lại" : null;
+
+  if (!trongBang && !tep) {
+    // KTV cong ty...: ca co trong ky nhung khong tinh o bang luong CTV / Tram
+    const khong = "không tính ở bảng CTV / Trạm";
+    for (const [x, y] of [["km", "Km"], ["cong_ca", "Công ca"], ["danh_sach", "Danh sách riêng"], ["kpi", "KPI"], ["tien", "Tiền của ca"]]) B.push(o({ k: x, l: y, tt: "chua", tom: khong, ly_do: `Người làm là ${d.loai_nguoi ?? "người chưa có loại"}. App đang tính lương CTV và Trạm.` }));
+  } else {
+    // 3 km
+    const nhapKm = !tep && d.km != null && d.nguon === "nguoi" && d.km !== d.km_may, coKm = lyDoRa.filter(laKm);
+    B.push(o({ k: "km", l: "Km", tt: d.km == null ? "thieu" : tep || nhapKm ? "tay" : d.viec_km ? "cho" : coKm.length && nguoiRa ? "tay" : "may", tom: d.km == null ? "chưa có km" : `${d.km.toLocaleString("vi-VN")} km${d.viec_km && coKm.some((x) => /ước/.test(x)) ? " (ước)" : ""}`,
+      boi: nhapKm || (coKm.length && nguoiRa) ? d.ra_boi : null, luc: nhapKm || (coKm.length && nguoiRa) ? d.ra_luc : null, viec: d.km == null || d.viec_km ? "km" : null,
+      ly_do: d.km == null ? "Chưa đo cặp điểm này nên tiền di chuyển đang là 0đ." : d.viec_km ? coKm.map((x) => (/ước/.test(x) ? "Chưa đo đúng cặp điểm này, máy lấy số giữa của các xã cùng huyện" : /^Km >/.test(x) ? `Quãng đường xa (${x}), nên kiểm lại` : x)).join(". ") || null : null,
+      dong: [["Từ", d.diem_di ?? "chưa có điểm xuất phát"], ["Đến", [d.xa, d.huyen, d.tinh].filter(Boolean).join(", ") || "—"], ["Km máy tra", d.km_may == null ? "—" : String(d.km_may)], ["Km đang dùng", d.km == null ? "—" : String(d.km)]] }));
+    // 4 cong ca
+    const vCc = (["dieu_hoa", "nap_gas", "cong_ca", "doanh_thu"] as const).find((x) => d[`viec_${x}`]) ?? null, dv = dh ? d.phan_loai_tngs : d.phan_loai, sv = dh ? d.su_vu_tngs : d.su_vu_1;
+    B.push(o({ k: "cong_ca", l: "Công ca", tt: !dv ? "thieu" : tep || nguoiRa ? "tay" : vCc ? "cho" : "may", tom: dvsv(dv, sv), boi: nguoiRa ? d.ra_boi : tuChot ? "Máy (hết hạn xác nhận)" : null, luc: d.trang_thai_ra ? d.ra_luc : null, viec: vCc ?? (!dv ? "cong_ca" : null),
+      ly_do: nguoiRa ? (d.trang_thai_ra === "giu_may" ? "Người xem xác nhận đúng như máy" : d.ly_do) : vCc ? [vCc === "doanh_thu" || d.viec_doanh_thu ? "Có tiền linh kiện nhưng đang tính Khảo sát" : "", ...lyDoRa.filter((x) => !laKm(x)).map((x) => (x === "Máy học chưa chắc" && d.tin_cay != null ? `Máy chỉ chắc ${pt(d.tin_cay)}` : x))].filter(Boolean).join(". ") : null,
+      dong: [["Máy chọn", `${dvsv(d.phan_loai_hoc ?? d.phan_loai_may, d.su_vu_hoc ?? d.su_vu_may)}${d.tin_cay != null ? ` (chắc ${pt(d.tin_cay)})` : ""}`], ["Theo quy tắc cũ", dvsv(d.phan_loai_may, d.su_vu_may)], ["Lỗi linh kiện", d.luu_y_lk ?? "—"], ["Cách xử lý KTV ghi", d.cach_xu_ly ?? "—"], ["Hình thức", d.hinh_thuc_bh ?? "—"], ["Mã dịch vụ", d.ma_dv ?? "—"]] }));
+    // 5 danh sach rieng
+    const co = [d.svip ? "SVIP" : "", d.cho_may === "Có vận chuyển" ? "chở máy" : "", d.di_2_lan === 2 ? "đi 2 lần" : "", low(d.loai_tru).startsWith("9.") ? "ca trùng, không tính" : "", d.khong_thuong_ca || d.khong_thuong ? "không thưởng" : "", d.thuong_bh019 > 0 ? "BH019" : "", d.gio_tru > 0 ? `trừ ${d.gio_tru} giờ` : "", d.tien_gas > 0 ? `gas ${tien(d.tien_gas)}` : ""].filter(Boolean);
+    const cho = gy.filter((x) => x.tra_loi == null), xong = gy.filter((x) => x.tra_loi != null), dsTay = String(d.ds_tay ?? "").split(",").filter((x) => x && x !== "cho_lk").length > 0;
+    B.push(o({ k: "danh_sach", l: "Danh sách riêng", tt: cho.length ? "cho" : tep || dsTay ? "tay" : "may", tom: cho.length ? `nghi ${cho.map((x) => TEN_DS[x.loai] ?? x.loai).join(", ")}` : co.join(", ") || "không thuộc", viec: cho.length ? "danh_sach" : null, boi: xong[0]?.boi ?? null, luc: xong[0]?.luc ?? null,
+      ly_do: cho.map((x) => `${x.ly_do}. Chưa trả lời thì không tính`).join(". ") || null, dong: [["Đang thuộc", co.join(", ") || "không"], ...xong.map((x): [string, string] => [`Hỏi: ${TEN_DS[x.loai] ?? x.loai}`, x.tra_loi === "co" ? "Có" : "Không"])] }));
+    // 6 KPI cua ca (KPI % la cua ca nguoi trong ky)
+    const b = k.tham_so_ky ? await napBangKpi(db, k.tham_so_ky) : null, g = b ? gioKpi({ ...d, hen_xu_ly: c.hen_xu_ly ?? null, doi_tac: c.kenh ?? null }, b.h) : null, han = b?.sla.get(`${low(d.khu_vuc)}|${low(b.loi.get(low(d.luu_y_lk)))}`) ?? null, kpi = l?.kpi as number | null | undefined;
+    if (rieng) B.push(o({ k: "kpi", l: "KPI", tt: "chua", ...RIENG }), o({ k: "tien", l: "Tiền của ca", tt: "chua", ...RIENG }));
+    else {
+    B.push(o({ k: "kpi", l: "KPI", tt: kpi == null ? "thieu" : tep || daNhapTay(d, "cho_lk") ? "tay" : "may", tom: kpi == null ? "người này chưa có KPI" : g == null ? `KPI ${pt(kpi)}` : dh ? gio(g) : han == null ? gio(g) : g <= han ? "đúng hạn" : `quá hạn ${gio(g - han)}`, ly_do: kpi == null ? "Chưa có KPI thì công ca và di chuyển ra 0đ." : null,
+      dong: [["Thời gian tính KPI", g == null ? "—" : gio(g)], ["Hạn xử lý", han == null ? "không xét" : gio(han)], ["Trong 24 giờ", g == null ? "—" : g <= 24 ? "Có" : "Không"], ["Trừ giờ chờ linh kiện", d.cho_lk_gio ? gio(d.cho_lk_gio) : "không"], ["Khách đánh giá", MUC_HL[c.hai_long] ?? "chưa có"], ["Lỗi lặp", c.lap_loi ? "Có" : "Không"], ["KPI của người này trong kỳ", kpi == null ? "—" : `${(Math.round(kpi * 1000) / 10).toLocaleString("vi-VN")}%`]] }));
+    // 7 tien
+    const gt = l ? JSON.parse(l.giai_thich ?? "{}") : {}, loai = low(d.loai_tru).startsWith("9.");
+    B.push(o({ k: "tien", l: "Tiền của ca", tt: !l ? (loai ? "may" : "thieu") : tep ? "tay" : "may", tom: !l ? (loai ? "0đ, ca loại trừ" : "chưa tính") : tien((l.sau_kpi ?? 0) + (l.thuong ?? 0)), luc: td?.xong_luc ?? null, boi: "Máy", ly_do: daTinh ?? ((gt.co ?? []).join(". ") || (!l && !loai ? "Ca chưa có trong bảng lương" : null)),
+      dong: !l ? [] : [["Di chuyển", `${tien(l.di_chuyen)}${gt.dai_km ? ` (${gt.dai_km}${gt.che_do_di_chuyen === "50" ? ", tính 50%" : gt.che_do_di_chuyen === "0d" ? ", không tính" : ""})` : ""}`], ["Công ca", tien(l.cong_ca)], ["Tổng trước KPI", tien(l.tong_truoc_kpi)], ["Nhân KPI", l.kpi == null ? "—" : `${(Math.round(l.kpi * 1000) / 10).toLocaleString("vi-VN")}%`], ["Sau KPI", tien(l.sau_kpi)], ["Thưởng hoàn thành sớm", tien(l.thuong)], ["Phí dịch vụ đã thu, trừ lại", tien(l.phi_dv_tru)]] }));
+    }
+  }
+  const khoa = moc.get("chi_khoa"), chot = moc.get("chot_bo_phan"), mocKhoa = MOC.find((m) => m.k === "chi_khoa")!;
+  B.push(o({ k: "chot", l: "Chốt kỳ", tt: khoa || chot ? "tay" : "chua", tom: khoa ? "đã khoá, đã chi" : chot ? "đã chốt bộ phận" : `hạn ${hanMoc(ky, mocKhoa.han).split("-").reverse().slice(0, 2).join("/")}`, boi: (khoa ?? chot)?.xong_boi ?? null, luc: (khoa ?? chot)?.xong_luc ?? null,
+    dong: MOC.map((m): [string, string] => { const x = moc.get(m.k); return [m.l, x ? `xong ${x.xong_luc.slice(0, 16)} · ${x.xong_boi}` : `hạn ${hanMoc(ky, m.han)}`]; }) }));
+  const can = B.filter((x) => x.tt === "cho" || x.tt === "thieu");
+  return { ky, id, ktv_id: d.ktv_id as string | null, ten: ns?.ten ?? null, san_pham: d.san_pham, hoan_thanh: d.hoan_thanh, buoc: B, con: can.length, may: B.filter((x) => x.tt === "may").length, tay: B.filter((x) => x.tt === "tay").length, tien: l ? (l.sau_kpi ?? 0) + (l.thuong ?? 0) : null,
+    trong_bang: trongBang, tep, dang_tinh: !!daTinh, khoa: khoa ? { luc: khoa.xong_luc, boi: khoa.xong_boi } : null, nhat_ky: hR.results };
+}
+/** Cac ky co ca nay (tim ca khong biet ky) */
+export const kyCuaCa = async (db: D1Database, id: string) => ((await db.prepare("SELECT k.ky FROM ky_luong k WHERE EXISTS (SELECT 1 FROM danh_gia_ca d WHERE d.ky = k.ky AND d.id = ?) ORDER BY k.ky DESC").bind(id).all()).results as { ky: string }[]).map((x) => x.ky);

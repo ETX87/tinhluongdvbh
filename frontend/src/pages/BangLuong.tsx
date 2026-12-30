@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
+import { MaCa } from "../components/MaCa";
 import { api, loiVN } from "../api/client";
 import { BangDemo, type CotBang } from "../gd/Bang";
 import { TheHop } from "../gd/Khoi";
@@ -112,7 +113,7 @@ function ChiTiet({ ktv, ky, ten, onClose }: { ktv: string; ky: string; ten: Reco
         </div>
         {moCa && <BangDemo id="luong-ca" lenTren={false} tieuDe="Ca" dong={d.ca} khoa={(r: any) => r.id} max={1000} tenFile={`luong-ca-${ktv}-${ky}`}
           cot={[
-            { k: "id", l: "Mã ca", t: "text", m: "title" },
+            { k: "id", l: "Mã ca", t: "text", m: "title", r: (r: any) => <MaCa id={r.id} ky={ky} /> },
             { k: "nhom", l: "Bảng", t: "set", m: "badge", v: (r: any) => (r.nhom === "DH" ? "Điều hoà" : "Lọc nước") },
             { k: "hoan_thanh", l: "Hoàn thành", t: "date", v: (r: any) => r.hoan_thanh?.slice(0, 10) ?? "", r: (r: any) => ngayDu(r.hoan_thanh) },
             { k: "phan_loai", l: "Phân loại công ca", t: "set", v: (r: any) => (r.nhom === "DH" ? r.phan_loai_tngs : r.phan_loai) ?? "" },

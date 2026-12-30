@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { MaCa } from "../components/MaCa";
 import { api } from "../api/client";
 import { BangDemo, type CotBang } from "../gd/Bang";
 import { useThanhTren } from "../gd/ThanhTren";
@@ -18,7 +19,7 @@ export default function CaKy() {
   const q = useQuery({ queryKey: ["ca", ky], queryFn: () => api.get<{ ca: Ca[] }>(`/ca?ky=${ky}`), enabled: !!ky });
   useThanhTren({ tieuDe: "Ca của kỳ", phu: ky ? kyNhan(ky) : undefined }, [ky]);
   const cot: CotBang<Ca>[] = [
-    { k: "id", l: "Mã ca", t: "text", m: "title" },
+    { k: "id", l: "Mã ca", t: "text", m: "title", r: (r) => <MaCa id={r.id} ky={r.ky} /> },
     { k: "ktv_id", l: "ID KTV", t: "text", m: "sub" },
     { k: "ktv", l: "KTV / CTV / Trạm", t: "text", r: (r) => gon(r.ktv) },
     { k: "kenh", l: "Kênh tiếp nhận", t: "set", v: (r) => r.kenh ?? "" },

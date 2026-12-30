@@ -7,6 +7,7 @@
  *  - chon nhieu (chon): o tick dau dong + "chon tat ca"; trang doc ds da chon de doi thanh viec.
  * Bang phan trang phia server: truyen `ngoai` (dong da loc san) - dot sau.
  */
+import { DongHien } from "../components/MaCa";
 import { Fragment, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { gocGd, KhungCtx, TamTruot, useChiemTb, useMayTinh, useTimKiem, useToast } from "./ThanhTren";
@@ -128,7 +129,9 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: a
 
   const rongTxt: ReactNode = q && !noq && dong.length ? <>Không có dòng nào khớp ô tìm “{q}” <button className="lnk" onClick={() => datQ("")}>Xoá ô tìm ×</button></>
     : trong ?? "Không có dòng nào khớp bộ lọc";
+  const dongHien = useRef<any[]>([]); dongHien.current = rs;
   return (
+    <DongHien.Provider value={dongHien}>
     <>
       {(() => {
         const ten = <><div className="sec">{tieuDe}</div>
@@ -219,6 +222,7 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: a
       {tam === "cot" && <ChonCot cot={cot} an={an} onXong={(a) => { setAn(a); localStorage.setItem(`bang-cot:${id}`, JSON.stringify(a)); localStorage.setItem(`bang-cot-biet:${id}`, JSON.stringify(cot.map((c) => c.k))); setTam(null); }} onClose={() => setTam(null)} />}
       {tam === "luu" && <BoLocLuu id={id} F={F} onApDung={(f) => { setF(f); setTam(null); }} onClose={() => setTam(null)} />}
     </>
+    </DongHien.Provider>
   );
 }
 

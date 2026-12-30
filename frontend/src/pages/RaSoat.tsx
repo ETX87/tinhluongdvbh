@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { MaCa } from "../components/MaCa";
 import { api, loiVN } from "../api/client";
 import { BangDemo, type CotBang } from "../gd/Bang";
 import { Kpi } from "../gd/Khoi";
@@ -61,7 +62,7 @@ export default function RaSoat({ viec, ten }: { viec?: string; ten?: string }) {
     try { const k = await api.post<any>(duong); toast(`${ten}: ${k.can_ra != null ? `${k.can_ra} ca cần rà` : `${k.so_ca} ca`}`); lamMoi(); } catch (e) { toast(loiVN(e)); } finally { setDang(false); }
   };
   const cot: CotBang<Ca>[] = [
-    { k: "id", l: "Mã ca", t: "text", m: "title" },
+    { k: "id", l: "Mã ca", t: "text", m: "title", r: (r) => <MaCa id={r.id} ky={ky} /> },
     { k: "ktv_id", l: "KTV / CTV / Trạm", t: "set", m: "sub", v: (r) => r.ktv_id ?? "" },
     { k: "can_ra", l: "Lý do cần rà", t: "set", m: "badge", v: (r) => (r.can_ra ?? "").split(" · ").filter(Boolean),
       r: (r) => (r.can_ra ? <span className="badge b-warn" title={r.can_ra}>{r.can_ra.split(" · ")[0]}{r.can_ra.includes(" · ") ? " +" + (r.can_ra.split(" · ").length - 1) : ""}</span> : <span className="muted">máy chốt</span>) },

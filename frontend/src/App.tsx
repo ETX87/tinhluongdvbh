@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { api, ApiLoi } from "./api/client";
 import { AppShell } from "./components/AppShell";
 import TienDoKy from "./pages/TienDoKy";
+import TrangCa from "./pages/TrangCa";
 import ViecTong, { ViecNhanh } from "./pages/ViecCho";
 import CaKy from "./pages/CaKy";
 import BangLuong, { DoiChieu } from "./pages/BangLuong";
@@ -75,6 +76,7 @@ function AppChinh() {
         <Route path="/luong" element={<BangLuong />} />
         <Route path="/doi-chieu" element={<DoiChieu />} />
         <Route path="/ca" element={<CaKy />} />
+        <Route path="/ca/:id" element={<TrangCa />} />
         <Route path="/nhat-ky" element={<NhatKy />} />
         <Route path="/tham-so" element={<MaDichVu />} />
         <Route path="/tham-so/tieu-chuan" element={<MaTieuChuan />} />

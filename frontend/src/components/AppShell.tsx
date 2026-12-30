@@ -7,6 +7,7 @@ import { KhungCtx, TamTruot, type CauHinhTren } from "../gd/ThanhTren";
 import { APP_VERSION } from "../version";
 import { ChonKy, useKy } from "../lib/ky";
 import { MenuViec } from "./MenuViec";
+import { duongCa, dsCaDuyet } from "./MaCa";
 import { useViec } from "../lib/viec";
 import { coQuyen, TEN_VAI_TRO, type Me, type Quyen } from "../lib/quyen";
 
@@ -67,8 +68,9 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
   const qs = ky ? `?ky=${ky}` : "";
   const ctx = useMemo(() => ({ datTren: setTren, q, datQ: setQ, datDock, toast }), [q, datDock, toast]);
 
-  const conOn = (to: string) => loc.pathname === to;
-  const laViec = loc.pathname.startsWith("/viec"), kvQs = new URLSearchParams(loc.search).get("kv");
+  const conOn = (to: string) => loc.pathname === to || (to === "/ca" && loc.pathname.startsWith("/ca/"));
+  // trang 1 ca: giu nguyen menu cua noi vua mo ca
+  const laCa = loc.pathname.startsWith("/ca/"), laViec = loc.pathname.startsWith("/viec") || (laCa && dsCaDuyet().ve.startsWith("/viec")), kvQs = new URLSearchParams(loc.search).get("kv");
   const goc = laViec ? NAV[0] : NAV.find((n) => n.con.some((c) => conOn(c.to))) ?? NAV[0];
   const viec = useViec();
   const soCuaToi = viec.data?.vai.find((v) => v.vai_tro === me.vai_tro && v.k !== "quan_tri")?.so ?? viec.data?.tong ?? 0;
@@ -83,7 +85,7 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
   const moKq = (l: string, x: any) => {
     setTnMo(false);
     if (l === "Nhân sự") { setQ(x.id); nav(`/nhan-su${qs}`); }
-    else if (l === "Ca") { setQ(x.id); nav(`/ca?ky=${x.ky}`); }
+    else if (l === "Ca") { setQ(""); nav(duongCa(x.id, x.ky)); }
     else if (l === "Mã dịch vụ") { setQ(x.ma); nav(`/tham-so${qs}`); }
   };
 
