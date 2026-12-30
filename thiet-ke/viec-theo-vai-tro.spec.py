@@ -79,7 +79,7 @@ MB2 = ('<div class="mb"><div class="top"><span>SC0000001 ⧉ ↗</span>' + CAM("
        + '</div><div class="dg"><span><b>6 · KPI</b><br><small>đúng hạn, trong 24h</small></span>' + XANH("máy chốt") + '</div></div><div class="ft"><span>‹ Ca trước</span><span class="on">Đúng, giữ như máy</span><span>Ca sau ›</span></div></div>')
 
 BRD = {
-    "ten": "Việc chờ theo vai trò và tiến độ từng ca", "ban": 1, "ngay": "30/12/2026", "lan": "đầy đủ", "ma_may": "TDH-060", "thay": "Bản đầu", "trang_thai": "Chờ chốt",
+    "ten": "Việc chờ theo vai trò và tiến độ từng ca", "ban": 2, "ngay": "30/12/2026", "lan": "đầy đủ", "ma_may": "TDH-060", "thay": "Thay bản 1", "trang_thai": "Đã chốt · đang làm, chưa lên bản thật",
     "phu": "App Tính lương BO Bảo hành › mục mới <b>Việc chờ</b>. Tên người, mã ca, mã đơn trong hình là minh hoạ. Số việc chờ là số đếm thật của kỳ 11/2026 trên bản thật, ngày 30/12/2026.",
     "hien_trang": [
         "Menu đang xếp theo <b>màn hình</b> (15 mục ở Kỳ lương), không theo người dùng. Muốn biết việc của mình phải mở từng màn rồi lọc.",
@@ -130,26 +130,24 @@ BRD = {
     ],
     "phan_quyen": {"tieu_de": "Vai trò, nhánh việc và quyền", "cot": ["Vai trò trên menu", "Nhánh việc (xếp theo hạn)", "Đang chờ T11", "Quyền hiện nay → đổi"],
                    "dong": [["<b>Làm lương</b>", "Người chưa có trong danh sách · chưa xác nhận loại · phản hồi CTV / Trạm · chốt, trình EO, gửi bảng lương · máy báo lỗi", "6", "Giữ nguyên"],
-                            ["<b>Giám sát</b>", "Công ca · nạp gas · điều hoà · km · chở máy, 2 lần, ca trùng · doanh thu cần xem", "1.674", "Là vai trò “Rà công ca” đang có, đổi tên hiển thị (câu 1)"],
-                            ["<b>B2B</b>", "Thưởng BH019 / ATG", "0", "Giữ nguyên"], ["<b>Đào tạo</b>", "Bài test · đào tạo", "280", "Đang chỉ xem → <b>cho nhập 2 chỉ tiêu này</b> (câu 5)"],
+                            ["<b>Giám sát</b>", "Công ca · nạp gas · điều hoà · km · chở máy, 2 lần, ca trùng · doanh thu cần xem", "1.674", "Là vai trò “Rà công ca” đang có, đổi tên hiển thị"],
+                            ["<b>B2B</b>", "Thưởng BH019 / ATG", "0", "Giữ nguyên"], ["<b>Đào tạo</b>", "Bài test · đào tạo", "280", "Đang chỉ xem → <b>cho nhập 2 chỉ tiêu này</b>"],
                             ["<b>KSNB</b>", "Thẻ phạt chờ chốt · giải trình mới", "0", "Giữ nguyên"], ["<b>Quản lý duyệt</b>", "Đò phà chờ duyệt · Q3 chờ duyệt", "0", "Giữ nguyên"],
                             ["<b>HCNS</b>", "Các khoản trừ · kiểm bảng lương · ghi nhận đã chi", "chưa nạp", "Giữ nguyên"], ["<b>Quản trị</b>", "Tài khoản chờ duyệt · lỗi hệ thống", "0", "Giữ nguyên, thấy mọi vai trò"]]},
     "anh_huong": [
         ("Không thay đổi", "Cách tính lương, KPI, luồng tự chạy, 8 mốc và hạn. Các màn cũ và đường dẫn cũ vẫn dùng được. Đối chiếu T10 vẫn phải 0đ."),
-        ("Thay đổi", "Màn mở đầu là Việc chờ. Mã ca ở mọi bảng bấm được. Vai trò Đào tạo được nhập 2 chỉ tiêu (nếu chốt câu 5)."),
+        ("Thay đổi", "Màn mở đầu là Việc chờ. Mã ca ở mọi bảng bấm được. Vai trò Đào tạo được nhập 2 chỉ tiêu."),
         ("Hệ thống liên quan", "Chỉ mở đường dẫn sang DVBH, không cần DVBH sửa gì. Không thêm khoá."),
         ("Chi phí", "Không phát sinh dịch vụ ngoài."),
         ("Thời gian", "Khoảng 2 giờ làm của Claude, chia 5 phần, mỗi phần 1 commit: (1) đếm việc + menu · (2) trang ca 8 bước · (3) xử lý tại chỗ · (4) mã sao chép + link · (5) khoá có lý do + kiểm thử. Chưa tính thời gian chờ chốt."),
         ("Cách kiểm", "Số ở menu = số dòng khi bấm vào, đủ 8 vai trò. Tổng không đếm trùng. Mỗi trạng thái bước thử 1 ca thật. Sai vai trò thì máy chủ chặn. Người mới nhìn 1 ca nói đúng bước đang thiếu trong 3 giây. Điện thoại 390px không tràn."),
     ],
-    "xin_chot": [
-        "<b>Giám sát xem ca nào?</b>" + ab("A · Mọi giám sát thấy tất cả", "Mở ra thấy cả 1.674 việc toàn quốc.", "Không ai biết phần nào của mình.",
-                                          "B · Mỗi giám sát thấy khu vực của mình", "Giám sát miền Bắc 1 chỉ thấy việc của KTV khu vực đó; Quản trị thấy hết.", "Rõ trách nhiệm; cần anh/chị gửi danh sách giám sát – khu vực.")
-        + "Em đề xuất <b>B</b>. Anh/chị chọn A hay B?",
-        "<b>Nhánh “Doanh thu” của Giám sát gồm gì?</b> A: chỉ đơn Q3 có cảnh báo (Q3 chưa bật nên hiện là 0). B: thêm ca có doanh thu không khớp công ca, ví dụ có tiền linh kiện mà máy xếp Khảo sát. Em đề xuất <b>B</b>.",
-        "<b>Có cho xem việc của vai trò khác không?</b> A: chỉ thấy vai trò của mình. B: thấy số của mọi vai trò nhưng chỉ xử lý được việc của mình. Em đề xuất <b>B</b>, đúng ý bấm vai trò nào cũng xem được khối lượng.",
-        "<b>Ca máy đã chốt, có cần người xác nhận không?</b> A: phải xác nhận từng ca. B: không cần, nhưng bấm vào vẫn đánh giá Đúng / Sai được. Em đề xuất <b>B</b>, giữ hướng tự động 100%.",
-        "<b>Đào tạo tự nhập bài test và đào tạo?</b> A: vẫn gửi file cho Làm lương. B: Đào tạo nhập hoặc tải file ngay ở việc của mình. Em đề xuất <b>B</b>.",
-        "<b>Số trên menu tính cho kỳ nào?</b> A: cộng mọi kỳ chưa khoá. B: theo kỳ đang chọn, có dấu nhắc nếu kỳ khác còn việc. Em đề xuất <b>B</b>, để T10 và T11 không lẫn nhau.",
-    ],
+    "da_chot": {"ngay": "30/12/2026", "y": [
+        "Mỗi giám sát chỉ thấy và chỉ xử lý ca của <b>khu vực mình</b> (MB1–MB3, MN1–MN3, lấy từ app Linh kiện); Quản trị gán khu vực ở màn Tài khoản. Chưa gán thì thấy tất cả.",
+        "Nhánh Doanh thu của Giám sát gồm <b>cảnh báo Q3</b> và <b>ca có doanh thu không khớp công ca</b> (có tiền linh kiện mà xếp Khảo sát).",
+        "Ai cũng <b>xem được</b> số việc của mọi vai trò, nhưng chỉ xử lý được việc của mình.",
+        "Ca máy đã chốt <b>không cần</b> người xác nhận, vẫn bấm đánh giá Đúng / Sai được.",
+        "<b>Đào tạo</b> tự nhập hoặc tải file bài test và đào tạo.",
+        "Số trên menu theo <b>kỳ đang chọn</b>, có nhắc nếu kỳ khác còn việc."]},
+    "ban_cu": ['<a href="viec-theo-vai-tro-v1.html">bản 1 (30/12/2026)</a>'],
 }

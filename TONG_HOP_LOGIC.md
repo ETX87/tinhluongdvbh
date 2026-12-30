@@ -490,3 +490,9 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 - Lỗi: thử lại sau 2, 4, 8… phút, tối đa 1 giờ; quá 8 lần thì 6 giờ 1 lần. Kỳ đã khoá không bao giờ tính lại.
 - Km chưa đo = trung vị các xã cùng huyện đã đo từ cùng điểm xuất phát. Điều hoà: máy ra "Bảo hành tại nhà / Không" hoặc không ra gì thì tính là "Khảo sát".
 - Chưa có nguồn tự động: bài test, đào tạo, thẻ phạt, truy thu / truy lĩnh, cọc, Q3.
+
+## Việc chờ theo vai trò (v0.030)
+- 1 ca chờ xem = máy đánh dấu cần rà, chưa ai xác nhận. Nhánh của Giám sát: công ca chưa chắc, nạp gas, điều hoà, km (ước, xa, thiếu), gợi ý chở máy / 2 lần / trùng, doanh thu không khớp (có tiền linh kiện mà xếp Khảo sát), cảnh báo Q3 chặn duyệt.
+- Đào tạo: người chưa có bài test, đào tạo. Làm lương: người chưa có trong danh sách, chưa xác nhận loại, máy lỗi, phản hồi, mốc chờ đánh dấu. HCNS: kỳ chưa có khoản trừ, kiểm lương, chưa ghi nhận chi. KSNB: thẻ chưa chốt. Quản lý duyệt: đò phà, Q3.
+- Hạn của nhánh = hạn của mốc. Kỳ đã khoá không còn việc. Việc chờ không chặn lương.
+- Giám sát có khu vực: chỉ thấy và chỉ sửa ca của người thuộc khu vực đó (theo app Linh kiện). Chưa gán = tất cả.

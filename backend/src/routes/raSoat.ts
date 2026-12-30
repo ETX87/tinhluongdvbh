@@ -8,6 +8,8 @@ import { boDoanDv, hocDv, type MoHinhDv } from "../lib/hocDichVu";
 import { vaoBangLuongDH, vaoBangLuongLN } from "../lib/tinhLuong";
 import { mangVe } from "../lib/thuong";
 import { ghiNhatKy } from "../lib/nhatKy";
+import { caNgoaiKv, dkKv, DK_CA, laNhanhCa } from "../lib/viecCho";
+import { kvGhi, kvXem } from "./viecCho";
 import { capNhatSvip, hocDanhSach, lapGoiY } from "../lib/danhSachCa";
 import { datHanNeuChua, demCho, giaHan, tuChot } from "../lib/choXacNhan";
 
@@ -184,12 +186,15 @@ export function dangKyRaSoat(r: Hono<{ Bindings: Env }>, _ghi?: unknown) {
   r.get("/ra-soat", async (c: C) => {
     const ky = c.req.query("ky");
     if (!kyHopLe(ky)) return c.json({ error: "KY_SAI" }, 400);
-    const tatCa = c.req.query("tat_ca") === "1";
+    // ?viec= : dung dieu kien cua nhanh viec tren menu (lib/viecCho.ts) -> so dong = so tren menu
+    const viec = c.req.query("viec"), tatCa = c.req.query("tat_ca") === "1";
+    if (viec && !laNhanhCa(viec)) return c.json({ error: "THAM_SO_SAI" }, 400);
+    const loc = laNhanhCa(viec) ? ` AND ${DK_CA[viec]}` : tatCa ? "" : " AND d.can_ra IS NOT NULL";
     const rs = (await c.env.DB.prepare(
       `SELECT id, ktv_id, loai_nguoi, dhkk, loai_tru, san_pham, luu_y_lk, cach_xu_ly, hinh_thuc_bh, dt_lk, phi_dv, km, km_may, diem_di, xa, tinh, huyen, hoan_thanh,
               dmx_thay_loi, vung, khu_vuc, ma_dv,
               phan_loai_may, su_vu_may, phan_loai_hoc, su_vu_hoc, tin_cay, phan_loai, su_vu_1, phan_loai_tngs, su_vu_tngs, diem_rui_ro, can_ra, trang_thai_ra, ra_boi, ra_luc, ly_do, nguon
-       FROM danh_gia_ca WHERE ky = ? ${tatCa ? "" : "AND can_ra IS NOT NULL"} ORDER BY diem_rui_ro DESC`).bind(ky).all()).results as any[];
+       FROM danh_gia_ca d WHERE d.ky = ?${loc}${dkKv(kvXem(c))} ORDER BY diem_rui_ro DESC`).bind(ky).all()).results as any[];
     const rows = rs.filter((x) => tatCa ? nhanLN(x) || vaoBangLuongDH(x) : true);
     const lc = await c.env.DB.prepare("SELECT DISTINCT json_extract(gia_tri,'$.dich_vu') AS dv, json_extract(gia_tri,'$.su_vu') AS sv FROM bang_tra WHERE bang = 'loi_lk'").all();
     const dv = [...new Set((lc.results as any[]).map((x) => x.dv).filter(Boolean).concat(["Khảo sát", "Bảo hành tại nhà", "Lắp đặt", "Sửa quầy kệ"]))].sort();
@@ -226,6 +231,7 @@ export function dangKyRaSoat(r: Hono<{ Bindings: Env }>, _ghi?: unknown) {
   r.post("/ra-soat/giu", async (c: C) => {
     const b = await c.req.json<{ ky: string; ids: string[] }>();
     if (!kyHopLe(b.ky) || !b.ids?.length) return c.json({ error: "THAM_SO_SAI" }, 400);
+    if (await caNgoaiKv(c.env.DB, b.ky, b.ids, kvGhi(c))) return c.json({ error: "NGOAI_KHU_VUC" }, 403);
     const n = await ghiRa(c, b.ky, b.ids, (x) => ({ phan_loai: x.phan_loai_hoc ?? x.phan_loai_may ?? x.phan_loai, su_vu_1: x.su_vu_hoc ?? x.su_vu_may ?? x.su_vu_1, trang_thai_ra: "giu_may", nguon: "nguoi" }),
       "Rà ngoại lệ: giữ kết quả máy", null);
     return c.json({ ok: true, so_ca: n });
@@ -235,6 +241,7 @@ export function dangKyRaSoat(r: Hono<{ Bindings: Env }>, _ghi?: unknown) {
     const b = await c.req.json<{ ky: string; ids: string[]; phan_loai: string; su_vu_1: string; ly_do: string }>();
     if (!kyHopLe(b.ky) || !b.ids?.length || !b.phan_loai || !b.su_vu_1) return c.json({ error: "THAM_SO_SAI" }, 400);
     if (!String(b.ly_do ?? "").trim()) return c.json({ error: "CAN_LY_DO" }, 400);
+    if (await caNgoaiKv(c.env.DB, b.ky, b.ids, kvGhi(c))) return c.json({ error: "NGOAI_KHU_VUC" }, 403);
     const n = await ghiRa(c, b.ky, b.ids, () => ({ phan_loai: b.phan_loai, su_vu_1: b.su_vu_1, trang_thai_ra: "da_sua", nguon: "nguoi" }),
       "Rà ngoại lệ: sửa đánh giá ca", b.ly_do.trim());
     return c.json({ ok: true, so_ca: n });
@@ -244,6 +251,7 @@ export function dangKyRaSoat(r: Hono<{ Bindings: Env }>, _ghi?: unknown) {
   r.post("/ra-soat/km", async (c: C) => {
     const b = await c.req.json<{ ky: string; ids: string[]; km: number; ly_do?: string }>();
     if (!kyHopLe(b.ky) || !b.ids?.length || !(typeof b.km === "number" && b.km >= 0 && b.km < 2000)) return c.json({ error: "THAM_SO_SAI" }, 400);
+    if (await caNgoaiKv(c.env.DB, b.ky, b.ids, kvGhi(c))) return c.json({ error: "NGOAI_KHU_VUC" }, 403);
     const db = c.env.DB;
     const k = await db.prepare("SELECT tham_so_ky FROM ky_luong WHERE ky = ?").bind(b.ky).first<{ tham_so_ky: string | null }>();
     const ds = (await db.prepare("SELECT id, km, diem_di, xa, huyen, tinh FROM danh_gia_ca WHERE ky = ?1 AND id IN (SELECT value FROM json_each(?2))").bind(b.ky, JSON.stringify(b.ids)).all()).results as any[];

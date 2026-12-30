@@ -66,12 +66,12 @@ const CAN_THE_PHAT = /^\/the-phat\//;
 /** Tai khoan da duyet + co vai tro; kiem quyen theo phuong thuc + duong dan. Tai khoan bootstrap tu thanh Admin o lan dau. */
 export async function daDuyet(c: Context<{ Bindings: Env }>, next: Next) {
   const email = c.get("email");
-  let row = await c.env.DB.prepare("SELECT email, ten, vai_tro, trang_thai_duyet FROM users WHERE email = ?").bind(email).first<AppUser>();
+  let row = await c.env.DB.prepare("SELECT email, ten, vai_tro, trang_thai_duyet, khu_vuc FROM users WHERE email = ?").bind(email).first<AppUser>();
   if (!row) {
     const boot = email === c.env.BOOTSTRAP_ADMIN_EMAIL;
     await c.env.DB.prepare("INSERT INTO users (email, vai_tro, trang_thai_duyet) VALUES (?, ?, ?)")
       .bind(email, boot ? "Admin" : null, boot ? "Da duyet" : "Cho duyet").run();
-    row = { email, ten: null, vai_tro: boot ? "Admin" : null, trang_thai_duyet: boot ? "Da duyet" : "Cho duyet" };
+    row = { email, ten: null, vai_tro: boot ? "Admin" : null, trang_thai_duyet: boot ? "Da duyet" : "Cho duyet", khu_vuc: null };
   }
   if (row.trang_thai_duyet !== "Da duyet" || !VAI_TRO.includes(row.vai_tro as any)) return c.json({ error: "CHUA_DUOC_CAP_QUYEN" }, 403);
   c.set("user", row);

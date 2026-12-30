@@ -7,6 +7,8 @@ import { DON_GIA_NHAN } from "../lib/thamSo";
 import { ghiNhatKy } from "../lib/nhatKy";
 import { layCaKy } from "../lib/layCa";
 import { dangKyTuDong } from "./tuDong";
+import { dangKyViecCho } from "./viecCho";
+import { KHU_VUC } from "../lib/viecCho";
 import { batTuDong, buocCanChay, yeuCauTinhLai } from "../lib/tuDong";
 import { dangKyLuong } from "./luong";
 import { dangKyRaSoat, hocTuKy } from "./raSoat";
@@ -72,6 +74,7 @@ dangKyDuyetQ3(r, ghiNhatKy);
 dangKyNhanSu(r, ghiNhatKy);
 dangKyKpi(r, ghiNhatKy);
 dangKyTuDong(r, ghiNhatKy);
+dangKyViecCho(r);
 
 // ---------- Ky luong ----------
 r.get("/ky", async (c) => {
@@ -216,33 +219,34 @@ r.get("/tim-nhanh", async (c) => {
 
 // ---------- Tai khoan (chi Admin - session.ts) ----------
 const TRANG_THAI = ["Cho duyet", "Da duyet", "Khoa"];
+const ghepKv = (v: unknown) => { const s = (Array.isArray(v) ? v : []).filter((x): x is string => KHU_VUC.includes(x)); return s.length ? `,${[...new Set(s)].join(",")},` : null; };
 r.get("/tai-khoan", async (c) => {
   const rs = await c.env.DB.prepare(
-    `SELECT u.email, u.ten, u.vai_tro, u.trang_thai_duyet, u.tao_luc, u.duyet_boi, u.duyet_luc,
+    `SELECT u.email, u.ten, u.vai_tro, u.trang_thai_duyet, u.khu_vuc, u.tao_luc, u.duyet_boi, u.duyet_luc,
             (SELECT MAX(luc) FROM login_log l WHERE l.email = u.email) AS dang_nhap_cuoi,
             (SELECT COUNT(*) FROM login_log l WHERE l.email = u.email) AS so_lan
      FROM users u ORDER BY CASE u.trang_thai_duyet WHEN 'Cho duyet' THEN 0 WHEN 'Da duyet' THEN 1 ELSE 2 END, u.email`).all();
-  return c.json({ rows: rs.results, vai_tro: VAI_TRO });
+  return c.json({ rows: rs.results, vai_tro: VAI_TRO, ds_kv: KHU_VUC });
 });
 r.post("/tai-khoan", async (c) => {
-  const b = await c.req.json<{ email: string; ten?: string; vai_tro: string }>();
+  const b = await c.req.json<{ email: string; ten?: string; vai_tro: string; khu_vuc?: string[] }>();
   const email = String(b.email ?? "").trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return c.json({ error: "EMAIL_SAI" }, 400);
   if (!VAI_TRO.includes(b.vai_tro as any)) return c.json({ error: "VAI_TRO_SAI" }, 400);
   if (await c.env.DB.prepare("SELECT 1 FROM users WHERE email = ?").bind(email).first()) return c.json({ error: "DA_CO_TAI_KHOAN" }, 409);
-  await c.env.DB.prepare("INSERT INTO users (email, ten, vai_tro, trang_thai_duyet, duyet_boi, duyet_luc) VALUES (?, ?, ?, 'Da duyet', ?, ?)")
-    .bind(email, b.ten?.trim() || null, b.vai_tro, nguoi(c), nowVN()).run();
+  await c.env.DB.prepare("INSERT INTO users (email, ten, vai_tro, trang_thai_duyet, duyet_boi, duyet_luc, khu_vuc) VALUES (?, ?, ?, 'Da duyet', ?, ?, ?)")
+    .bind(email, b.ten?.trim() || null, b.vai_tro, nguoi(c), nowVN(), ghepKv(b.khu_vuc)).run();
   await ghiNhatKy(c.env.DB, { nguoi: nguoi(c), hanh_dong: "Thêm tài khoản", doi_tuong: email, sau: { vai_tro: b.vai_tro } });
   return c.json({ ok: true });
 });
 r.put("/tai-khoan/:email", async (c) => {
   const email = decodeURIComponent(c.req.param("email")).toLowerCase();
-  const b = await c.req.json<{ vai_tro?: string | null; trang_thai_duyet?: string; ten?: string }>();
+  const b = await c.req.json<{ vai_tro?: string | null; trang_thai_duyet?: string; ten?: string; khu_vuc?: string[] }>();
   const db = c.env.DB;
-  const cu = await db.prepare("SELECT email, ten, vai_tro, trang_thai_duyet FROM users WHERE LOWER(email) = ?").bind(email).first<any>();
+  const cu = await db.prepare("SELECT email, ten, vai_tro, trang_thai_duyet, khu_vuc FROM users WHERE LOWER(email) = ?").bind(email).first<any>();
   if (!cu) return c.json({ error: "KHONG_TIM_THAY" }, 404);
   const moi = { ten: b.ten !== undefined ? (b.ten.trim() || null) : cu.ten, vai_tro: b.vai_tro !== undefined ? b.vai_tro : cu.vai_tro,
-    trang_thai_duyet: b.trang_thai_duyet ?? cu.trang_thai_duyet };
+    trang_thai_duyet: b.trang_thai_duyet ?? cu.trang_thai_duyet, khu_vuc: b.khu_vuc !== undefined ? ghepKv(b.khu_vuc) : cu.khu_vuc };
   if (moi.vai_tro !== null && !VAI_TRO.includes(moi.vai_tro)) return c.json({ error: "VAI_TRO_SAI" }, 400);
   if (!TRANG_THAI.includes(moi.trang_thai_duyet)) return c.json({ error: "TRANG_THAI_SAI" }, 400);
   if (moi.trang_thai_duyet === "Da duyet" && !moi.vai_tro) return c.json({ error: "CAN_CHON_VAI_TRO" }, 400);
@@ -254,10 +258,10 @@ r.put("/tai-khoan/:email", async (c) => {
     if ((n?.n ?? 0) <= 1) return c.json({ error: "CAN_IT_NHAT_1_ADMIN" }, 409);
   }
   const doiDuyet = moi.trang_thai_duyet !== cu.trang_thai_duyet || moi.vai_tro !== cu.vai_tro;
-  await db.prepare(`UPDATE users SET ten = ?, vai_tro = ?, trang_thai_duyet = ?${doiDuyet ? ", duyet_boi = ?, duyet_luc = ?" : ""} WHERE email = ?`)
-    .bind(...[moi.ten, moi.vai_tro, moi.trang_thai_duyet, ...(doiDuyet ? [nguoi(c), nowVN()] : []), cu.email]).run();
+  await db.prepare(`UPDATE users SET ten = ?, vai_tro = ?, trang_thai_duyet = ?, khu_vuc = ?${doiDuyet ? ", duyet_boi = ?, duyet_luc = ?" : ""} WHERE email = ?`)
+    .bind(...[moi.ten, moi.vai_tro, moi.trang_thai_duyet, moi.khu_vuc, ...(doiDuyet ? [nguoi(c), nowVN()] : []), cu.email]).run();
   await ghiNhatKy(db, { nguoi: nguoi(c), hanh_dong: "Phân quyền tài khoản", doi_tuong: cu.email,
-    truoc: { vai_tro: cu.vai_tro, trang_thai_duyet: cu.trang_thai_duyet }, sau: { vai_tro: moi.vai_tro, trang_thai_duyet: moi.trang_thai_duyet } });
+    truoc: { vai_tro: cu.vai_tro, trang_thai_duyet: cu.trang_thai_duyet, khu_vuc: cu.khu_vuc }, sau: { vai_tro: moi.vai_tro, trang_thai_duyet: moi.trang_thai_duyet, khu_vuc: moi.khu_vuc } });
   return c.json({ ok: true });
 });
 

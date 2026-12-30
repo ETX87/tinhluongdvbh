@@ -1,5 +1,17 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-30 – TDH-060 · v0.030 · Phần 1/5: mục "Việc chờ" theo vai trò (chưa deploy)
+
+**Yêu cầu nguyên văn:** "Chốt cả 6 câu" (BRD `thiet-ke/viec-theo-vai-tro.html`, lên bản 2)
+**Các phần:** (1) đếm việc + menu theo vai trò — **xong** · (2) trang ca 8 bước · (3) xử lý tại chỗ, Đào tạo tự nhập · (4) mã sao chép + link gốc · (5) khoá có lý do + kiểm thử toàn bộ.
+**Đã làm:** migration 0023 (khu vực của tài khoản, 2 chỉ mục đếm việc); `lib/viecCho.ts`, đường `/viec-cho`; mục Việc chờ đứng đầu app, màn "Tất cả việc chờ" xếp theo mốc M1–M8; vai trò "Rà công ca" hiển thị là "Giám sát"; màn Tài khoản có ô Khu vực giám sát.
+- **Who:** mọi vai trò xem được số của mọi vai trò; Giám sát đã gán khu vực thì chỉ thấy và chỉ sửa ca khu vực mình. **When:** mở app là vào đây. **Where:** Việc chờ › vai trò › nhánh việc.
+- **What:** mỗi nhánh có số đang chờ, đỏ = quá hạn, cam = còn hạn, ✓ = hết; hạn gần xếp trên. **Why:** trước đây phải mở từng màn mới biết việc của mình.
+- **How:** bấm vai trò để xổ nhánh, bấm nhánh ra đúng danh sách; "Tất cả việc chờ" cho biết không làm thì sao. Sửa ca ngoài khu vực thì báo lỗi và không ghi gì.
+**Kiểm thử (ca T11 thật, bản sao ở máy):** 30 / 30: số trên menu = số dòng ở mọi nhánh, đếm không trùng 1.695 ca, mọi ca cần rà đều nằm ở ít nhất 1 nhánh, cộng 6 khu vực = tất cả, chặn sửa ngoài khu vực, kỳ khoá thì hết việc; đếm mất 0,14 giây; giao diện 1440 và 390px; typecheck, build đạt.
+**Đổi so với BRD:** km còn 279 (BRD ghi 287 do cộng trùng); nhánh Doanh thu có 40 ca có tiền linh kiện mà xếp Khảo sát.
+**Còn dở:** phần 2–5; danh sách giám sát – khu vực; duyệt để lên bản thật.
+
 ## 2026-12-30 – TDH-060 · BRD bản 1 "Việc chờ theo vai trò và tiến độ từng ca" (tài liệu, chưa sửa code)
 
 **Yêu cầu nguyên văn:** "1. tôi muốn app thân thiện hơn với người dùng. chúng ta xác định app sẽ có những vai trò nào thao tác => ta tách từng vai trò riêng trên menu => bên nhánh nhỏ của vai trò đó sẽ chia theo các việc cần làm: ví dụ giám sát (x6) : nhánh dưới : doanh thu (x2), công ca (x4).... sắp xếp theo lần lượt theo mốc thời gian chờ xử lý: như vậy có thể nhanh chóng ấn vào 1 vai trò để xem khối lượng công việc đang chờ họ. ngoài ra vẫn có 1 mục tổng: ấn vào sẽ hiện tương tự nhưng là tổng tất cả, sắp xếp theo luồng xử lý. 2. Logic tất cả các số liệu ID để có nút copy bên cạnh, có linh đầu phải hiện link liên kết đến dữ liệu gốc. cần cập nhật số liệu nào thì dẫn đến giao diện chứa nhiệm vụ cần thao tác đó để có thể xử lý luôn. => mở 1 ca, trong 1-3s là phải biết ca đó tiến độ xử lý đến đâu, còn thiếu bước nào, bước nào đã chốt (do tự động hay do chốt tay) => ấn vào các nút này là cho phép xử lý hoặc đánh giá => nếu bị khóa.. thì sẽ phải hiện cảnh báo, lý do."

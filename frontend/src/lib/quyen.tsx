@@ -1,10 +1,10 @@
 /** Phan quyen phia giao dien - ban sao coQuyen() o backend/src/middleware/session.ts (doi 1 ben phai doi ben kia). Server van chan khi thieu quyen. */
 import { createContext, useContext } from "react";
 
-export interface Me { email: string; ten: string | null; vai_tro: string | null; trang_thai_duyet: string }
+export interface Me { email: string; ten: string | null; vai_tro: string | null; trang_thai_duyet: string; khu_vuc?: string | null }
 export const VAI_TRO = ["Admin", "Lam luong", "Ra cong ca", "HCNS", "KSNB", "B2B", "Dao tao", "Duyet", "Xem"] as const;
 export const TEN_VAI_TRO: Record<string, string> = {
-  Admin: "Quản trị", "Lam luong": "Làm lương", "Ra cong ca": "Rà công ca", HCNS: "HCNS", KSNB: "CSKH / KSNB", B2B: "B2B", "Dao tao": "Đào tạo", Duyet: "Quản lý duyệt", Xem: "Chỉ xem",
+  Admin: "Quản trị", "Lam luong": "Làm lương", "Ra cong ca": "Giám sát", HCNS: "HCNS", KSNB: "CSKH / KSNB", B2B: "B2B", "Dao tao": "Đào tạo", Duyet: "Quản lý duyệt", Xem: "Chỉ xem",
 };
 export const TEN_TRANG_THAI: Record<string, string> = { "Cho duyet": "Chờ duyệt", "Da duyet": "Đang dùng", Khoa: "Đã khoá" };
 export type Quyen = "xem" | "nhap" | "quan_tri" | "ra_soat" | "khoan" | "do_pha" | "ds_ca" | "moc" | "chi" | "phan_hoi" | "the_phat" | "q3_duyet";

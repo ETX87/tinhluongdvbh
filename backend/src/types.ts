@@ -28,6 +28,8 @@ export interface AppUser {
   ten: string | null;
   vai_tro: string | null;
   trang_thai_duyet: string;
+  /** Khu vuc cua giam sat, vd ",MB1,MB2,"; null = thay tat ca (lib/viecCho.ts) */
+  khu_vuc: string | null;
 }
 
 declare module "hono" {

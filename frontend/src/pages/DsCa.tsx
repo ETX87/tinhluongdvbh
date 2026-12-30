@@ -7,6 +7,7 @@ import { ThanhViec } from "../components/ThanhViec";
 import { VaiTroToi } from "../lib/quyen";
 import { gioDu, kyNhan, useKy } from "../lib/ky";
 import { docFile, taiMau } from "../lib/docExcel";
+import { useKv } from "../lib/viec";
 
 interface Dong { khoa: string; loai: string; ma: string; ktv_id: string | null; gia_tri: unknown; hoan_thanh: string | null; tu: string }
 interface GoiY { khoa: string; ma: string; loai: string; diem: number; ly_do: string; ktv_id: string | null; hoan_thanh: string | null; san_pham: string | null; loai_yeu_cau: string | null; luu_y_lk: string | null; cach_xu_ly: string | null }
@@ -15,7 +16,7 @@ interface Dl { rows: Dong[]; loai: Record<string, Loai>; loai_duoc_sua: string[]
 const MAP: Record<string, string> = { "Mã ca / ID KTV": "ma", "Mã": "ma", "Loại": "loai", "Giá trị": "gia_tri", "Ghi chú": "ghi_chu" };
 
 /** Danh sach theo ca (SVIP, khong thuong, thuong BH019 / ATG, phong ban, cho may, 2 lan, ca trung, gas DH...) - thay cac sheet nhap tay. */
-export default function DsCa() {
+export default function DsCa({ nghiTruoc, ten }: { nghiTruoc?: boolean; ten?: string }) {
   const { ky } = useKy();
   const qc = useQueryClient();
   const toast = useToast();
@@ -23,17 +24,17 @@ export default function DsCa() {
   const [chon, setChon] = useState<Set<string | number>>(new Set());
   const [tam, setTam] = useState<null | "them">(null);
   const [loi, setLoi] = useState<{ ten: string; ds: { dong: number; loi: string }[]; so: number } | null>(null);
-  const [tab, setTab] = useState<"co" | "nghi">("co");
-  const g = useQuery({ queryKey: ["ds-ca", "goi-y", ky], queryFn: () => api.get<{ rows: GoiY[] }>(`/ds-ca/goi-y?ky=${ky}`), enabled: !!ky });
+  const [tab, setTab] = useState<"co" | "nghi">(nghiTruoc ? "nghi" : "co"), { thamSo: kvTs } = useKv();
+  const g = useQuery({ queryKey: ["ds-ca", "goi-y", ky, kvTs], queryFn: () => api.get<{ rows: GoiY[] }>(`/ds-ca/goi-y?ky=${ky}${nghiTruoc ? kvTs : ""}`), enabled: !!ky });
   const nghi = g.data?.rows ?? [];
   const doiTab = (k: "co" | "nghi") => { setTab(k); setChon(new Set()); };
   const q = useQuery({ queryKey: ["ds-ca", ky], queryFn: () => api.get<Dl>(`/ds-ca?ky=${ky}`), enabled: !!ky });
   const d = q.data, L = d?.loai ?? {};
   const sua = (d?.loai_duoc_sua.length ?? 0) > 0 && !d?.khoa;
-  useThanhTren({ tieuDe: "Danh sách theo ca", phu: ky ? kyNhan(ky) + (d?.khoa ? " · đã khoá" : "") : undefined,
+  useThanhTren({ tieuDe: ten ?? "Danh sách theo ca", phu: ky ? kyNhan(ky) + (d?.khoa ? " · đã khoá" : "") : undefined,
     truoc: <span className="seg" style={{ flex: "none" }}>{([["co", "Đang có"], ["nghi", `Máy nghi ngờ (${nghi.length})`]] as const).map(([k, l]) =>
-      <button key={k} className={tab === k ? "on" : ""} onClick={() => doiTab(k)}>{l}</button>)}</span> }, [ky, d?.khoa, tab, nghi.length]);
-  const lamMoi = () => { setChon(new Set()); qc.invalidateQueries({ queryKey: ["ds-ca"] }); };
+      <button key={k} className={tab === k ? "on" : ""} onClick={() => doiTab(k)}>{l}</button>)}</span> }, [ky, d?.khoa, tab, nghi.length, ten]);
+  const lamMoi = () => { setChon(new Set()); qc.invalidateQueries({ queryKey: ["ds-ca"] }); qc.invalidateQueries({ queryKey: ["viec-cho"] }); };
   const ghi = async (dong: unknown[], nguon: string) => {
     try { const k = await api.post<{ so_dong: number; so_ca: number }>("/ds-ca/ghi", { ky, nguon, dong });
       toast(`Đã ghi ${k.so_dong} dòng (${k.so_ca} ca) — chạy lại Máy đề xuất / Tính lương`); setLoi(null); lamMoi(); return true; }

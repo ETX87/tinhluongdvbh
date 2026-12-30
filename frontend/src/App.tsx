@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { api, ApiLoi } from "./api/client";
 import { AppShell } from "./components/AppShell";
 import TienDoKy from "./pages/TienDoKy";
+import ViecTong, { ViecNhanh } from "./pages/ViecCho";
 import CaKy from "./pages/CaKy";
 import BangLuong, { DoiChieu } from "./pages/BangLuong";
 import RaSoat from "./pages/RaSoat";
@@ -56,7 +57,10 @@ function AppChinh() {
   return (
     <MeCtx.Provider value={u}><AppShell me={u}>
       <Routes>
-        <Route path="/" element={<TienDoKy />} />
+        <Route path="/" element={<VeViecCho />} />
+        <Route path="/viec" element={<ViecTong />} />
+        <Route path="/viec/:nhanh" element={<ViecNhanh quanTri={u.vai_tro === "Admin"} />} />
+        <Route path="/tien-do" element={<TienDoKy />} />
         <Route path="/ra-soat" element={<RaSoat />} />
         <Route path="/khoan" element={<Khoan />} />
         <Route path="/do-pha" element={<DoPha />} />
@@ -80,11 +84,14 @@ function AppChinh() {
         <Route path="/nhan-su" element={<NhanSu />} />
         <Route path="/nguon" element={<NguonDuLieu />} />
         <Route path="/tai-khoan" element={<ChiQuanTri><TaiKhoan /></ChiQuanTri>} />
-        <Route path="*" element={<TienDoKy />} />
+        <Route path="*" element={<VeViecCho />} />
       </Routes>
     </AppShell></MeCtx.Provider>
   );
 }
+
+/** Mo app -> vao thang Viec cho, giu ?ky= */
+const VeViecCho = () => <Navigate to={`/viec${useLocation().search}`} replace />;
 
 function ChiQuanTri({ children }: { children: JSX.Element }) {
   return useQuyen().quanTri ? children : <div className="gd-p"><div className="empty">Chỉ Quản trị xem được màn này.</div></div>;

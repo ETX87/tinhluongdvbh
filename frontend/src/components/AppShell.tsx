@@ -6,14 +6,17 @@ import { I } from "../lib/icons";
 import { KhungCtx, TamTruot, type CauHinhTren } from "../gd/ThanhTren";
 import { APP_VERSION } from "../version";
 import { ChonKy, useKy } from "../lib/ky";
+import { MenuViec } from "./MenuViec";
+import { useViec } from "../lib/viec";
 import { coQuyen, TEN_VAI_TRO, type Me, type Quyen } from "../lib/quyen";
 
 /** Menu 2 cap: cot 1 = nhom (icon), cot 2 = muc con. Giu ?ky=&den= khi chuyen man. */
 interface MucCon { to: string; label: string; icon: keyof typeof I; nhom?: string; quyen?: Quyen; dem?: "duyet" }
 interface MucGoc { to: string; label: string; icon: keyof typeof I; con: MucCon[] }
 export const NAV: MucGoc[] = [
-  { to: "/", label: "Kỳ lương", icon: "calendar", con: [
-    { to: "/", label: "Tiến độ kỳ", icon: "trend" },
+  { to: "/viec", label: "Việc chờ", icon: "bell", con: [{ to: "/viec", label: "Tất cả việc chờ", icon: "bell" }] },
+  { to: "/tien-do", label: "Kỳ lương", icon: "calendar", con: [
+    { to: "/tien-do", label: "Tiến độ kỳ", icon: "trend" },
     { to: "/ra-soat", label: "Rà ngoại lệ", icon: "filter" },
     { to: "/kpi", label: "KPI", icon: "trend" },
     { to: "/khoan", label: "Các khoản theo người", icon: "clipboard" },
@@ -65,11 +68,14 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
   const ctx = useMemo(() => ({ datTren: setTren, q, datQ: setQ, datDock, toast }), [q, datDock, toast]);
 
   const conOn = (to: string) => loc.pathname === to;
-  const goc = NAV.find((n) => n.con.some((c) => conOn(c.to))) ?? NAV[0];
+  const laViec = loc.pathname.startsWith("/viec"), kvQs = new URLSearchParams(loc.search).get("kv");
+  const goc = laViec ? NAV[0] : NAV.find((n) => n.con.some((c) => conOn(c.to))) ?? NAV[0];
+  const viec = useViec();
+  const soCuaToi = viec.data?.vai.find((v) => v.vai_tro === me.vai_tro && v.k !== "quan_tri")?.so ?? viec.data?.tong ?? 0;
   const mucDang = goc.con.find((c) => conOn(c.to));
   const tieuDe = tren?.tieuDe ?? mucDang?.label ?? "Tính lương BO";
   const ten = me.ten ?? me.email;
-  const demMuc = (_c: MucCon) => 0;
+  const demMuc = (c: MucCon) => (c.to === "/viec" ? soCuaToi : 0);
   const hien = (c: MucCon) => !c.quyen || coQuyen(me.vai_tro, c.quyen);
 
   const tim = useQuery({ queryKey: ["tim-nhanh", q], queryFn: () => api.get<{ nhom: { l: string; ds: any[] }[] }>(`/tim-nhanh?q=${encodeURIComponent(q.trim())}`),
@@ -104,7 +110,7 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
 
           <aside className="side gd-p" aria-label={`Menu ${goc.label}`}>
             <div className="shd"><b>{goc.label}</b><button className="icb c2t" onClick={() => setC2An((v) => { localStorage.setItem("c2-an", v ? "0" : "1"); return !v; })} title="Thu gọn cột">«</button></div>
-            {goc.con.filter(hien).map((c) => { const CI = I[c.icon]; const n = demMuc(c); return (
+            {laViec ? <MenuViec me={me} qs={qs + (qs && kvQs ? `&kv=${encodeURIComponent(kvQs)}` : "")} /> : goc.con.filter(hien).map((c) => { const CI = I[c.icon]; const n = demMuc(c); return (
               <Link key={c.to} to={c.to + qs} className={`it${conOn(c.to) ? " on" : ""}`}><CI /><span className="l">{c.label}</span>{n > 0 && <span className="n red">{n}</span>}</Link>); })}
           </aside>
 

@@ -9,6 +9,8 @@ import type { Hono, Context } from "hono";
 import type { Env } from "../types";
 import { kyHopLe, nowVN, kyKhoa } from "../lib/ky";
 import { daNhapTay, LOAI_GOI_Y } from "../lib/danhSachCa";
+import { caNgoaiKv, dkKv } from "../lib/viecCho";
+import { kvGhi, kvXem } from "./viecCho";
 
 type C = Context<{ Bindings: Env }>;
 const CA_TRUNG = "9. Ca Trùng, lặp, loại trừ";
@@ -81,7 +83,7 @@ export function dangKyDsCa(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Databas
     const ky = c.req.query("ky");
     if (!kyHopLe(ky)) return c.json({ error: "KY_SAI" }, 400);
     const rs = (await c.env.DB.prepare(`SELECT g.id AS ma, g.loai, g.diem, g.ly_do, d.ktv_id, d.hoan_thanh, d.san_pham, d.loai_yeu_cau, d.luu_y_lk, d.cach_xu_ly FROM goi_y_ca g JOIN danh_gia_ca d ON d.ky = g.ky AND d.id = g.id
-      WHERE g.ky = ? AND g.tra_loi IS NULL ORDER BY g.loai, g.diem DESC`).bind(ky).all()).results as any[];
+      WHERE g.ky = ? AND g.tra_loi IS NULL${dkKv(kvXem(c))} ORDER BY g.loai, g.diem DESC`).bind(ky).all()).results as any[];
     return c.json({ rows: rs.map((x) => ({ ...x, khoa: `${x.loai}|${x.ma}` })) });
   });
 
@@ -110,6 +112,7 @@ export function dangKyDsCa(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Databas
       if (!v.ok) { loi.push({ dong: so, loi: v.loi }); return; }
       ghi.push({ ids, loai, gia: v.gia, ma: String(d.ma) });
     });
+    if (!loi.length && (await caNgoaiKv(db, b.ky, ghi.flatMap((g) => g.ids), kvGhi(c)))) return c.json({ error: "NGOAI_KHU_VUC" }, 403);
     if (loi.length) return c.json({ error: "DU_LIEU_LOI", loi: loi.slice(0, 200), so_loi: loi.length }, 400);
     const st: D1PreparedStatement[] = [];
     for (const g of ghi) for (const id of g.ids) {

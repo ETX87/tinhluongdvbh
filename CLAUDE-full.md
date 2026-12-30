@@ -1,5 +1,12 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## Việc chờ theo vai trò (v0.030, TDH-060, 30/12/2026, chưa deploy)
+
+- `lib/viecCho.ts`: `VAI`, `NHANH` (vai → nhánh, mốc, hậu quả), `DK_CA` (điều kiện SQL từng nhánh theo ca). Menu đếm bằng `DK_CA`, `/ra-soat?viec=` lọc cũng bằng `DK_CA`. Thêm lý do cần rà mới ở `deXuat` thì ca tự rơi vào `cong_ca`.
+- Chỉ mục riêng `idx_dgc_cho`, `idx_dgc_dt_lech` (migration 0023) để đếm mỗi phút không quét cả kỳ; đổi điều kiện thì giữ vế khớp chỉ mục.
+- Khu vực: `users.khu_vuc` dạng `,MB1,MB2,`, so với `nhan_su.lk_khu_vuc`. `kvXem` (đọc) và `kvGhi` (ghi) ở `routes/viecCho.ts`; mọi đường ghi theo ca của Giám sát phải gọi `caNgoaiKv`.
+- Giao diện: `lib/viec.tsx`, `components/MenuViec.tsx`, `pages/ViecCho.tsx` (`ViecNhanh` = nhánh → màn dùng lại). `/` chuyển sang `/viec`; Tiến độ kỳ ở `/tien-do`.
+
 ## Luồng tự chạy (v0.029, TDH-060, 30/12/2026)
 
 - `lib/tuDong.ts`: bảng `tu_dong` 1 dòng / kỳ. Cron mỗi phút chạy đúng 1 bước của 1 kỳ (khoá `dang_tu`, treo quá 10 phút coi như chết). `buocCanChay(duong)` = đường ghi nào phải chạy lại từ bước nào; middleware ở `routes/api.ts` gọi `yeuCauTinhLai` sau khi ghi thành công. Thêm đường ghi mới có ảnh hưởng lương thì PHẢI thêm vào `buocCanChay`.

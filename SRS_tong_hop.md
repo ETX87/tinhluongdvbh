@@ -105,3 +105,8 @@ Mọi vai trò đã duyệt đều xem được các màn (gồm bảng lương)
 - Lỗi: thử lại sau 2, 4, 8… phút, tối đa 1 giờ; quá 8 lần thì 6 giờ 1 lần. Kỳ đã khoá không bao giờ tính lại.
 - Km chưa đo = trung vị các xã cùng huyện đã đo từ cùng điểm xuất phát. Điều hoà: máy ra "Bảo hành tại nhà / Không" hoặc không ra gì thì tính là "Khảo sát".
 - Chưa có nguồn tự động: bài test, đào tạo, thẻ phạt, truy thu / truy lĩnh, cọc, Q3.
+
+## Việc chờ theo vai trò (chốt 30/12/2026, đặc tả `thiet-ke/viec-theo-vai-tro.html` bản 2)
+- Mở app vào thẳng Việc chờ; menu theo vai trò, nhánh theo việc, có số đang chờ, hạn gần xếp trên. Có mục tổng xếp theo 8 mốc của kỳ.
+- Ai cũng xem được số của mọi vai trò, chỉ xử lý việc của mình. Giám sát giới hạn theo khu vực. Ca máy đã chốt không bắt buộc xác nhận.
+- Số theo kỳ đang chọn, nhắc khi kỳ khác còn việc. Đào tạo tự nhập bài test và đào tạo (phần 3).

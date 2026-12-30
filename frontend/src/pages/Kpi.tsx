@@ -25,14 +25,14 @@ const TU_DVBH = ["hai_long", "lap", "hen_lich"];
 const nguonSo = (o: Record<string, unknown> | null | undefined, k: string, may: boolean, dvbh = TU_DVBH) => (may ? "máy tính từ ca" : ((o?.tay as string[]) ?? []).includes(k) ? "người nạp" : dvbh.includes(k) ? (o?.[k] == null ? "chưa có từ DVBH" : "từ DVBH") : "nạp file");
 
 /** KPI CTV / Tram: phan may tinh tu ca + phan nap file (backend routes/kpi.ts, lib/kpiNguon.ts, lib/kpi.ts) */
-export default function Kpi() {
+export default function Kpi({ viec, ten }: { viec?: "bai_test" | "dao_tao"; ten?: string }) {
   const { ky } = useKy();
   const { nhap } = useQuyen();
   const toast = useToast(), qc = useQueryClient(), file = useRef<HTMLInputElement>(null);
   const [xem, setXem] = useState<Dong | null>(null), [ban, setBan] = useState(false), [loi, setLoi] = useState<{ ten: string; ds: { dong: number; loi: string }[]; so: number } | null>(null);
   const q = useQuery({ queryKey: ["kpi", ky], queryFn: () => api.get<Dl>(`/ky/${ky}/kpi`), enabled: !!ky });
-  const d = q.data, rows = d?.rows ?? [], coKpi = rows.filter((r) => so(r.kpi)), tb = coKpi.length ? coKpi.reduce((s, r) => s + r.kpi!, 0) / coKpi.length : null, sua = nhap && !!d && !d.khoa && !d.tu_file;
-  useThanhTren({ tieuDe: "KPI", phu: ky ? kyNhan(ky) + (d?.tu_file ? " · nạp từ file đã chốt" : d?.khoa ? " · đã khoá" : "") : undefined }, [ky, d?.tu_file, d?.khoa]);
+  const d = q.data, rows = (d?.rows ?? []).filter((r) => !viec || (r.ln && r.ln[viec] == null)), coKpi = rows.filter((r) => so(r.kpi)), tb = coKpi.length ? coKpi.reduce((s, r) => s + r.kpi!, 0) / coKpi.length : null, sua = nhap && !!d && !d.khoa && !d.tu_file;
+  useThanhTren({ tieuDe: ten ?? "KPI", phu: ky ? kyNhan(ky) + (d?.tu_file ? " · nạp từ file đã chốt" : d?.khoa ? " · đã khoá" : "") : undefined }, [ky, d?.tu_file, d?.khoa, ten]);
   const lamMoi = () => qc.invalidateQueries({ queryKey: ["kpi"] });
   const tinh = async () => {
     if (ban) return;

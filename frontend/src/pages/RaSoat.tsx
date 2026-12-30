@@ -7,6 +7,7 @@ import { TamTruot, useThanhTren, useToast } from "../gd/ThanhTren";
 import { ThanhViec } from "../components/ThanhViec";
 import { useQuyen, VaiTroToi } from "../lib/quyen";
 import { gioDu, kyNhan, tien, useKy } from "../lib/ky";
+import { useKv } from "../lib/viec";
 
 interface Ca {
   id: string; ktv_id: string | null; loai_nguoi: string | null; dhkk: string | null; san_pham: string | null; luu_y_lk: string | null; cach_xu_ly: string | null;
@@ -29,9 +30,9 @@ const khacMay = (r: Ca) => !laDH(r) && ((r.phan_loai ?? "") !== (deXuat(r)[0] ??
 const pct = (x: number | null) => (x == null ? "—" : `${Math.round(x * 100)}%`);
 
 /** Ra ngoai le (moc 3): TNGS / Thien / Minh Anh chi xem ca may danh dau, giu hoac sua co ly do. */
-export default function RaSoat() {
+export default function RaSoat({ viec, ten }: { viec?: string; ten?: string }) {
   const { ky } = useKy();
-  const { raSoat, nhap } = useQuyen();
+  const { raSoat, nhap } = useQuyen(), { thamSo: kvTs } = useKv();
   const qc = useQueryClient();
   const toast = useToast();
   const [tab, setTab] = useState<"can" | "tat">("can");
@@ -40,17 +41,17 @@ export default function RaSoat() {
   const [sua, setSua] = useState<string[] | null>(null);
   const [dang, setDang] = useState(false);
   const [km, setKm] = useState<string[] | null>(null);
-  const q = useQuery({ queryKey: ["ra-soat", ky, tab], queryFn: () => api.get<{ rows: Ca[]; lua_chon: { dich_vu: string[]; su_vu: string[] }; cho: Cho }>(`/ra-soat?ky=${ky}${tab === "tat" ? "&tat_ca=1" : ""}`), enabled: !!ky });
+  const q = useQuery({ queryKey: ["ra-soat", ky, tab, viec, kvTs], queryFn: () => api.get<{ rows: Ca[]; lua_chon: { dich_vu: string[]; su_vu: string[] }; cho: Cho }>(`/ra-soat?ky=${ky}${viec ? `&viec=${viec}` : tab === "tat" ? "&tat_ca=1" : ""}${viec ? kvTs : ""}`), enabled: !!ky });
   const rows = q.data?.rows ?? [];
   const daRa = rows.filter((r) => r.trang_thai_ra === "giu_may" || r.trang_thai_ra === "da_sua").length, cho = q.data?.cho, choXn = cho ? cho.cho - cho.thieu_so : 0;
   const quaHan = !!cho?.han && cho.han.slice(0, 10) < new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
   const [doiHan, setDoiHan] = useState(false);
   const doiTab = (k: "can" | "tat") => { setTab(k); setChon(new Set()); };
-  useThanhTren({ tieuDe: "Rà ngoại lệ", phu: ky ? kyNhan(ky) : undefined,
-    truoc: <span className="seg" style={{ flex: "none" }}>{([["can", "Cần rà"], ["tat", "Tất cả"]] as const).map(([k, l]) =>
-      <button key={k} className={tab === k ? "on" : ""} onClick={() => doiTab(k)}>{l}</button>)}</span> }, [tab, ky]);
+  useThanhTren({ tieuDe: ten ?? "Rà ngoại lệ", phu: ky ? kyNhan(ky) : undefined,
+    truoc: viec ? undefined : <span className="seg" style={{ flex: "none" }}>{([["can", "Cần rà"], ["tat", "Tất cả"]] as const).map(([k, l]) =>
+      <button key={k} className={tab === k ? "on" : ""} onClick={() => doiTab(k)}>{l}</button>)}</span> }, [tab, ky, viec, ten]);
   const lyDoDs = useMemo(() => [...new Set(rows.flatMap((r) => (r.can_ra ?? "").split(" · ").filter(Boolean)))], [rows]);
-  const lamMoi = () => { setChon(new Set()); qc.invalidateQueries({ queryKey: ["ra-soat"] }); qc.invalidateQueries({ queryKey: ["ky"] }); };
+  const lamMoi = () => { setChon(new Set()); qc.invalidateQueries({ queryKey: ["ra-soat"] }); qc.invalidateQueries({ queryKey: ["ky"] }); qc.invalidateQueries({ queryKey: ["viec-cho"] }); };
   const giu = async (ids: string[]) => {
     try { const k = await api.post<{ so_ca: number }>("/ra-soat/giu", { ky, ids }); toast(`Đã giữ kết quả máy cho ${k.so_ca} ca — nhớ Tính lại lương`); lamMoi(); setMo(null); }
     catch (e) { toast(loiVN(e)); }
@@ -88,25 +89,25 @@ export default function RaSoat() {
   const ids = [...chon].map(String);
   return (
     <div className="gd-p">
-      <div className="g5" style={{ marginBottom: 10 }}>
+      {!viec && <div className="g5" style={{ marginBottom: 10 }}>
         <Kpi l={tab === "can" ? "Ca cần rà" : "Ca CTV / Trạm"} v={tien(rows.length)} s={tab === "can" ? "máy đánh dấu" : "lọc nước + điều hoà"} />
         <Kpi l="Chờ xác nhận" v={tien(choXn)} s={cho?.han ? `${quaHan ? "đã hết hạn" : "hạn"} ${ngayVN(cho.han)}` : "chưa đặt hạn"} cls={choXn ? "cam" : "ok"} />
         <Kpi l="Chờ bổ sung" v={tien(cho?.thieu_so ?? 0)} s="thiếu km / chưa có đề xuất" cls={cho?.thieu_so ? "cam" : "ok"} />
         <Kpi l="Người đã xác nhận" v={tien(daRa)} s={cho?.tu_chot ? `máy tự chốt ${tien(cho.tu_chot)}` : undefined} />
         <Kpi l="Khác máy đề xuất" v={tien(rows.filter(khacMay).length)} s="kết quả đang khác máy" />
-      </div>
-      {tab === "can" && lyDoDs.length > 0 && <p className="ghichu" style={{ margin: "0 2px 8px" }}>
+      </div>}
+      {!viec && tab === "can" && lyDoDs.length > 0 && <p className="ghichu" style={{ margin: "0 2px 8px" }}>
         Ca không nằm trong danh sách này do máy chốt. Hết hạn mà chưa ai xác nhận thì tính theo đề xuất của máy, trừ ca thiếu km hoặc máy chưa có đề xuất. Lý do: {lyDoDs.map((l) => `${l} (${rows.filter((r) => (r.can_ra ?? "").includes(l)).length})`).join(" · ")}.
       </p>}
-      <BangDemo id={`ra-soat-${tab}`} cot={cot} dong={rows} tieuDe={tab === "can" ? "Ca cần rà" : "Tất cả ca"} khoa={(r) => r.id}
+      <BangDemo id={viec ? `viec-${viec}` : `ra-soat-${tab}`} cot={cot} dong={rows} tieuDe={viec ? "Đang chờ" : tab === "can" ? "Ca cần rà" : "Tất cả ca"} khoa={(r) => r.id}
         chon={raSoat ? chon : undefined} onChon={raSoat ? setChon : undefined} bam={(r) => setMo(r)} soDongTrang={[20, 50, 100, 200, 500]} tenFile={`ra-soat-${ky}-${tab}`}
         anMacDinh={["hinh_thuc_bh", "phi_dv", "san_pham", "tinh", "hoan_thanh", "ra_boi", "ly_do", "diem_rui_ro", "km_may", "diem_di"]}
-        trong={q.isLoading ? "Đang tải…" : "Chưa có danh sách — bấm Máy đề xuất ở thanh dưới"} />
-      {(raSoat || nhap) && <ThanhViec buoc={chon.size ? `Đã chọn ${chon.size} ca` : "Mốc 3 · Rà ngoại lệ"} buocXanh={chon.size > 0} vaiTro={<VaiTroToi />}
+        trong={q.isLoading ? "Đang tải…" : viec ? "Hết việc ở nhánh này" : "Chưa có danh sách — bấm Máy đề xuất ở thanh dưới"} />
+      {(raSoat || nhap) && <ThanhViec buoc={chon.size ? `Đã chọn ${chon.size} ca` : (ten ?? "Mốc 3 · Rà ngoại lệ")} buocXanh={chon.size > 0} vaiTro={<VaiTroToi />}
         moTa={chon.size ? "Giữ kết quả máy hoặc sửa dịch vụ / sự vụ (có lý do)" : "Tick ca để giữ / sửa hàng loạt · bấm 1 ca để xem cách xử lý đầy đủ"}
-        chinh={chon.size && raSoat ? { label: "Giữ như máy", onClick: () => giu(ids) } : nhap ? { label: dang ? "Đang chạy…" : "Máy đề xuất", onClick: () => chay(`/ky/${ky}/de-xuat`, "Máy đề xuất") } : null}
+        chinh={chon.size && raSoat ? { label: "Giữ như máy", onClick: () => giu(ids) } : nhap && !viec ? { label: dang ? "Đang chạy…" : "Máy đề xuất", onClick: () => chay(`/ky/${ky}/de-xuat`, "Máy đề xuất") } : null}
         phu={chon.size && raSoat ? [{ label: "Sửa thành…", onClick: () => setSua(ids) }, { label: "Nhập km…", onClick: () => setKm(ids) }, { label: "Bỏ chọn", onClick: () => setChon(new Set()) }]
-          : nhap ? [...(cho?.han ? [{ label: "Đổi hạn xác nhận…", onClick: () => setDoiHan(true) }] : []), { label: "Học mô hình từ kỳ này", onClick: () => chay(`/ky/${ky}/hoc-mo-hinh`, "Đã học") }] : []} />}
+          : nhap && !viec ? [...(cho?.han ? [{ label: "Đổi hạn xác nhận…", onClick: () => setDoiHan(true) }] : []), { label: "Học mô hình từ kỳ này", onClick: () => chay(`/ky/${ky}/hoc-mo-hinh`, "Đã học") }] : []} />}
       {mo && <TamTruot tieuDe={<>{mo.id} · {mo.ktv_id}</>} onClose={() => setMo(null)} rong={720}
         ft={raSoat ? <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end", width: "100%" }}>
           <button className="btn" onClick={() => setMo(null)}>Đóng</button>

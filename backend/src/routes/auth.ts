@@ -54,7 +54,7 @@ app.get("/dev-login", async (c) => {
 app.post("/logout", (c) => { deleteCookie(c, SESSION_COOKIE, { path: "/" }); return c.json({ ok: true }); });
 
 app.get("/me", verifySessionMiddleware, async (c) => {
-  const u = await c.env.DB.prepare("SELECT email, ten, vai_tro, trang_thai_duyet FROM users WHERE email = ?").bind(c.get("email")).first();
+  const u = await c.env.DB.prepare("SELECT email, ten, vai_tro, trang_thai_duyet, khu_vuc FROM users WHERE email = ?").bind(c.get("email")).first();
   return c.json({ user: u ?? { email: c.get("email"), ten: null, vai_tro: null, trang_thai_duyet: "Cho duyet" } });
 });
 

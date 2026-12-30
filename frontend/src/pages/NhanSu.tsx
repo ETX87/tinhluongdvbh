@@ -6,7 +6,7 @@ import { Kpi } from "../gd/Khoi";
 import { TamTruot, useThanhTren, useToast } from "../gd/ThanhTren";
 import { ThanhViec } from "../components/ThanhViec";
 import { VaiTroToi, useQuyen } from "../lib/quyen";
-import { gioDu, ngayDu } from "../lib/ky";
+import { gioDu, ngayDu, useKy } from "../lib/ky";
 
 interface Ns { id: string; ten: string | null; loai: string | null; mien: string | null; tinh: string | null; email: string | null; tinh_trang: string | null;
   ma_ns: string | null; ma_nv: string | null; ma_hd: string | null; truong_nhom: string | null; huyen_nha: string | null; xa_nha: string | null; dia_chi_nha: string | null;
@@ -16,13 +16,14 @@ interface Dl { rows: Ns[]; loai: string[]; co_khoa: boolean; lan_cuoi: { luc: st
 const VAI: Record<string, string> = { KTV: "KTV", CTV: "CTV", Tram: "Trạm", "Ve tinh": "Vệ tinh" };
 const so = (n: number) => n.toLocaleString("vi-VN");
 
-export default function NhanSu() {
+export default function NhanSu({ viec, ten }: { viec?: string; ten?: string }) {
   const { nhap } = useQuyen();
   const toast = useToast(), qc = useQueryClient();
   const [chon, setChon] = useState<Set<string | number>>(new Set()), [sua, setSua] = useState<Ns[] | "moi" | null>(null), [ban, setBan] = useState(false);
   const q = useQuery({ queryKey: ["nhan-su"], queryFn: () => api.get<Dl>("/nhan-su") });
-  const d = q.data, rows = d?.rows ?? [], dem = (l: string) => rows.filter((x) => x.lech.includes(l)).length, ds = rows.filter((x) => chon.has(x.id));
-  const lamMoi = () => { setSua(null); setChon(new Set()); qc.invalidateQueries({ queryKey: ["nhan-su"] }); };
+  const { ky } = useKy(), la = useQuery({ queryKey: ["nguoi-la", ky], queryFn: () => api.get<{ rows: { id: string; so_ca: number }[]; cho_loai: string[] }>(`/viec-cho/nguoi?ky=${ky}`), enabled: !!viec && !!ky });
+  const d = q.data, rows = (d?.rows ?? []).filter((x) => viec !== "loai_nguoi" || !!la.data?.cho_loai.includes(x.id)), dem = (l: string) => rows.filter((x) => x.lech.includes(l)).length, ds = rows.filter((x) => chon.has(x.id));
+  const lamMoi = () => { setSua(null); setChon(new Set()); qc.invalidateQueries({ queryKey: ["nhan-su"] }); qc.invalidateQueries({ queryKey: ["nguoi-la"] }); qc.invalidateQueries({ queryKey: ["viec-cho"] }); };
   const capNhat = async () => {
     if (ban) return;
     setBan(true);
@@ -30,7 +31,7 @@ export default function NhanSu() {
     catch (e) { toast(loiVN(e)); }
     finally { setBan(false); lamMoi(); }
   };
-  useThanhTren({ tieuDe: "KTV / CTV / Trạm" }, []);
+  useThanhTren({ tieuDe: ten ?? "KTV / CTV / Trạm" }, [ten]);
   const cot: CotBang<Ns>[] = [
     { k: "id", l: "ID (user DVBH)", t: "text", m: "title" },
     { k: "ten", l: "Tên", t: "text", m: "sub" },
@@ -56,6 +57,11 @@ export default function NhanSu() {
   ];
   return (
     <div className="gd-p">
+      {viec === "nguoi_la" && <div className="card" style={{ marginBottom: 10 }}>
+        <b>{la.data?.rows.length ? `${la.data.rows.length} người có ca trong kỳ nhưng chưa có trong danh sách` : "Không còn ai thiếu trong danh sách"}</b>
+        {!!la.data?.rows.length && <><p className="ghichu" style={{ margin: "4px 0 8px" }}>Ca của họ không vào lương. Bấm <b>Cập nhật từ Linh kiện</b> ở thanh dưới; nếu vẫn thiếu thì thêm người với đúng ID dưới đây.</p>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{la.data.rows.map((x) => <span key={x.id} className="badge b-warn">{x.id} · {so(x.so_ca)} ca</span>)}</div></>}
+      </div>}
       <div className="g5" style={{ marginBottom: 10 }}>
         <Kpi l="Người trong danh sách" v={so(rows.length)} s={d?.lan_cuoi?.ket_qua === "ok" ? `Linh kiện ${gioDu(d.lan_cuoi.luc)}` : "chưa cập nhật từ Linh kiện"} />
         <Kpi l="Chờ xác nhận loại" v={so(dem("Chờ xác nhận loại"))} s="người mới có ca, loại do máy điền" cls={dem("Chờ xác nhận loại") ? "cam" : "ok"} />
