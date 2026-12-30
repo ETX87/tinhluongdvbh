@@ -1,5 +1,13 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-30 – TDH-060 · BRD bản 1 "Việc chờ theo vai trò và tiến độ từng ca" (tài liệu, chưa sửa code)
+
+**Yêu cầu nguyên văn:** "1. tôi muốn app thân thiện hơn với người dùng. chúng ta xác định app sẽ có những vai trò nào thao tác => ta tách từng vai trò riêng trên menu => bên nhánh nhỏ của vai trò đó sẽ chia theo các việc cần làm: ví dụ giám sát (x6) : nhánh dưới : doanh thu (x2), công ca (x4).... sắp xếp theo lần lượt theo mốc thời gian chờ xử lý: như vậy có thể nhanh chóng ấn vào 1 vai trò để xem khối lượng công việc đang chờ họ. ngoài ra vẫn có 1 mục tổng: ấn vào sẽ hiện tương tự nhưng là tổng tất cả, sắp xếp theo luồng xử lý. 2. Logic tất cả các số liệu ID để có nút copy bên cạnh, có linh đầu phải hiện link liên kết đến dữ liệu gốc. cần cập nhật số liệu nào thì dẫn đến giao diện chứa nhiệm vụ cần thao tác đó để có thể xử lý luôn. => mở 1 ca, trong 1-3s là phải biết ca đó tiến độ xử lý đến đâu, còn thiếu bước nào, bước nào đã chốt (do tự động hay do chốt tay) => ấn vào các nút này là cho phép xử lý hoặc đánh giá => nếu bị khóa.. thì sẽ phải hiện cảnh báo, lý do."
+**Đã làm:** `thiet-ke/viec-theo-vai-tro.html` (+ `.spec.py`): 6 bước, màn hình máy tính + điện thoại, bảng vai trò – nhánh việc – quyền, 6 câu chờ chốt.
+**Số thật T11 trên bản thật (30/12/2026, đếm chỉ đọc):** Giám sát 1.674 ca không trùng (công ca chưa chắc 1.278, nạp gas 142, điều hoà 71, km 287, gợi ý 226), Đào tạo 280, Làm lương 6.
+**Phát hiện:** DVBH đã có đường mở thẳng 1 ca (`/?ca=<mã>`); app Linh kiện và Lada chưa thấy đường mở thẳng theo đơn, kiểm lại khi làm.
+**Còn dở:** chờ chốt 6 câu và duyệt (đổi menu, thêm quyền cho vai trò Đào tạo).
+
 ## 2026-12-30 – TDH-060 · v0.029 · Máy tự chạy từ lấy dữ liệu tới bảng lương (đã lên bản thật)
 
 **Yêu cầu nguyên văn:** "logic: ưu tiên tự động, data tự kéo về, tự phân tích, tự đánh giá => tự tính thành KPIs => lương => hoàn toàn 100% tự động. thao tác con người là chỉnh sửa, bổ sung sau=> sau đó sẽ thay đổi theo sự bổ sung sau => triển khai data tháng T10 + T11 lên hệ thống thật theo hướng tự động 100%, không có sự tương tác của con người tôi đánh giá luồng thực tế"
