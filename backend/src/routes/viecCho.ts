@@ -3,6 +3,7 @@ import type { Hono, Context } from "hono";
 import type { Env } from "../types";
 import { kyHopLe } from "../lib/ky";
 import { kyCuaCa, tienDoCa } from "../lib/tienDoCa";
+import { lichSuBuoc, quyTrinhKy } from "../lib/quyTrinh";
 import { caNgoaiKv, demViec, KHU_VUC, nguoiChoLoai, nguoiLa, tachKv } from "../lib/viecCho";
 
 type C = Context<{ Bindings: Env }>;
@@ -20,6 +21,19 @@ export function dangKyViecCho(r: Hono<{ Bindings: Env }>) {
     if (!kyHopLe(ky)) return c.json({ error: "KY_SAI" }, 400);
     const kv = kvXem(c), u = c.get("user");
     return c.json({ ...(await demViec(c.env.DB, ky, kv)), kv, kv_co_dinh: u.vai_tro === "Ra cong ca" && !!u.khu_vuc, ds_kv: KHU_VUC, vai_cua_toi: u.vai_tro });
+  });
+  /** So quy trinh cua ky: tung buoc tinh tu dau, ai quyet, dung han hay cham (lib/quyTrinh.ts). Moi vai tro xem duoc, khong co so tien */
+  r.get("/ky/:ky/quy-trinh", async (c: C) => {
+    const ky = c.req.param("ky");
+    if (!kyHopLe(ky)) return c.json({ error: "KY_SAI" }, 400);
+    const x = await quyTrinhKy(c.env.DB, ky);
+    return x ? c.json(x) : c.json({ error: "KY_CHUA_MO" }, 404);
+  });
+  r.get("/ky/:ky/quy-trinh/:buoc", async (c: C) => {
+    const ky = c.req.param("ky");
+    if (!kyHopLe(ky)) return c.json({ error: "KY_SAI" }, 400);
+    const x = await lichSuBuoc(c.env.DB, ky, c.req.param("buoc") ?? "");
+    return x ? c.json({ lich_su: x }) : c.json({ error: "THAM_SO_SAI" }, 400);
   });
   /** Tien do 1 ca (8 buoc). ky khong co ca nay -> tra ky dang co ca de giao dien chuyen sang */
   r.get("/ca-tien-do", async (c: C) => {

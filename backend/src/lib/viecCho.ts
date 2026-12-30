@@ -4,7 +4,7 @@
  *  - 1 ca vuong nhieu ly do nam o nhieu nhanh, nhung so cua VAI TRO chi dem 1 lan.
  *  - Chi dem, khong chan luong: may van tu tinh het.
  */
-import { hanMoc, homNayVN, kyKhoa, MOC } from "./ky";
+import { hanApDung, homNayVN, kyKhoa, MOC } from "./ky";
 import { napChinhSach } from "./chinhSachQ3";
 import { tinhKyQ3 } from "../routes/q3Don";
 
@@ -71,7 +71,7 @@ export const nguoiLa = async (db: D1Database, ky: string) => ((await db.prepare(
 
 /** Dem moi nhanh cua 1 ky. kv = khu vuc dang xem ([] = tat ca), chi ap cho viec cua Giam sat */
 export async function demViec(db: D1Database, ky: string, kv: string[]): Promise<{ vai: VaiViec[]; tong: number; khoa: boolean; ky_khac: { ky: string; so: number }[] }> {
-  const K = dkKv(kv), kyRow = await db.prepare("SELECT 1 FROM ky_luong WHERE ky = ?").bind(ky).first(), khoa = await kyKhoa(db, ky);
+  const K = dkKv(kv), kyRow = await db.prepare("SELECT han_xac_nhan FROM ky_luong WHERE ky = ?").bind(ky).first<{ han_xac_nhan: string | null }>(), khoa = await kyKhoa(db, ky);
   const so: Record<string, number> = {};
   if (kyRow && !khoa) {
     const dem = (s: string, ...b: unknown[]) => db.prepare(s).bind(ky, ...b);
@@ -98,7 +98,7 @@ export async function demViec(db: D1Database, ky: string, kv: string[]): Promise
   }
   const nay = homNayVN(), ten = new Map(MOC.map((m) => [m.k, m]));
   const vai = VAI.map((v) => {
-    const nhanh = NHANH.filter((x) => x.vai === v.k).map((x): NhanhViec => { const m = ten.get(x.moc)!, han = hanMoc(ky, m.han), s = so[x.k] ?? 0; return { k: x.k, l: x.l, so: s, moc: x.moc, moc_ten: `M${MOC.indexOf(m) + 1} ${m.l}`, han, qua_han: s > 0 && nay > han, hau_qua: x.hau_qua }; })
+    const nhanh = NHANH.filter((x) => x.vai === v.k).map((x): NhanhViec => { const m = ten.get(x.moc)!, han = hanApDung(ky, m, kyRow?.han_xac_nhan), s = so[x.k] ?? 0; return { k: x.k, l: x.l, so: s, moc: x.moc, moc_ten: `M${MOC.indexOf(m) + 1} ${m.l}`, han, qua_han: s > 0 && nay > han, hau_qua: x.hau_qua }; })
       .sort((a, b) => Number(b.so > 0) - Number(a.so > 0) || a.han.localeCompare(b.han) || b.so - a.so);
     // Giam sat dem ca khong trung (+ co Q3 la don, khong phai ca); vai tro khac cac nhanh khong chong nhau
     return { ...v, nhanh, so: v.k === "giam_sat" ? (so.giam_sat ?? 0) + (so.q3_co ?? 0) : nhanh.reduce((s, x) => s + x.so, 0), qua_han: nhanh.some((x) => x.qua_han) };

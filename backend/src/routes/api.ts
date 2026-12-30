@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 import type { Env } from "../types";
 import { verifySessionMiddleware, daDuyet, VAI_TRO } from "../middleware/session";
-import { MOC, duocDanhMoc, kyKhoa, hanMoc, homNayVN, khoangKy, kyCong, kyHopLe, nowVN } from "../lib/ky";
+import { MOC, duocDanhMoc, kyKhoa, hanApDung, homNayVN, khoangKy, kyCong, kyHopLe, nowVN } from "../lib/ky";
 import { TRUONG_CAN } from "../lib/dvbh";
 import { DON_GIA_NHAN } from "../lib/thamSo";
 import { ghiNhatKy } from "../lib/nhatKy";
@@ -90,7 +90,7 @@ r.get("/ky", async (c) => {
   const ds = (kyRs.results as any[]).map((k) => {
     const cacMoc = MOC.map((m) => {
       const x = moc.find((y) => y.ky === k.ky && y.moc === m.k);
-      const han = hanMoc(k.ky, m.han);
+      const han = hanApDung(k.ky, m, k.han_xac_nhan);
       return { k: m.k, l: m.l, vai_tro: m.vai_tro ?? [], han, xong_luc: x?.xong_luc ?? null, xong_boi: x?.xong_boi ?? null, ghi_chu: x?.ghi_chu ?? null, qua_han: !x?.xong_luc && homNay > han };
     });
     const dang = cacMoc.find((m) => !m.xong_luc);

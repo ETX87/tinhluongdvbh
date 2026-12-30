@@ -1,5 +1,13 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## Sổ quy trình, tấm diễn giải (v0.035, TDH-060, 30/12/2026, chưa deploy)
+
+- `lib/quyTrinh.ts`: `SO_BUOC` = nội dung gốc 18 bước (chỉ số, nguồn, ai quyết, vai trò, hành động nhật ký `nk`). `quyTrinhKy(db, ky)` suy trạng thái (`xong`, `dang`, `qua`, `chua`), `kieu` (may / nguoi / tep / chua), hạn, chậm. Việc còn lấy từ `demViec` + `DK_CA`. Không trả số tiền.
+- Bước máy: đúng hạn xét theo lần chạy xong ĐẦU TIÊN (nhật ký), không theo lần tính lại; `cap_nhat` là lần gần nhất. Với bước máy, phần tử đầu của `nk` phải là hành động của máy.
+- `GET /ky/:ky/quy-trinh`, `GET /ky/:ky/quy-trinh/:buoc` (lịch sử; "vì sao" của lần máy chạy = thao tác gần nhất của người từ lần máy chạy trước).
+- `hanApDung` (`lib/ky.ts`): hạn mốc Rà ngoại lệ = `ky_luong.han_xac_nhan` khi có; dùng ở `/ky`, Việc chờ, sổ quy trình.
+- `api/client.ts`: 200 nhưng thân hỏng → `MAT_KET_NOI`, không trả `{}`.
+
 ## v0.034 · Bộ KPI theo kỳ (30/12/2026, đã lên bản thật)
 - `boKpi(ky, h)`: kỳ ≥ `bo2_tu_ky` ("202611") dùng bộ 2; `ghiKpiTuCa` ghi `du_lieu.bo = 2`, `kpiLN` rẽ theo cờ này. Mức giao + trọng số ở `hang_so_kpi.bo2`; cách nhận B2B ở `hang_so_kpi_nguon` (`b2b_nhom_yc`, `b2b_doi_tac_dau`, `krf_gom_b2b`).
 - `cotLn(bo, h)` trả cột cho màn KPI (GET `/ky/:ky/kpi` có thêm `bo`, `cot_ln`, `bai_test_so_ca`); FE không còn danh sách chỉ tiêu viết sẵn. `chiTieuTay(bo)`: bộ 2 bỏ "Tham gia đào tạo".

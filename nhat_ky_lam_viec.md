@@ -1,5 +1,17 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-30 – TDH-060 · v0.035 · Phần 1/4 minh bạch từng bước: sổ quy trình, tấm diễn giải, Tiến độ kỳ (chưa deploy)
+
+**Yêu cầu nguyên văn:** "Đồng ý cả 5 câu B" (BRD `thiet-ke/minh-bach-tung-buoc.html`, nay là bản 2 đã chốt)
+**Các phần:** 1 sổ quy trình, tấm diễn giải, Tiến độ kỳ (xong) · 2 kết luận từng ca, bước xong và tồn, lưu ca bị bỏ · 3 giao việc theo tên người, đo chậm theo người · 4 bấm số ra phép tính ở Bảng lương, KPI + kiểm thử toàn bộ.
+**Đã làm:** `lib/quyTrinh.ts`, `routes/viecCho.ts` (2 đường đọc), `components/QuyTrinh.tsx`, `pages/TienDoKy.tsx`, `gd/Khoi.tsx`, `lib/ky.ts` (`hanApDung`), `api/client.ts`.
+- **Who:** mọi vai trò xem. **When:** suốt kỳ, kể cả kỳ đã khoá. **Where:** Kỳ lương › Tiến độ kỳ, bấm vào mốc hoặc dòng bước.
+- **What:** 8 mốc chia thành 18 bước có số. Mỗi bước trả lời: tính từ chỉ số nào, lấy ở đâu, ai quyết định, máy hay người, lúc nào, lý do, ai chịu trách nhiệm, hạn, đúng hạn hay chậm bao lâu, lịch sử đổi. Không hiện số tiền. **Why:** bấm vào mốc trước đây không ra gì.
+- **How:** bấm mốc, hoặc "Xem chi tiết" rồi bấm dòng; trong tấm chuyển bước trước / sau, mở lịch sử, mở màn xử lý.
+**Sửa kèm:** (1) hạn mốc Rà ngoại lệ dùng chung một cách tính, theo hạn xác nhận ca đang áp dụng (trước đây Tiến độ kỳ và Việc chờ báo quá hạn dù hạn đã lùi). (2) Mốc xong muộn trước đây vẫn hiện "Đúng hạn", nay hiện "Chậm N ngày". (3) Mạng đứt giữa lúc tải không còn làm trắng trang.
+**Kiểm thử (bản sao dữ liệu thật T10, T11 ở máy):** đủ 18 bước, số việc còn khớp menu Việc chờ; cách đếm chậm (giờ, ngày, qua tháng, thứ Sáu tới thứ Hai); máy chốt thay; kỳ khoá; kỳ nạp từ file; 3 vai trò xem được, chưa đăng nhập bị chặn 401; giao diện 1440 và 390px; typecheck, build đạt. Không đụng công thức tính tiền.
+**Còn dở:** phần 2, 3, 4; tên người mới lấy theo vai trò của tài khoản, giao theo khu vực ở phần 3.
+
 ## 2026-12-30 – TDH-060 · BRD minh bạch từng bước tính lương, bản 1 (chờ chốt, chưa sửa code)
 
 **Yêu cầu nguyên văn:** "1. tôi muốn trên app các bước phải rất rõ ràng và minh bạch luồng tính toán, ấn vào sẽ cho diễn giải đây là bước bao nhiêu trong quy trình tính lương. bước này được tính từ các chỉ số nào, các chỉ số này lấy từ đâu, do ai quyết định. hiện tại số đang hiện là do hệ thống tự tính hay do ai quyết định, thời gian nào, lý do, bước này bị quá hạn hay đúng hạn, ai chịu trách nhiệm. chậm trễ bao lâu. 2. khi ấn vào 1 case sẽ thấy rõ ca này có được tính lương không, các bước tính lương nào đã xong, bước nào còn tồn."

@@ -114,3 +114,9 @@ Mọi vai trò đã duyệt đều xem được các màn (gồm bảng lương)
 - Ai cũng xem được số của mọi vai trò, chỉ xử lý việc của mình. Giám sát giới hạn theo khu vực. Ca máy đã chốt không bắt buộc xác nhận.
 - Số theo kỳ đang chọn, nhắc khi kỳ khác còn việc. Đào tạo tự nhập bài test và đào tạo (v0.032).
 - Xử lý ngay trên trang ca và trên từng dòng danh sách; xong ca thì tự sang ca sau (v0.032).
+
+## Minh bạch từng bước (chốt 30/12/2026, đặc tả `thiet-ke/minh-bach-tung-buoc.html` bản 2)
+
+- Bấm vào mốc hoặc bước ở Tiến độ kỳ thấy diễn giải đầy đủ: bước số mấy, tính từ đâu, ai quyết định, máy hay người, lúc nào, lý do, ai chịu trách nhiệm, hạn, chậm bao lâu (đã làm v0.035).
+- Trách nhiệm ghi tên người; chậm đếm theo ngày lịch; máy chốt thay vẫn ghi quá hạn; mọi vai trò nội bộ thấy, CTV / Trạm không thấy.
+- Chưa làm: kết luận ca có được tính lương không, lưu mã ca bị bỏ kèm lý do, giao việc theo người và khu vực, bấm số ra phép tính.

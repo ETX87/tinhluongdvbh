@@ -70,6 +70,7 @@ const THONG_DIEP: Record<string, string> = {
   KHONG_THAY_CA: "Không thấy ca này trong kỳ.",
   NGOAI_KHU_VUC: "Có ca không thuộc khu vực của bạn. Quản trị đổi khu vực ở màn Tài khoản.",
   SO_CA_GIAM: "Số ca DVBH trả về giảm bất thường nên máy giữ dữ liệu cũ. Kiểm DVBH rồi bấm Lấy lại ca.",
+  MAT_KET_NOI: "Mất kết nối giữa chừng, tải lại trang để xem số mới nhất.",
   LOI_HE_THONG: "Máy gặp lỗi ở bước này.",
   LADA_LOI: "Kéo từ Lada bị lỗi — chưa ghi gì.",
 };
@@ -84,8 +85,10 @@ async function goi<T>(method: string, path: string, body?: unknown): Promise<T> 
     headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
-  const j = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiLoi(res.status, (j as any)?.error ?? `HTTP_${res.status}`, j);
+  const j = await res.json().catch(() => null);
+  // mang dut giua luc tai: ma 200 nhung than hong -> bao loi (react-query tu thu lai), KHONG tra {} lam trang trang
+  if (res.ok && j === null) throw new ApiLoi(0, "MAT_KET_NOI");
+  if (!res.ok) throw new ApiLoi(res.status, (j as any)?.error ?? `HTTP_${res.status}`, j ?? {});
   return j as T;
 }
 export const api = {

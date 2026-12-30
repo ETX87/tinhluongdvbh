@@ -85,7 +85,7 @@ def bang_brd(cot, dong):
 
 
 BRD = {
-    "ten": "Minh bạch từng bước tính lương", "ban": 1, "ngay": "30/12/2026", "lan": "đầy đủ", "ma_may": "TDH-060", "thay": "Bản đầu", "trang_thai": "Chờ chốt",
+    "ten": "Minh bạch từng bước tính lương", "ban": 2, "ngay": "30/12/2026", "lan": "đầy đủ", "ma_may": "TDH-060", "thay": "Thay bản 1", "trang_thai": "Đã chốt · đang làm, chưa lên bản thật",
     "phu": "App Tính lương BO Bảo hành › <b>Tiến độ kỳ</b>, <b>trang ca</b>, <b>Bảng lương</b>, <b>KPI</b>. Tên người, mã ca, số tiền, ngày giờ trong hình là minh hoạ. Số đếm ca ở phần Hiện trạng và bảng Kết luận của từng ca là số thật kỳ 12/2026, lấy ngày 30/12/2026.",
     "hien_trang": [
         "Tiến độ kỳ có 8 mốc và hạn, nhưng <b>bấm vào mốc không ra gì</b>: không biết mốc đó tính từ số nào, lấy ở đâu, ai quyết định.",
@@ -123,7 +123,7 @@ BRD = {
         {"so": 5, "ten": "Giao người chịu trách nhiệm, đo chậm trễ", "mo_ta": "mỗi bước có tên người thật", "ai": "<b>Quản trị · Làm lương</b>", "o_dau_ngan": "Tiến độ kỳ › Giao việc", "han": "Lúc mở kỳ, đổi khi cần",
          "o_dau": "Tiến độ kỳ › nút Giao việc", "khi_nao": "Mở kỳ mới, hoặc có người nghỉ", "trang_thai": "Không bước nào vô chủ", "app_ghi": "Ai giao, giao cho ai, từ lúc nào, lý do đổi",
          "thao_tac": ["Bấm <kbd>Giao việc</kbd> ⇒ bảng bước, vai trò, khu vực.", "Chọn người ở từng dòng. Kỳ sau tự lấy lại danh sách kỳ trước.", "Bước chưa giao ⇒ hiện cam “chưa giao”, ghi vai trò phải giao.", "Đổi người giữa kỳ ⇒ thời gian chậm tính riêng cho từng người theo lúc nhận."],
-         "ghi_lai": ["Giờ bắt đầu giữ việc, giờ xong, số ngày chậm từng bước.", "Hết hạn máy chốt thay thì vẫn ghi là quá hạn (câu 3 bên dưới)."],
+         "ghi_lai": ["Giờ bắt đầu giữ việc, giờ xong, số ngày chậm từng bước.", "Hết hạn máy chốt thay thì vẫn ghi là quá hạn (đã chốt)."],
          "man_hinh": [{"tieu_de": "Màn hình bước 5 — máy tính", "html": pop("Giao việc · Kỳ 12/2026", GIAO, '<span class="btn">Lấy như kỳ trước</span><span class="btn p">Lưu</span>', 720), "chu_thich": "Giám sát giao theo khu vực, vai trò khác giao 1 người cho tất cả."}]},
     ],
     "muc_them": [
@@ -147,12 +147,11 @@ BRD = {
         ("Thời gian", "Khoảng 1,5 giờ làm của Claude, 4 phần, mỗi phần 1 commit: (1) sổ quy trình, tấm diễn giải, Tiến độ kỳ · (2) kết luận ca, bước xong và tồn, ca bị bỏ · (3) giao việc, đo chậm trễ · (4) chuỗi phép tính ở Bảng lương, KPI và kiểm thử. Chưa tính thời gian chờ chốt."),
         ("Cách kiểm", "Mỗi bước bấm ra đủ 10 ý, không ý nào trống. Cộng các kết luận bằng đúng số ca trong kỳ. Thử mỗi kết luận 1 ca thật. Tổng phép tính bằng số trên Bảng lương ở mọi người. Số ngày chậm đúng với giờ trong nhật ký. T10 lệch 0đ. Điện thoại 390px không tràn."),
     ],
-    "xin_chot": [
-        "<b>Trách nhiệm ghi tới đâu?</b>" + ab("A · Chỉ ghi vai trò", "Bước 3.1 chậm 2 ngày, giữ việc: <b>Giám sát</b>.", "Không biết ai trong nhóm đang chậm.", "B · Ghi tên người", "Bước 3.1 chậm 2 ngày, giữ việc: <b>Giám sát B</b>, khu vực MB1.", "Rõ người. Cần anh gửi danh sách người theo bước và khu vực.") + "Em đề xuất <b>B</b>. Anh chọn A hay B?",
-        "<b>Chậm trễ đếm theo ngày nào?</b>" + ab("A · Ngày làm việc", "Hạn thứ Sáu, xong thứ Hai ⇒ chậm <b>1 ngày</b>.", "Phải khai lịch nghỉ. Ngày chi 15 không dời theo.", "B · Ngày lịch", "Hạn thứ Sáu, xong thứ Hai ⇒ chậm <b>3 ngày</b>.", "Khớp với hạn đang đặt theo ngày trong tháng. Dưới 1 ngày thì ghi số giờ.") + "Em đề xuất <b>B</b>. Anh chọn A hay B?",
-        "<b>Hết hạn, máy chốt thay thì ghi thế nào?</b>" + ab("A · Coi như xong", "3.1 ⇒ <b>xong, máy chốt 04/01 23:59</b>.", "Không ai rà mà bảng vẫn báo tốt.", "B · Ghi quá hạn", "3.1 ⇒ <b>quá hạn, máy chốt thay 312 ca</b>, giữ việc: Giám sát B.", "Lương vẫn chạy đúng giờ, trách nhiệm vẫn rõ.") + "Em đề xuất <b>B</b>. Anh chọn A hay B?",
-        "<b>Ai thấy tên người chậm?</b>" + ab("A · Chỉ Quản trị, Làm lương", "Vai trò khác thấy bước chậm, không thấy tên.", "Muốn đôn đốc phải hỏi qua Làm lương.", "B · Mọi vai trò nội bộ", "Ai cũng thấy “Giám sát B, chậm 2 ngày”. CTV / Trạm không thấy.", "Khớp với điều đã chốt: ai cũng xem được việc của mọi vai trò.") + "Em đề xuất <b>B</b>. Anh chọn A hay B?",
-        "<b>Lưu mã các ca bị bỏ lúc lấy dữ liệu?</b>" + ab("A · Không lưu", "Tìm mã ca ⇒ <b>không thấy</b>.", "Không trả lời được vì sao ca không có lương.", "B · Lưu mã ca và lý do", "Tìm mã ca ⇒ <b>không vào kỳ, chưa hoàn thành</b>.", "Khoảng 5.000 dòng ngắn mỗi kỳ, không có thông tin khách.") + "Em đề xuất <b>B</b>. Anh chọn A hay B?",
-    ],
-    "ban_cu": ['bản đầu, nối tiếp <a href="viec-theo-vai-tro.html">BRD Việc chờ theo vai trò</a>'],
+    "da_chot": {"ngay": "30/12/2026", "y": [
+        "Trách nhiệm ghi tới <b>tên người</b>, không chỉ vai trò.",
+        "Chậm trễ đếm theo <b>ngày lịch</b>; chưa đủ 1 ngày thì ghi số giờ.",
+        "Hết hạn, máy chốt thay thì vẫn ghi <b>quá hạn</b>, kèm người giữ việc.",
+        "Mọi vai trò nội bộ thấy tên người chậm; CTV / Trạm không thấy.",
+        "Lưu mã ca bị bỏ lúc lấy dữ liệu kèm lý do, không lưu thông tin khách."]},
+    "ban_cu": ['<a href="minh-bach-tung-buoc-v1.html">bản 1 (30/12/2026)</a>', 'nối tiếp <a href="viec-theo-vai-tro.html">BRD Việc chờ theo vai trò</a>'],
 }

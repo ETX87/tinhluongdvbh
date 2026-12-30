@@ -523,3 +523,11 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 - Đào tạo (và Làm lương) nhập Bài test, Tham gia đào tạo: 0–100%. Đào tạo không sửa được chỉ tiêu khác, ghi chú KPI, không tính hay khoá KPI.
 - Loại người: chỉ Làm lương, Quản trị xác nhận; áp cho mọi ca của người đó ở kỳ chưa khoá.
 - Duyệt hoặc bỏ duyệt Q3 xong máy cũng tự tính lại.
+
+## Sổ quy trình (v0.035)
+
+8 mốc chia thành 18 bước: 1.1–1.2, 2.1–2.5, 3.1–3.3, 4.1–4.4, 5, 6, 7, 8. Mỗi bước có chỉ số đầu vào, nguồn, người quyết định, vai trò chịu trách nhiệm, hạn.
+- **Xong:** bước máy khi đã có số; bước rà khi hết việc còn; 4.2–4.4 và 5–8 khi mốc được đánh dấu xong. Kỳ khoá thì mọi bước coi là xong, ghi rõ việc còn sót.
+- **Chậm:** đếm ngày lịch từ hạn tới lúc xong (chưa xong thì tới hiện tại); chưa đủ 1 ngày thì ghi giờ. Máy chốt thay khi hết hạn vẫn là quá hạn. Kỳ nạp từ file không xét chậm.
+- **Do ai:** còn việc chưa rà thì số đang dùng là của máy, kèm số ca người đã xem.
+- **Hạn mốc Rà ngoại lệ** theo hạn xác nhận ca đang áp dụng, không theo ngày 4 khi hạn đã đổi.

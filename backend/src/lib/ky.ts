@@ -43,3 +43,5 @@ export const kyKhoa = async (db: D1Database, ky: string) =>
 export const duocDanhMoc = (vaiTro: string | null | undefined, moc: string) =>
   vaiTro === "Admin" || vaiTro === "Lam luong" || !!MOC.find((m) => m.k === moc)?.vai_tro?.includes(vaiTro ?? "");
 export const hanMoc = (ky: string, han: number) => { const n = kyCong(ky, 1); return `${n.slice(0, 4)}-${n.slice(4)}-${pad(han)}`; };
+/** Han dang ap dung cua 1 moc: moc Ra ngoai le theo han xac nhan ca (Lam luong lui duoc, ky mo muon thi may tu lui - lib/choXacNhan.ts), moc khac theo hanMoc */
+export const hanApDung = (ky: string, m: { k: string; han: number }, hanXacNhan: string | null | undefined) => (m.k === "ra_ngoai_le" && hanXacNhan ? hanXacNhan.slice(0, 10) : hanMoc(ky, m.han));

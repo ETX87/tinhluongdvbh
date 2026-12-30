@@ -7,6 +7,7 @@ import { Kpi, LuongMoc, type MocLuong } from "../gd/Khoi";
 import { TamTruot, useThanhTren, useToast } from "../gd/ThanhTren";
 import { ThanhViec } from "../components/ThanhViec";
 import { TuDong } from "../components/TuDong";
+import { BangBuoc, TamBuoc, tenGiu, useQuyTrinh } from "../components/QuyTrinh";
 import { useQuyen, VaiTroToi } from "../lib/quyen";
 import { gioDu, kyCong, kyNhan, ngayDu, ngayNgan, tien, useKy, type KyRow } from "../lib/ky";
 
@@ -24,12 +25,17 @@ export default function TienDoKy() {
   useThanhTren({ tieuDe: "Tiến độ kỳ lương" }, []);
 
   const dang = row?.moc.find((m) => m.k === row.moc_dang) ?? null;
+  // so quy trinh: moi moc chia thanh buoc nho, bam vao ra dien giai (backend lib/quyTrinh.ts)
+  const qt = useQuyTrinh(row ? ky : null).data, [xem, setXem] = useState<string | null>(null);
+  const moMoc = (k: string | null) => { const m = k && row?.moc[+k.slice(1) - 1], b = m && qt?.buoc.filter((x) => x.moc === m.k); if (b && b.length) setXem((b.find((x) => x.tt === "qua") ?? b.find((x) => x.tt === "dang") ?? b[0]).k); };
+  const chamMoc = (k: string) => qt?.moc.find((x) => x.k === k)?.cham ?? null, giu = dang ? (qt?.buoc ?? []).filter((b) => b.moc === dang.k && b.con) : [];
+  const boDanhDau = (k: string) => api.post(`/ky/${row!.ky}/moc/${k}`, { xong: false }).then(() => { setXem(null); qc.invalidateQueries({ queryKey: ["ky"] }); qc.invalidateQueries({ queryKey: ["quy-trinh"] }); }).catch((e) => toast(loiVN(e)));
   const mocLuong: MocLuong[] = (row?.moc ?? []).map((m, i) => ({
     k: `M${i + 1}`, l: m.l,
     tt: m.xong_luc ? "done" : m.k === row?.moc_dang ? "cur" : "",
     ngay: m.xong_luc ? ngayNgan(m.xong_luc) : ngayNgan(m.han),
-    loi: m.qua_han ? 1 : 0,
-    nhanLoi: m.qua_han && homNay ? `Quá hạn ${Math.round((Date.parse(homNay) - Date.parse(m.han)) / 86_400_000)} ngày` : undefined,
+    loi: m.qua_han || chamMoc(m.k) ? 1 : 0, anNhan: !!m.xong_luc && !qt,
+    nhanLoi: m.qua_han || chamMoc(m.k) ? (chamMoc(m.k) ? `Chậm ${chamMoc(m.k)}` : "Quá hạn") : undefined,
     tip: `${m.l} · hạn ${ngayDu(m.han)}${m.xong_luc ? ` · xong ${gioDu(m.xong_luc)} · ${m.xong_boi}` : m.qua_han ? " · QUÁ HẠN" : ""}`,
   }));
   const [kqKeo, setKqKeo] = useState<KqKeo | null>(null), [giam, setGiam] = useState<{ cu: number; moi: number } | null>(null), [dangKeo, setDangKeo] = useState(false);
@@ -48,23 +54,14 @@ export default function TienDoKy() {
         </div>
       ) : <>
         <div className="card" style={{ marginBottom: 10 }}>
-          <LuongMoc ds={mocLuong} />
+          <LuongMoc ds={mocLuong} onChon={qt ? moMoc : undefined} loiBam="Bấm để xem diễn giải: tính từ đâu, ai quyết định, đúng hạn hay chậm" />
           <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 4 }}>
-            <span className="muted" style={{ fontSize: 12.5 }}>
-              {dang ? <>Đang ở <b>{dang.l}</b> · hạn {ngayDu(dang.han)}{dang.qua_han && <b className="so-duong"> · quá hạn</b>}</> : "Kỳ đã khoá"}
+            <span className="muted dangmoc" style={{ fontSize: 12.5 }}>
+              {dang ? <>Đang ở <b>{dang.l}</b> · hạn {ngayDu(dang.han)}{dang.qua_han && <b className="so-duong"> · chậm {chamMoc(dang.k) ?? ""}</b>}{giu.length > 0 && <> · còn: {giu.map((b, i) => <span key={b.k}>{i > 0 && ", "}<button className="lnk" onClick={() => setXem(b.k)}>{b.k} {b.l}</button> {b.so.replace(/^còn /, "")} ({tenGiu(b)})</span>)}</>}</> : "Kỳ đã khoá"}
             </span>
             <span style={{ flex: 1 }} /><button className="lnk" onClick={() => setMo(!mo)}>{mo ? "▴ Thu gọn" : "▾ Xem chi tiết"}</button>
           </div>
-          {mo && <div className="moc-ds">{row.moc.map((m, i) => (
-            <div className="d" key={m.k}>
-              <span className={`so ${m.xong_luc ? "ok" : m.k === row.moc_dang ? "cur" : ""}`}>{m.xong_luc ? "✓" : i + 1}</span>
-              <b>{m.l}</b>
-              <span className={m.qua_han ? "so-duong" : "muted"}>Hạn {ngayDu(m.han)}{m.qua_han ? " · quá hạn" : ""}</span>
-              <span className="an muted">{m.xong_luc ? `Xong ${gioDu(m.xong_luc)} · ${m.xong_boi}${m.ghi_chu ? ` · ${m.ghi_chu}` : ""}` : "—"}</span>
-              {duocMoc(m) && (m.xong_luc
-                ? <button className="btn sm" onClick={() => api.post(`/ky/${row.ky}/moc/${m.k}`, { xong: false }).then(() => qc.invalidateQueries({ queryKey: ["ky"] })).catch((e) => toast(loiVN(e)))}>Bỏ đánh dấu</button>
-                : <span />)}
-            </div>))}</div>}
+          {mo && (qt ? <BangBuoc ds={qt.buoc} ky={row.ky} bam={setXem} /> : <div className="muted" style={{ padding: 10 }}>Đang tải…</div>)}
         </div>
         {row.nguon !== "excel" && <TuDong key={row.ky} ky={row.ky} khoa={!row.moc_dang} />}
         <div className="g5" style={{ marginBottom: 10 }}>
@@ -105,12 +102,14 @@ export default function TienDoKy() {
           ...(row ? [{ label: "Mở kỳ lương mới…", onClick: () => setTam("mo_ky") }] : []),
           { label: "Xem ca của kỳ", onClick: () => nav(`/ca${ky ? `?ky=${ky}` : ""}`) },
         ]} />}
+      {xem && qt && row && <TamBuoc qt={qt} buoc={xem} onDoi={setXem} onClose={() => setXem(null)}
+        moc={(() => { const b = qt.buoc.find((x) => x.k === xem), m = row.moc.find((x) => x.k === b?.moc); return m ? { ...m, bo: m.xong_luc && duocMoc(m) ? () => boDanhDau(m.k) : undefined } : null; })()} />}
       {kqKeo && <TamKqKeo x={kqKeo} onClose={() => setKqKeo(null)} onRa={() => nav(`/ra-soat?ky=${ky}`)} />}
       {giam && <TamGiam x={giam} ban={dangKeo} onClose={() => setGiam(null)} onOk={dongBo} />}
       {tam === "mo_ky" && <TamMoKy goiY={ds.length ? kyCong(ds[0].ky, 1) : kyCong(`${homNay?.slice(0, 4)}${homNay?.slice(5, 7)}`, -1)} daCo={ds.map((x) => x.ky)}
         onClose={() => setTam(null)} onXong={(k) => { setTam(null); dat(k); qc.invalidateQueries({ queryKey: ["ky"] }); }} />}
       {tam === "moc" && row && dang && <TamMoc ky={row.ky} moc={dang.k} ten={dang.l} onClose={() => setTam(null)}
-        onXong={() => { setTam(null); qc.invalidateQueries({ queryKey: ["ky"] }); }} />}
+        onXong={() => { setTam(null); qc.invalidateQueries({ queryKey: ["ky"] }); qc.invalidateQueries({ queryKey: ["quy-trinh"] }); }} />}
     </div>
   );
 }
