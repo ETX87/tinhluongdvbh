@@ -1,4 +1,4 @@
-/** Man Ky luong > KPI. Xem: moi vai tro. Tinh, nap file, sua: quyen "nhap". Cach tinh dau vao: lib/kpiNguon.ts; KPI tong: lib/kpi.ts. */
+/** Man Ky luong > KPI. Xem: moi vai tro. Tinh: quyen "nhap". Nap file, sua: quyen "kpi_nap" (Dao tao chi 2 chi tieu CUA_DAO_TAO). Cach tinh dau vao: lib/kpiNguon.ts; KPI tong: lib/kpi.ts. */
 import type { Hono, Context } from "hono";
 import type { Env } from "../types";
 import { kyHopLe } from "../lib/ky";
@@ -7,6 +7,8 @@ import { CHI_TIEU_TAY, ghiKpiTuCa } from "../lib/kpiNguon";
 import { hangSoKpi } from "./luong";
 
 type C = Context<{ Bindings: Env }>;
+/** Vai tro Dao tao chi duoc nhap 2 chi tieu nay */
+const CUA_DAO_TAO = ["LN.bai_test", "LN.dao_tao"];
 const laSo = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 export async function xemKpi(db: D1Database, ky: string) {
   const k = await db.prepare("SELECT tham_so_ky FROM ky_luong WHERE ky = ?").bind(ky).first<{ tham_so_ky: string | null }>(), h: HangSoKpi = await hangSoKpi(db, k?.tham_so_ky ?? null);
@@ -28,7 +30,7 @@ export function dangKyKpi(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Database
     const ky = c.req.param("ky")!;
     if (!kyHopLe(ky)) return c.json({ error: "KY_SAI" }, 400);
     const db = c.env.DB, [k, tep] = await Promise.all([xemKpi(db, ky), db.prepare("SELECT 1 AS co FROM danh_gia_ca WHERE ky = ? AND nguon = 'excel' LIMIT 1").bind(ky).first()]);
-    return c.json({ ...k, tu_file: !!tep, chi_tieu: CHI_TIEU_TAY });
+    return c.json({ ...k, tu_file: !!tep, chi_tieu: c.get("user").vai_tro === "Dao tao" ? CHI_TIEU_TAY.filter((t) => CUA_DAO_TAO.includes(`${t.nhom}.${t.k}`)) : CHI_TIEU_TAY });
   });
   r.post("/ky/:ky/kpi/tinh", async (c: C) => {
     const ky = c.req.param("ky")!;
@@ -46,7 +48,7 @@ export function dangKyKpi(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Database
     if (await db.prepare("SELECT 1 FROM danh_gia_ca WHERE ky = ? AND nguon = 'excel' LIMIT 1").bind(ky).first()) return c.json({ error: "KY_NAP_TU_FILE" }, 409);
     const [ns, cu] = await db.batch([db.prepare("SELECT id FROM nhan_su"), db.prepare("SELECT ktv_id, nhom, du_lieu FROM kpi_dau_vao WHERE ky = ?").bind(ky)]);
     const id = new Map((ns.results as { id: string }[]).map((x) => [x.id.toLowerCase(), x.id])), C0 = new Map((cu.results as any[]).map((x) => [`${x.ktv_id}|${x.nhom}`, JSON.parse(x.du_lieu)])), loi: { dong: number; loi: string }[] = [], moi = new Map<string, Record<string, unknown>>();
-    let soO = 0;
+    let soO = 0; const chiDt = c.get("user").vai_tro === "Dao tao";
     b.dong.forEach((d, i) => {
       const u = id.get(String(d.ktv_id ?? "").trim().toLowerCase());
       if (!u) return void loi.push({ dong: i + 1, loi: `ID "${String(d.ktv_id ?? "").slice(0, 40)}" không có trong danh sách` });
@@ -54,6 +56,7 @@ export function dangKyKpi(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Database
       for (const t of CHI_TIEU_TAY) {
         const g = d[`${t.nhom}.${t.k}`], s = String(g ?? "").trim();
         if (!s) continue;
+        if (chiDt && !CUA_DAO_TAO.includes(`${t.nhom}.${t.k}`)) { loi.push({ dong: i + 1, loi: `${u}: vai trò Đào tạo không được nhập "${t.l}"` }); continue; }
         soO++;
         const o = lay(t.nhom), tay = new Set((o.tay as string[]) ?? []);        // "tay": may khong ghi de; "-" = tra lai cho may
         if (s === "-") { o[t.k] = null; tay.delete(t.k); o.tay = [...tay]; continue; }
@@ -61,7 +64,7 @@ export function dangKyKpi(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Database
         if (!Number.isFinite(v) || v < 0 || v > t.toi_da) { loi.push({ dong: i + 1, loi: `${u}: ${t.l} "${s}" không hợp lệ (cần từ 0 đến ${t.toi_da * 100}%)` }); continue; }
         o[t.k] = t.nhom === "DH" && t.k === "lap" ? 1 - v : v; tay.add(t.k); o.tay = [...tay];            // cong thuc dieu hoa dung "ty le KHONG lap"
       }
-      if (d.ghi_chu !== undefined && String(d.ghi_chu ?? "").trim()) { soO++; const s = String(d.ghi_chu).trim().slice(0, 200); lay("LN").ghi_chu = s === "-" ? null : s; }
+      if (d.ghi_chu !== undefined && String(d.ghi_chu ?? "").trim()) { if (chiDt) return void loi.push({ dong: i + 1, loi: `${u}: vai trò Đào tạo không được ghi chú KPI (ghi chú có thể đổi KPI)` }); soO++; const s = String(d.ghi_chu).trim().slice(0, 200); lay("LN").ghi_chu = s === "-" ? null : s; }
     });
     if (loi.length) return c.json({ error: "DU_LIEU_LOI", loi: loi.slice(0, 200), so_loi: loi.length, chi_tiet: loi[0].loi }, 400);
     if (!soO) return c.json({ error: "THAM_SO_SAI", chi_tiet: "Không có ô nào có số" }, 400);

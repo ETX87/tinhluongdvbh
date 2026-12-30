@@ -1,3 +1,4 @@
+import { useSauLuu } from "../lib/viec";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, loiVN } from "../api/client";
@@ -17,7 +18,7 @@ const TT: Record<string, [string, string]> = { cho_duyet: ["Chờ duyệt", "b-w
 export default function DoPha() {
   const { ky } = useKy();
   const qc = useQueryClient();
-  const toast = useToast();
+  const toast = useToast(), sau = useSauLuu(ky);
   const [chon, setChon] = useState<Set<string | number>>(new Set());
   const [tam, setTam] = useState<null | "khai" | "tu_choi">(null);
   const q = useQuery({ queryKey: ["do-pha", ky], queryFn: () => api.get<Dl>(`/do-pha?ky=${ky}`), enabled: !!ky });
@@ -31,7 +32,7 @@ export default function DoPha() {
   const lamMoi = () => { setChon(new Set()); qc.invalidateQueries({ queryKey: ["do-pha"] }); };
   const duyet = async (dongY: boolean, lyDo?: string) => {
     try { const k = await api.post<{ so_dong: number }>("/do-pha/duyet", { ky, ids, dong_y: dongY, ly_do: lyDo });
-      toast(`${dongY ? "Đã duyệt" : "Đã từ chối"} ${k.so_dong} khoản${dongY ? " — nhớ Tính lại lương" : ""}`); setTam(null); lamMoi(); }
+      toast(`${dongY ? "Đã duyệt" : "Đã từ chối"} ${k.so_dong} khoản${dongY ? `. ${sau}` : ""}`); setTam(null); lamMoi(); }
     catch (e) { toast(loiVN(e)); }
   };
   const sum = (tt: string) => rows.filter((r) => r.trang_thai === tt).reduce((s, r) => s + r.so_tien, 0);

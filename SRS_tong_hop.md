@@ -33,7 +33,8 @@ Thay 52 bước tính lương làm tay bằng Excel / Zalo / mail của BO Bảo
 | CSKH / KSNB | Thẻ phạt: ghi nhận, chốt / sửa mức, huỷ |
 | B2B | Danh sách theo ca loại B2B (BH019 / ATG…) |
 | Quản lý duyệt | Duyệt đò phà trong mức · duyệt / trả lại Q3 |
-| Đào tạo · Chỉ xem | Chỉ xem (Đào tạo chưa có màn nhập — chờ dữ liệu đào tạo) |
+| Đào tạo | Nhập bài test, tham gia đào tạo (gõ hoặc nạp file) ở Việc chờ › Đào tạo |
+| Chỉ xem | Chỉ xem |
 Mọi vai trò đã duyệt đều xem được các màn (gồm bảng lương). CTV / Trạm không đăng nhập — dùng link riêng trong mail (cổng `/p/…`). KTV: đợt S4.
 
 ## 3. Màn hình chính
@@ -109,4 +110,5 @@ Mọi vai trò đã duyệt đều xem được các màn (gồm bảng lương)
 ## Việc chờ theo vai trò (chốt 30/12/2026, đặc tả `thiet-ke/viec-theo-vai-tro.html` bản 2)
 - Mở app vào thẳng Việc chờ; menu theo vai trò, nhánh theo việc, có số đang chờ, hạn gần xếp trên. Có mục tổng xếp theo 8 mốc của kỳ.
 - Ai cũng xem được số của mọi vai trò, chỉ xử lý việc của mình. Giám sát giới hạn theo khu vực. Ca máy đã chốt không bắt buộc xác nhận.
-- Số theo kỳ đang chọn, nhắc khi kỳ khác còn việc. Đào tạo tự nhập bài test và đào tạo (phần 3).
+- Số theo kỳ đang chọn, nhắc khi kỳ khác còn việc. Đào tạo tự nhập bài test và đào tạo (v0.032).
+- Xử lý ngay trên trang ca và trên từng dòng danh sách; xong ca thì tự sang ca sau (v0.032).

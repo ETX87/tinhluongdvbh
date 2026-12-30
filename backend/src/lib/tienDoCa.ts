@@ -6,6 +6,7 @@ import { hanMoc, MOC } from "./ky";
 import { DK_CA, type NhanhCa } from "./viecCho";
 import { gioKpi, napBangKpi } from "./kpiNguon";
 import { daNhapTay } from "./danhSachCa";
+import { LOAI_NGUOI } from "./nhanSu";
 
 /** may = may chot · tay = nguoi chot · cho = can nguoi xem · thieu = thieu so, chua tinh duoc · chua = chua toi / khong ap dung */
 export type TtBuoc = "may" | "tay" | "cho" | "thieu" | "chua";
@@ -59,16 +60,17 @@ export async function tienDoCa(db: D1Database, ky: string, id: string) {
     for (const [x, y] of [["km", "Km"], ["cong_ca", "Công ca"], ["danh_sach", "Danh sách riêng"], ["kpi", "KPI"], ["tien", "Tiền của ca"]]) B.push(o({ k: x, l: y, tt: "chua", tom: khong, ly_do: `Người làm là ${d.loai_nguoi ?? "người chưa có loại"}. App đang tính lương CTV và Trạm.` }));
   } else {
     // 3 km
-    const nhapKm = !tep && d.km != null && d.nguon === "nguoi" && d.km !== d.km_may, coKm = lyDoRa.filter(laKm);
+    // nguoi da chot km: khac so may, hoac chi moi chot km (nguon = nguoi ma chua chot cong ca), hoac nhat ky co ghi (xac nhan dung so may uoc)
+    const nkKm = (hR.results as any[]).find((x) => x.hanh_dong === "Nhập km"), nhapKm = !tep && d.km != null && d.nguon === "nguoi" && (d.km !== d.km_may || !d.trang_thai_ra || !!nkKm), coKm = lyDoRa.filter(laKm);
     B.push(o({ k: "km", l: "Km", tt: d.km == null ? "thieu" : tep || nhapKm ? "tay" : d.viec_km ? "cho" : coKm.length && nguoiRa ? "tay" : "may", tom: d.km == null ? "chưa có km" : `${d.km.toLocaleString("vi-VN")} km${d.viec_km && coKm.some((x) => /ước/.test(x)) ? " (ước)" : ""}`,
-      boi: nhapKm || (coKm.length && nguoiRa) ? d.ra_boi : null, luc: nhapKm || (coKm.length && nguoiRa) ? d.ra_luc : null, viec: d.km == null || d.viec_km ? "km" : null,
+      boi: nhapKm ? nkKm?.nguoi ?? d.ra_boi : coKm.length && nguoiRa ? d.ra_boi : null, luc: nhapKm ? nkKm?.luc ?? d.ra_luc : coKm.length && nguoiRa ? d.ra_luc : null, viec: d.km == null || d.viec_km ? "km" : null,
       ly_do: d.km == null ? "Chưa đo cặp điểm này nên tiền di chuyển đang là 0đ." : d.viec_km ? coKm.map((x) => (/ước/.test(x) ? "Chưa đo đúng cặp điểm này, máy lấy số giữa của các xã cùng huyện" : /^Km >/.test(x) ? `Quãng đường xa (${x}), nên kiểm lại` : x)).join(". ") || null : null,
       dong: [["Từ", d.diem_di ?? "chưa có điểm xuất phát"], ["Đến", [d.xa, d.huyen, d.tinh].filter(Boolean).join(", ") || "—"], ["Km máy tra", d.km_may == null ? "—" : String(d.km_may)], ["Km đang dùng", d.km == null ? "—" : String(d.km)]] }));
     // 4 cong ca
     const vCc = (["dieu_hoa", "nap_gas", "cong_ca", "doanh_thu"] as const).find((x) => d[`viec_${x}`]) ?? null, dv = dh ? d.phan_loai_tngs : d.phan_loai, sv = dh ? d.su_vu_tngs : d.su_vu_1;
     B.push(o({ k: "cong_ca", l: "Công ca", tt: !dv ? "thieu" : tep || nguoiRa ? "tay" : vCc ? "cho" : "may", tom: dvsv(dv, sv), boi: nguoiRa ? d.ra_boi : tuChot ? "Máy (hết hạn xác nhận)" : null, luc: d.trang_thai_ra ? d.ra_luc : null, viec: vCc ?? (!dv ? "cong_ca" : null),
       ly_do: nguoiRa ? (d.trang_thai_ra === "giu_may" ? "Người xem xác nhận đúng như máy" : d.ly_do) : vCc ? [vCc === "doanh_thu" || d.viec_doanh_thu ? "Có tiền linh kiện nhưng đang tính Khảo sát" : "", ...lyDoRa.filter((x) => !laKm(x)).map((x) => (x === "Máy học chưa chắc" && d.tin_cay != null ? `Máy chỉ chắc ${pt(d.tin_cay)}` : x))].filter(Boolean).join(". ") : null,
-      dong: [["Máy chọn", `${dvsv(d.phan_loai_hoc ?? d.phan_loai_may, d.su_vu_hoc ?? d.su_vu_may)}${d.tin_cay != null ? ` (chắc ${pt(d.tin_cay)})` : ""}`], ["Theo quy tắc cũ", dvsv(d.phan_loai_may, d.su_vu_may)], ["Lỗi linh kiện", d.luu_y_lk ?? "—"], ["Cách xử lý KTV ghi", d.cach_xu_ly ?? "—"], ["Hình thức", d.hinh_thuc_bh ?? "—"], ["Mã dịch vụ", d.ma_dv ?? "—"]] }));
+      dong: [["Máy chọn", `${dh && !nguoiRa ? dvsv(d.phan_loai_tngs, d.su_vu_tngs) : dvsv(d.phan_loai_hoc ?? d.phan_loai_may, d.su_vu_hoc ?? d.su_vu_may)}${d.tin_cay != null ? ` (chắc ${pt(d.tin_cay)})` : ""}`], ["Theo quy tắc cũ", dvsv(d.phan_loai_may, d.su_vu_may)], ["Lỗi linh kiện", d.luu_y_lk ?? "—"], ["Cách xử lý KTV ghi", d.cach_xu_ly ?? "—"], ["Hình thức", d.hinh_thuc_bh ?? "—"], ["Mã dịch vụ", d.ma_dv ?? "—"]] }));
     // 5 danh sach rieng
     const co = [d.svip ? "SVIP" : "", d.cho_may === "Có vận chuyển" ? "chở máy" : "", d.di_2_lan === 2 ? "đi 2 lần" : "", low(d.loai_tru).startsWith("9.") ? "ca trùng, không tính" : "", d.khong_thuong_ca || d.khong_thuong ? "không thưởng" : "", d.thuong_bh019 > 0 ? "BH019" : "", d.gio_tru > 0 ? `trừ ${d.gio_tru} giờ` : "", d.tien_gas > 0 ? `gas ${tien(d.tien_gas)}` : ""].filter(Boolean);
     const cho = gy.filter((x) => x.tra_loi == null), xong = gy.filter((x) => x.tra_loi != null), dsTay = String(d.ds_tay ?? "").split(",").filter((x) => x && x !== "cho_lk").length > 0;
@@ -91,6 +93,8 @@ export async function tienDoCa(db: D1Database, ky: string, id: string) {
     dong: MOC.map((m): [string, string] => { const x = moc.get(m.k); return [m.l, x ? `xong ${x.xong_luc.slice(0, 16)} · ${x.xong_boi}` : `hạn ${hanMoc(ky, m.han)}`]; }) }));
   const can = B.filter((x) => x.tt === "cho" || x.tt === "thieu");
   return { ky, id, ktv_id: d.ktv_id as string | null, ten: ns?.ten ?? null, san_pham: d.san_pham, hoan_thanh: d.hoan_thanh, buoc: B, con: can.length, may: B.filter((x) => x.tt === "may").length, tay: B.filter((x) => x.tt === "tay").length, tien: l ? (l.sau_kpi ?? 0) + (l.thuong ?? 0) : null,
+    /** so dang dung + cau hoi chua tra loi, de xu ly ngay tren trang ca */
+    sua: { km: d.km as number | null, dv: (dh ? d.phan_loai_tngs : d.phan_loai) as string | null, sv: (dh ? d.su_vu_tngs : d.su_vu_1) as string | null, loai: (ns?.loai ?? null) as string | null, ds_loai: LOAI_NGUOI, hoi: gy.filter((x) => x.tra_loi == null).map((x) => ({ loai: x.loai as string, ten: TEN_DS[x.loai] ?? x.loai, ly_do: x.ly_do as string | null })) },
     trong_bang: trongBang, tep, dang_tinh: !!daTinh, khoa: khoa ? { luc: khoa.xong_luc, boi: khoa.xong_boi } : null, nhat_ky: hR.results };
 }
 /** Cac ky co ca nay (tim ca khong biet ky) */

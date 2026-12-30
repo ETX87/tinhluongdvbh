@@ -43,7 +43,7 @@ export default function PhanHoi() {
           s={`${rows.filter((r) => r.loai === "hoa_don").length} hoá đơn`} />
       </div>
       {d && <p className="ghichu" style={{ margin: "0 2px 8px" }}>Hạn phản hồi tạm tính hết {ngayDu(d.han_tam_tinh)} · khiếu nại phiếu lương hết {ngayDu(d.han_phieu)} — quá hạn cổng tự khoá (coi như đồng ý).
-        Chấp nhận <b>không tự sửa tiền</b>: sửa ở Rà ngoại lệ / Các khoản rồi Tính lại lương. Câu trả lời hiện trên cổng của người đó.</p>}
+        Chấp nhận <b>không tự sửa tiền</b>: sửa ở Rà ngoại lệ hoặc Các khoản, máy tính lại sau khoảng 1 phút nếu kỳ đang tự chạy. Câu trả lời hiện trên cổng của người đó.</p>}
       <BangDemo<Ph> id="phan-hoi" dong={rows} tieuDe="Phản hồi" khoa={(r) => r.id} chon={phanHoi ? chon : undefined} onChon={phanHoi ? setChon : undefined}
         soDongTrang={[50, 100]} tenFile={`phan-hoi-${ky}`} bam={(r) => moLink(r.ktv_id)}
         cot={[
@@ -82,7 +82,7 @@ function TamXuLy({ ids, tt, onClose, onXong }: { ids: number[]; tt: string; onCl
     <TamTruot tieuDe={`${ten} · ${ids.length} phản hồi`} onClose={onClose} nutOk={ten} okCls={tt === "tu_choi" ? "warn" : "pri"} onOk={ok}>
       <div className="form-luoi"><label style={{ gridColumn: "1 / -1" }}>Trả lời {tt === "tu_choi" ? "(bắt buộc)" : "(không bắt buộc)"}
         <input value={l} onChange={(e) => setL(e.target.value)} placeholder={tt === "chap_nhan" ? "vd Đã cộng 1 ca, số mới có trong phiếu lương" : "vd Ca này khách huỷ, không tính"} /></label></div>
-      <p className="ghichu">Chấp nhận không tự sửa tiền — nhớ sửa ở Rà ngoại lệ / Các khoản rồi Tính lại lương.</p>
+      <p className="ghichu">Chấp nhận không tự sửa tiền — nhớ sửa ở Rà ngoại lệ hoặc Các khoản.</p>
     </TamTruot>
   );
 }

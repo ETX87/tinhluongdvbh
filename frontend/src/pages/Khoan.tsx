@@ -1,3 +1,4 @@
+import { useSauLuu } from "../lib/viec";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiLoi, loiVN } from "../api/client";
@@ -18,7 +19,7 @@ export default function Khoan() {
   const { ky } = useKy();
   const { khoan } = useQuyen();
   const qc = useQueryClient();
-  const toast = useToast();
+  const toast = useToast(), sau = useSauLuu(ky);
   const file = useRef<HTMLInputElement>(null);
   const [chon, setChon] = useState<Set<string | number>>(new Set());
   const [tam, setTam] = useState<null | "them" | "xoa">(null);
@@ -32,7 +33,7 @@ export default function Khoan() {
     try {
       const dong = await docFile(f, MAP, ["ID KTV", "Loại khoản", "Số tiền"]);
       const k = await api.post<{ so_dong: number }>("/khoan/them", { ky, nguon: `excel: ${f.name}`, dong });
-      toast(`Đã nhập ${k.so_dong} dòng từ ${f.name} — nhớ Tính lại lương`); setLoi(null); lamMoi();
+      toast(`Đã nhập ${k.so_dong} dòng từ ${f.name}. ${sau}`); setLoi(null); lamMoi();
     } catch (e) {
       if (e instanceof ApiLoi && e.ma === "DU_LIEU_LOI") { const c = e.chiTiet as any; setLoi({ ten: f.name, ds: c.loi, so: c.so_loi }); }
       else toast(loiVN(e));
@@ -77,10 +78,10 @@ export default function Khoan() {
 }
 
 function TamThem({ ky, d, onClose, onXong }: { ky: string; d: Dl; onClose: () => void; onXong: () => void }) {
-  const toast = useToast();
+  const toast = useToast(), sau = useSauLuu(ky);
   const [g, setG] = useState({ ktv_id: "", loai: d.loai_duoc_nhap[0] ?? "", so_tien: "", ghi_chu: "" });
   const ok = async () => {
-    try { await api.post("/khoan/them", { ky, nguon: "tay", dong: [g] }); toast("Đã thêm — nhớ Tính lại lương"); onXong(); }
+    try { await api.post("/khoan/them", { ky, nguon: "tay", dong: [g] }); toast(`Đã thêm. ${sau}`); onXong(); }
     catch (e) { if (e instanceof ApiLoi && e.ma === "DU_LIEU_LOI") toast((e.chiTiet as any).loi.map((x: any) => x.loi).join(" · ")); else toast(loiVN(e)); }
   };
   return (
@@ -97,11 +98,11 @@ function TamThem({ ky, d, onClose, onXong }: { ky: string; d: Dl; onClose: () =>
 }
 
 function TamXoa({ ky, ids, onClose, onXong }: { ky: string; ids: number[]; onClose: () => void; onXong: () => void }) {
-  const toast = useToast();
+  const toast = useToast(), sau = useSauLuu(ky);
   const [lyDo, setLyDo] = useState("");
   const ok = async () => {
     if (!lyDo.trim()) return toast("Cần nhập lý do xoá");
-    try { const k = await api.post<{ so_dong: number }>("/khoan/xoa", { ky, ids, ly_do: lyDo }); toast(`Đã xoá ${k.so_dong} khoản — nhớ Tính lại lương`); onXong(); }
+    try { const k = await api.post<{ so_dong: number }>("/khoan/xoa", { ky, ids, ly_do: lyDo }); toast(`Đã xoá ${k.so_dong} khoản. ${sau}`); onXong(); }
     catch (e) { toast(loiVN(e)); }
   };
   return (

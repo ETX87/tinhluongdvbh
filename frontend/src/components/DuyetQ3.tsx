@@ -1,3 +1,4 @@
+import { useSauLuu } from "../lib/viec";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, loiVN } from "../api/client";
@@ -25,7 +26,7 @@ export function useDuyetQ3(ky: string | null | undefined) { return useQuery({ qu
 
 export function TabDuyet({ ky, coDon, onTab }: { ky: string; coDon: boolean; onTab: (t: string) => void }) {
   const { nhap, q3Duyet, quanTri } = useQuyen();
-  const toast = useToast(), qc = useQueryClient(), q = useDuyetQ3(ky), d = q.data, rows = d?.rows ?? [];
+  const toast = useToast(), sau = useSauLuu(ky), qc = useQueryClient(), q = useDuyetQ3(ky), d = q.data, rows = d?.rows ?? [];
   const [chon, setChon] = useState<Set<string | number>>(new Set()), [tam, setTam] = useState<null | "duyet" | "tra" | "bo">(null), [xem, setXem] = useState<Dong | null>(null), [lyDo, setLyDo] = useState(""), [ban, setBan] = useState(false);
   const ds = rows.filter((r) => chon.has(r.tai_khoan)), cho = rows.filter((r) => r.trang_thai === "cho_duyet"), da = rows.filter((r) => r.trang_thai === "da_duyet"), sua = !d?.khoa && (q3Duyet || quanTri);
   const chonDuyet = ds.filter(duyetDuoc), chonCho = ds.filter((r) => r.trang_thai === "cho_duyet"), chonDa = ds.filter((r) => r.trang_thai === "da_duyet"), tong = (l: Dong[]) => l.reduce((s, r) => s + r.q3 + r.chenh, 0);
@@ -39,7 +40,7 @@ export function TabDuyet({ ky, coDon, onTab }: { ky: string; coDon: boolean; onT
   };
   const gui = () => goi("/q3-duyet/gui", {}, (r) => `Đã gửi ${r.so_nguoi} người, tổng ${tien(r.tong)} đ`);
   const ok = () => {
-    if (tam === "duyet") return goi("/q3-duyet/duyet", { muc: chonDuyet.map((r) => ({ tai_khoan: r.tai_khoan, q3: r.q3, chenh: r.chenh })) }, (r) => `Đã duyệt ${r.so_nguoi} người, đã ghi khoản Q3. Làm lương nhớ Tính lại lương`);
+    if (tam === "duyet") return goi("/q3-duyet/duyet", { muc: chonDuyet.map((r) => ({ tai_khoan: r.tai_khoan, q3: r.q3, chenh: r.chenh })) }, (r) => `Đã duyệt ${r.so_nguoi} người, đã ghi khoản Q3. ${sau}`);
     if (!lyDo.trim()) return toast("Cần nhập lý do");
     return tam === "tra" ? goi("/q3-duyet/tra-lai", { tai_khoan: chonCho.map((r) => r.tai_khoan), ly_do: lyDo }, (r) => `Đã trả lại ${r.so_nguoi} người`)
       : goi("/q3-duyet/bo", { tai_khoan: chonDa.map((r) => r.tai_khoan), ly_do: lyDo }, (r) => `Đã bỏ duyệt ${r.so_nguoi} người và gỡ khoản Q3`);

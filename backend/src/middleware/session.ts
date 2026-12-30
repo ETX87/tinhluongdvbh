@@ -31,7 +31,7 @@ export async function verifySessionMiddleware(c: Context<{ Bindings: Env }>, nex
  * Cac vai tro con lai (Ra cong ca, HCNS, B2B, Dao tao, Duyet) se co quyen thao tac rieng tu dot S2 (ra ngoai le, form).
  */
 export const VAI_TRO = ["Admin", "Lam luong", "Ra cong ca", "HCNS", "KSNB", "B2B", "Dao tao", "Duyet", "Xem"] as const;
-export type Quyen = "xem" | "nhap" | "quan_tri" | "ra_soat" | "khoan" | "do_pha" | "ds_ca" | "moc" | "chi" | "phan_hoi" | "the_phat" | "q3_duyet";
+export type Quyen = "xem" | "nhap" | "quan_tri" | "ra_soat" | "khoan" | "do_pha" | "ds_ca" | "moc" | "chi" | "phan_hoi" | "the_phat" | "q3_duyet" | "kpi_nap";
 export function coQuyen(vaiTro: string | null | undefined, q: Quyen): boolean {
   if (!VAI_TRO.includes(vaiTro as any)) return false;
   if (vaiTro === "Admin") return true;
@@ -42,6 +42,7 @@ export function coQuyen(vaiTro: string | null | undefined, q: Quyen): boolean {
   if (q === "do_pha") return vaiTro === "Lam luong" || vaiTro === "Ra cong ca" || vaiTro === "Duyet";
   if (q === "chi") return vaiTro === "Lam luong" || vaiTro === "HCNS";             // ghi nhan da chi (routes/chiTra.ts)
   if (q === "phan_hoi") return vaiTro === "Lam luong";                            // xu ly phan hoi / khieu nai CTV-Tram (routes/phanHoi.ts)
+  if (q === "kpi_nap") return vaiTro === "Lam luong" || vaiTro === "Dao tao";     // Dao tao chi 2 chi tieu: routes/kpi.ts CUA_DAO_TAO
   if (q === "q3_duyet") return vaiTro === "Duyet";                                // duyet / tra lai Q3 (routes/duyetQ3.ts) - Lam luong gui, khong tu duyet
   if (q === "the_phat") return vaiTro === "KSNB";                                 // ghi nhan / chot the phat (routes/thePhat.ts)
   if (q === "moc") return vaiTro === "Lam luong" || vaiTro === "Ra cong ca" || vaiTro === "HCNS";   // tung moc: lib/ky.ts MOC[].vai_tro (kiem them trong route)
@@ -60,6 +61,7 @@ const CAN_DS_CA = /^\/ds-ca\//;
 /** Danh dau xong moc: Admin, Lam luong + vai tro rieng tung moc (Ra cong ca -> Ra ngoai le, HCNS -> HCNS kiem) */
 const CAN_MOC = /^\/ky\/\d{6}\/moc\//;
 const CAN_CHI = /^\/chi-tra\//;
+const CAN_KPI_NAP = /^\/ky\/\d{6}\/kpi\/nap$/;
 const CAN_PHAN_HOI = /^\/phan-hoi\//;
 const CAN_THE_PHAT = /^\/the-phat\//;
 
@@ -77,7 +79,7 @@ export async function daDuyet(c: Context<{ Bindings: Env }>, next: Next) {
   c.set("user", row);
   const duong = new URL(c.req.url).pathname.replace(/^\/api/, "");
   const can: Quyen = c.req.method === "GET" ? (duong.startsWith("/tai-khoan") ? "quan_tri" : "xem") : CAN_QUAN_TRI.test(duong) ? "quan_tri" : CAN_RA_SOAT.test(duong) ? "ra_soat" : CAN_KHOAN.test(duong) ? "khoan" : CAN_DO_PHA.test(duong) ? "do_pha" : CAN_DS_CA.test(duong) ? "ds_ca" : CAN_MOC.test(duong) ? "moc"
-    : CAN_CHI.test(duong) ? "chi" : CAN_PHAN_HOI.test(duong) ? "phan_hoi" : CAN_THE_PHAT.test(duong) ? "the_phat" : CAN_Q3_DUYET.test(duong) ? "q3_duyet" : "nhap";
+    : CAN_CHI.test(duong) ? "chi" : CAN_PHAN_HOI.test(duong) ? "phan_hoi" : CAN_THE_PHAT.test(duong) ? "the_phat" : CAN_KPI_NAP.test(duong) ? "kpi_nap" : CAN_Q3_DUYET.test(duong) ? "q3_duyet" : "nhap";
   if (!coQuyen(row.vai_tro, can)) return c.json({ error: "KHONG_DU_QUYEN", can }, 403);
   await next();
 }

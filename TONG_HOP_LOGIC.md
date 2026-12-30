@@ -210,7 +210,7 @@ Kết quả cuối = kết quả máy, cho tới khi người rà sửa.
 **Rà ngoại lệ:**
 - **Ai rà:** Quản trị, Làm lương, Rà công ca.
 - **Thao tác:**
-  - "Giữ như máy": kết quả cuối = kết quả máy.
+  - "Giữ như máy": kết quả cuối = kết quả máy (điều hoà: dịch vụ máy đang dùng tính tiền). Ca thiếu km hoặc chưa có dịch vụ thì chưa giữ / sửa được, phải bổ sung trước.
   - "Sửa thành…": chọn lại dịch vụ / sự vụ, **bắt buộc ghi lý do** (giải trình 1 lần).
 - Mỗi lần rà ghi người, giờ, giá trị trước → sau vào nhật ký. Rà xong thì Tính lại lương.
 
@@ -500,3 +500,9 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 ## Tiến độ 1 ca (v0.031)
 - 8 bước: Lấy ca → Người làm → Km → Công ca → Danh sách riêng → KPI → Tiền của ca → Chốt kỳ. Người chốt = đã giữ, sửa, nhập km, trả lời gợi ý hoặc kỳ nạp từ file đã chốt; còn lại là máy chốt.
 - Thiếu: chưa có người làm, người chưa có trong danh sách, chưa có km, chưa có dịch vụ, chưa có KPI, chưa vào bảng lương. Ca của KTV công ty và người tính riêng không tính theo từng ca nên không báo thiếu.
+
+## Xử lý tại chỗ (v0.032)
+- Chốt km trước, công ca sau: chốt công ca là chốt cả ca. Chốt km (đúng số máy hoặc số mới) thì ca hết vướng km và lưu cho cả cặp điểm; máy không hỏi lại.
+- Đào tạo (và Làm lương) nhập Bài test, Tham gia đào tạo: 0–100%. Đào tạo không sửa được chỉ tiêu khác, ghi chú KPI, không tính hay khoá KPI.
+- Loại người: chỉ Làm lương, Quản trị xác nhận; áp cho mọi ca của người đó ở kỳ chưa khoá.
+- Duyệt hoặc bỏ duyệt Q3 xong máy cũng tự tính lại.

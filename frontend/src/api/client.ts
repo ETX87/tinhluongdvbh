@@ -35,6 +35,7 @@ const THONG_DIEP: Record<string, string> = {
   KY_NAP_TU_FILE: "Kỳ này nạp từ file Excel đã chốt để đối chiếu — không kéo đè.",
   CHUA_CO_THAM_SO: "Kỳ này chưa gắn phiên bản tham số.",
   CAN_LY_DO: "Cần nhập lý do.",
+  CA_THIEU_SO: "Ca thiếu km hoặc chưa có dịch vụ. Nhập km, chọn dịch vụ trước rồi mới chốt được.",
   KY_DA_KHOA: "Kỳ đã chi lương / khoá — không sửa được nữa.",
   DU_LIEU_LOI: "File / dữ liệu có dòng lỗi — chưa nạp gì.",
   QUA_NHIEU_DONG: "Tối đa 5.000 dòng mỗi lần nhập.",

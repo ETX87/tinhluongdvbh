@@ -2,13 +2,13 @@ import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MaCa } from "../components/MaCa";
 import { api, ApiLoi, loiVN } from "../api/client";
-import { BangDemo } from "../gd/Bang";
+import { BangDemo, type CotBang } from "../gd/Bang";
 import { TamTruot, useThanhTren, useToast } from "../gd/ThanhTren";
 import { ThanhViec } from "../components/ThanhViec";
 import { VaiTroToi } from "../lib/quyen";
 import { gioDu, kyNhan, useKy } from "../lib/ky";
 import { docFile, taiMau } from "../lib/docExcel";
-import { useKv } from "../lib/viec";
+import { useKv, useSauLuu } from "../lib/viec";
 
 interface Dong { khoa: string; loai: string; ma: string; ktv_id: string | null; gia_tri: unknown; hoan_thanh: string | null; tu: string }
 interface GoiY { khoa: string; ma: string; loai: string; diem: number; ly_do: string; ktv_id: string | null; hoan_thanh: string | null; san_pham: string | null; loai_yeu_cau: string | null; luu_y_lk: string | null; cach_xu_ly: string | null }
@@ -25,7 +25,7 @@ export default function DsCa({ nghiTruoc, ten }: { nghiTruoc?: boolean; ten?: st
   const [chon, setChon] = useState<Set<string | number>>(new Set());
   const [tam, setTam] = useState<null | "them">(null);
   const [loi, setLoi] = useState<{ ten: string; ds: { dong: number; loi: string }[]; so: number } | null>(null);
-  const [tab, setTab] = useState<"co" | "nghi">(nghiTruoc ? "nghi" : "co"), { thamSo: kvTs } = useKv();
+  const [tab, setTab] = useState<"co" | "nghi">(nghiTruoc ? "nghi" : "co"), { thamSo: kvTs } = useKv(), sau = useSauLuu(ky);
   const g = useQuery({ queryKey: ["ds-ca", "goi-y", ky, kvTs], queryFn: () => api.get<{ rows: GoiY[] }>(`/ds-ca/goi-y?ky=${ky}${nghiTruoc ? kvTs : ""}`), enabled: !!ky });
   const nghi = g.data?.rows ?? [];
   const doiTab = (k: "co" | "nghi") => { setTab(k); setChon(new Set()); };
@@ -35,10 +35,10 @@ export default function DsCa({ nghiTruoc, ten }: { nghiTruoc?: boolean; ten?: st
   useThanhTren({ tieuDe: ten ?? "Danh sách theo ca", phu: ky ? kyNhan(ky) + (d?.khoa ? " · đã khoá" : "") : undefined,
     truoc: <span className="seg" style={{ flex: "none" }}>{([["co", "Đang có"], ["nghi", `Máy nghi ngờ (${nghi.length})`]] as const).map(([k, l]) =>
       <button key={k} className={tab === k ? "on" : ""} onClick={() => doiTab(k)}>{l}</button>)}</span> }, [ky, d?.khoa, tab, nghi.length, ten]);
-  const lamMoi = () => { setChon(new Set()); qc.invalidateQueries({ queryKey: ["ds-ca"] }); qc.invalidateQueries({ queryKey: ["viec-cho"] }); };
+  const lamMoi = () => { setChon(new Set()); qc.invalidateQueries({ queryKey: ["ds-ca"] }); qc.invalidateQueries({ queryKey: ["viec-cho"] }); qc.invalidateQueries({ queryKey: ["ca-tien-do"] }); };
   const ghi = async (dong: unknown[], nguon: string) => {
     try { const k = await api.post<{ so_dong: number; so_ca: number }>("/ds-ca/ghi", { ky, nguon, dong });
-      toast(`Đã ghi ${k.so_dong} dòng (${k.so_ca} ca) — chạy lại Máy đề xuất / Tính lương`); setLoi(null); lamMoi(); return true; }
+      toast(`Đã ghi ${k.so_dong} dòng (${k.so_ca} ca). ${sau}`); setLoi(null); lamMoi(); return true; }
     catch (e) {
       if (e instanceof ApiLoi && e.ma === "DU_LIEU_LOI") { const c = e.chiTiet as any; setLoi({ ten: nguon, ds: c.loi, so: c.so_loi }); } else toast(loiVN(e));
       return false;
@@ -51,17 +51,16 @@ export default function DsCa({ nghiTruoc, ten }: { nghiTruoc?: boolean; ten?: st
     const rows = (d?.rows ?? []).filter((r) => chon.has(r.khoa));
     ghi(rows.map((r) => ({ ma: r.ma, loai: r.loai, gia_tri: L[r.loai]?.kieu === "co" ? "Không" : "" })), "bỏ mục đã chọn");
   };
-  const traLoi = (co: boolean) => {
-    const rows = nghi.filter((x) => chon.has(x.khoa));
+  const traLoi = (co: boolean, rows = nghi.filter((x) => chon.has(x.khoa))) => {
     ghi(rows.map((x) => ({ ma: x.ma, loai: x.loai, gia_tri: co ? "Có" : "Không" })), `trả lời máy nghi ngờ: ${co ? "Có" : "Không"}`);
   };
   const gon = (t: string | null) => <span className="o-gon" title={t ?? ""}>{t ?? ""}</span>;
   return (
     <div className="gd-p">
-      {tab === "nghi" ? <p className="ghichu" style={{ margin: "0 2px 8px" }}>Máy thấy các ca này giống ca chở máy, đi 2 lần hoặc ca trùng, nhưng chưa đủ chắc. Tick rồi bấm <b>Có</b> hoặc <b>Không</b>.
-        Ca chưa trả lời thì <b>không tính</b>. Danh sách có sau khi chạy Máy đề xuất ở màn Rà ngoại lệ.</p>
+      {tab === "nghi" ? <p className="ghichu" style={{ margin: "0 2px 8px" }}>Máy thấy các ca này giống ca chở máy, đi 2 lần hoặc ca trùng, nhưng chưa đủ chắc. Bấm <b>Có</b> hoặc <b>Không</b> ở từng dòng, hoặc tick nhiều ca rồi trả lời 1 lần.
+        Ca chưa trả lời thì <b>không tính</b>. Danh sách có sau khi máy đánh giá ca.</p>
       : <p className="ghichu" style={{ margin: "0 2px 8px" }}>SVIP và tỷ lệ SVIP do máy tính từ ngày mua; nhập tay thì giữ số của người. Các loại khác thay các sheet nhập tay của file Phí DV / lương: không thưởng, thưởng BH019 (chương trình ATG), phòng ban, giờ gửi hàng B2B,
-        chở máy, di chuyển 2 lần, ca trùng, gas và không thưởng điều hoà. Ghi xong chạy lại <b>Máy đề xuất</b> (ca trùng / chở máy) rồi <b>Tính lương</b>.</p>}
+        chở máy, di chuyển 2 lần, ca trùng, gas và không thưởng điều hoà. {sau}.</p>}
       {loi && <div className="card" style={{ marginBottom: 10, boxShadow: "0 0 0 2px var(--coral-500)" }}>
         <b className="so-duong">{loi.ten}: {loi.so} lỗi — chưa ghi dòng nào.</b>
         <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 13, maxHeight: 180, overflow: "auto" }}>{loi.ds.map((x, i) => <li key={i}>Dòng dữ liệu thứ {x.dong}: {x.loi}</li>)}</ul>
@@ -72,6 +71,7 @@ export default function DsCa({ nghiTruoc, ten }: { nghiTruoc?: boolean; ten?: st
         cot={[
           { k: "loai", l: "Loại", t: "set", m: "badge", v: (r) => L[r.loai]?.ten ?? r.loai },
           { k: "ma", l: "Mã ca", t: "text", m: "title", r: (r) => <MaCa id={r.ma} ky={ky} /> },
+          ...(sua ? [{ k: "xu_ly", l: "Trả lời", m: "badge", r: (r: GoiY) => d!.loai_duoc_sua.includes(r.loai) && <span className="xuly-dong">{([["Có", true], ["Không", false]] as const).map(([l, co]) => <button key={l} className={`btn xs${co ? " pri" : ""}`} onClick={(e) => { e.stopPropagation(); traLoi(co, [r]); }}>{l}</button>)}</span> } as CotBang<GoiY>] : []),
           { k: "ktv_id", l: "KTV / CTV / Trạm", t: "set", m: "sub", v: (r) => r.ktv_id ?? "" },
           { k: "ly_do", l: "Vì sao nghi", t: "text", m: "meta", r: (r) => gon(r.ly_do) },
           { k: "diem", l: "Mức nghi ngờ", t: "num", al: "r", v: (r) => Math.round(r.diem * 100), r: (r) => `${Math.round(r.diem * 100)}%` },

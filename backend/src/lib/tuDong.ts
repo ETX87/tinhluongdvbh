@@ -21,7 +21,7 @@ const CHUA_KHOA = "NOT EXISTS (SELECT 1 FROM ky_moc m WHERE m.ky = tu_dong.ky AN
 /** Duong GHI nao thi phai chay lai tu buoc nao. Khong co trong danh sach -> khong anh huong so luong */
 export function buocCanChay(duong: string): Buoc | null {
   if (/^\/(tham-so|nhan-su)(\/|$)/.test(duong) || /^\/ky\/\d{6}\/dong-bo-dvbh$/.test(duong)) return "de_xuat";
-  if (/^\/(ra-soat|khoan|do-pha|ds-ca|the-phat)(\/|$)/.test(duong) || /^\/ky\/\d{6}\/(kpi|han-xac-nhan|de-xuat)/.test(duong)) return "tinh_luong";
+  if (/^\/(ra-soat|khoan|do-pha|ds-ca|the-phat)(\/|$)/.test(duong) || /^\/ky\/\d{6}\/(kpi|han-xac-nhan|de-xuat)/.test(duong) || /^\/q3-duyet\/(duyet|bo)$/.test(duong)) return "tinh_luong";
   return null;
 }
 export const batTuDong = (db: D1Database, ky: string, buoc: Buoc = "nhan_su") =>

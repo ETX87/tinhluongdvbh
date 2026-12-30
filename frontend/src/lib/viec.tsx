@@ -19,3 +19,8 @@ export function useViec(bat = true) {
 }
 export const soViec = (n: number) => n.toLocaleString("vi-VN");
 export const conNgay = (han: string, nay: string) => { const d = Math.round((Date.parse(han) - Date.parse(nay)) / 86_400_000); return d < 0 ? `quá hạn ${-d} ngày` : d === 0 ? "hạn hôm nay" : `còn ${d} ngày`; };
+/** Cau noi sau khi luu: ky dang bat tu chay thi may tu tinh lai, khong thi phai bam tay */
+export function useSauLuu(ky: string | null) {
+  const q = useQuery({ queryKey: ["tu-dong", ky], queryFn: () => api.get<{ x: { bat: number } | null }>(`/ky/${ky}/tu-dong`), enabled: !!ky });
+  return q.data && !q.data.x?.bat ? "Kỳ này đang tắt tự chạy, nhớ bấm Tính lại lương" : "Máy tự tính lại sau khoảng 1 phút";
+}

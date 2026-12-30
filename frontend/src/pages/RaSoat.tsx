@@ -8,14 +8,14 @@ import { TamTruot, useThanhTren, useToast } from "../gd/ThanhTren";
 import { ThanhViec } from "../components/ThanhViec";
 import { useQuyen, VaiTroToi } from "../lib/quyen";
 import { gioDu, kyNhan, tien, useKy } from "../lib/ky";
-import { useKv } from "../lib/viec";
+import { useKv, useSauLuu } from "../lib/viec";
 
 interface Ca {
   id: string; ktv_id: string | null; loai_nguoi: string | null; dhkk: string | null; san_pham: string | null; luu_y_lk: string | null; cach_xu_ly: string | null;
   hinh_thuc_bh: string | null; dt_lk: number | null; phi_dv: number | null; km: number | null; tinh: string | null; huyen: string | null; hoan_thanh: string | null;
   phan_loai_may: string | null; su_vu_may: string | null; phan_loai_hoc: string | null; su_vu_hoc: string | null; tin_cay: number | null; phan_loai: string | null; su_vu_1: string | null; phan_loai_tngs: string | null; su_vu_tngs: string | null;
   km_may: number | null; diem_di: string | null; xa: string | null;
-  diem_rui_ro: number | null; can_ra: string | null; trang_thai_ra: string | null; ra_boi: string | null; ra_luc: string | null; ly_do: string | null; nguon: string;
+  diem_rui_ro: number | null; can_ra: string | null; trang_thai_ra: string | null; ra_boi: string | null; ra_luc: string | null; ly_do: string | null; nguon: string; cho_km?: number;
 }
 const TT: Record<string, [string, string]> = { giu_may: ["Giữ như máy", "b-ok"], da_sua: ["Đã sửa", "b-warn"], tu_chot: ["Máy tự chốt (hết hạn)", "b-warn"] };
 interface Cho { han: string | null; cho: number; thieu_so: number; tu_chot: number }
@@ -33,7 +33,7 @@ const pct = (x: number | null) => (x == null ? "—" : `${Math.round(x * 100)}%`
 /** Ra ngoai le (moc 3): TNGS / Thien / Minh Anh chi xem ca may danh dau, giu hoac sua co ly do. */
 export default function RaSoat({ viec, ten }: { viec?: string; ten?: string }) {
   const { ky } = useKy();
-  const { raSoat, nhap } = useQuyen(), { thamSo: kvTs } = useKv();
+  const { raSoat, nhap } = useQuyen(), { thamSo: kvTs } = useKv(), sau = useSauLuu(ky);
   const qc = useQueryClient();
   const toast = useToast();
   const [tab, setTab] = useState<"can" | "tat">("can");
@@ -52,17 +52,31 @@ export default function RaSoat({ viec, ten }: { viec?: string; ten?: string }) {
     truoc: viec ? undefined : <span className="seg" style={{ flex: "none" }}>{([["can", "Cần rà"], ["tat", "Tất cả"]] as const).map(([k, l]) =>
       <button key={k} className={tab === k ? "on" : ""} onClick={() => doiTab(k)}>{l}</button>)}</span> }, [tab, ky, viec, ten]);
   const lyDoDs = useMemo(() => [...new Set(rows.flatMap((r) => (r.can_ra ?? "").split(" · ").filter(Boolean)))], [rows]);
-  const lamMoi = () => { setChon(new Set()); qc.invalidateQueries({ queryKey: ["ra-soat"] }); qc.invalidateQueries({ queryKey: ["ky"] }); qc.invalidateQueries({ queryKey: ["viec-cho"] }); };
-  const giu = async (ids: string[]) => {
-    try { const k = await api.post<{ so_ca: number }>("/ra-soat/giu", { ky, ids }); toast(`Đã giữ kết quả máy cho ${k.so_ca} ca — nhớ Tính lại lương`); lamMoi(); setMo(null); }
+  const lamMoi = () => { setChon(new Set()); qc.invalidateQueries({ queryKey: ["ra-soat"] }); qc.invalidateQueries({ queryKey: ["ky"] }); qc.invalidateQueries({ queryKey: ["viec-cho"] }); qc.invalidateQueries({ queryKey: ["ca-tien-do"] }); };
+  const giu = async (tatCa: string[]) => {
+    // ca con cho km: chot cong ca se chot luon km uoc -> de lai, xem km truoc
+    const choKm = new Set(viec ? rows.filter((r) => r.cho_km).map((r) => r.id) : []), ids = tatCa.filter((x) => !choKm.has(x)), bo = tatCa.length - ids.length;
+    if (!ids.length) return toast(`${bo > 1 ? `${bo} ca này` : "Ca này"} còn chờ km, chốt km trước`);
+    try { const k = await api.post<{ so_ca: number; bo_qua: number }>("/ra-soat/giu", { ky, ids }); toast(`Đã giữ kết quả máy cho ${k.so_ca} ca${bo + k.bo_qua ? `, để lại ${bo + k.bo_qua} ca còn thiếu km hoặc dịch vụ` : ""}. ${sau}`); lamMoi(); setMo(null); }
     catch (e) { toast(loiVN(e)); }
   };
+  /** Nhanh km: xac nhan dung so km dang dung cua tung ca */
+  const dungKm = async (rs: Ca[]) => {
+    const co = rs.filter((r) => r.km != null); let n = 0;
+    if (!co.length) return toast("Ca chưa có km, bấm Nhập km");
+    const nhom = new Map<number, string[]>(); for (const r of co) nhom.set(r.km!, [...(nhom.get(r.km!) ?? []), r.id]);
+    try { for (const [k, ids] of nhom) n += (await api.post<{ so_ca: number }>("/ra-soat/km", { ky, ids, km: k, ly_do: "Xác nhận km đúng" })).so_ca; toast(`Đã chốt km ${n} ca${rs.length > co.length ? `, còn ${rs.length - co.length} ca chưa có km` : ""}. ${sau}`); }
+    catch (e) { toast(`${n ? `Đã chốt ${n} ca, phần còn lại lỗi: ` : ""}${loiVN(e)}`); } finally { lamMoi(); }
+  };
+  const nut = (chu: string, lam: () => void, chinh = false) => <button className={`btn xs${chinh ? " pri" : ""}`} onClick={(e) => { e.stopPropagation(); lam(); }}>{chu}</button>;
   const chay = async (duong: string, ten: string) => {
     setDang(true);
     try { const k = await api.post<any>(duong); toast(`${ten}: ${k.can_ra != null ? `${k.can_ra} ca cần rà` : `${k.so_ca} ca`}`); lamMoi(); } catch (e) { toast(loiVN(e)); } finally { setDang(false); }
   };
   const cot: CotBang<Ca>[] = [
     { k: "id", l: "Mã ca", t: "text", m: "title", r: (r) => <MaCa id={r.id} ky={ky} /> },
+    ...(viec && raSoat ? [{ k: "xu_ly", l: "Xử lý", m: "badge", r: (r: Ca) => <span className="xuly-dong">{viec === "km" ? <>{r.km != null && nut(`Đúng ${r.km}`, () => dungKm([r]), true)}{nut("Nhập km…", () => setKm([r.id]), r.km == null)}</>
+      : r.cho_km ? nut("Km trước…", () => setKm([r.id]), true) : <>{(laDH(r) ? r.phan_loai_tngs : r.phan_loai) && nut("Đúng", () => giu([r.id]), true)}{nut("Sửa…", () => setSua([r.id]))}</>}</span> } as CotBang<Ca>] : []),
     { k: "ktv_id", l: "KTV / CTV / Trạm", t: "set", m: "sub", v: (r) => r.ktv_id ?? "" },
     { k: "can_ra", l: "Lý do cần rà", t: "set", m: "badge", v: (r) => (r.can_ra ?? "").split(" · ").filter(Boolean),
       r: (r) => (r.can_ra ? <span className="badge b-warn" title={r.can_ra}>{r.can_ra.split(" · ")[0]}{r.can_ra.includes(" · ") ? " +" + (r.can_ra.split(" · ").length - 1) : ""}</span> : <span className="muted">máy chốt</span>) },
@@ -105,9 +119,9 @@ export default function RaSoat({ viec, ten }: { viec?: string; ten?: string }) {
         anMacDinh={["hinh_thuc_bh", "phi_dv", "san_pham", "tinh", "hoan_thanh", "ra_boi", "ly_do", "diem_rui_ro", "km_may", "diem_di"]}
         trong={q.isLoading ? "Đang tải…" : viec ? "Hết việc ở nhánh này" : "Chưa có danh sách — bấm Máy đề xuất ở thanh dưới"} />
       {(raSoat || nhap) && <ThanhViec buoc={chon.size ? `Đã chọn ${chon.size} ca` : (ten ?? "Mốc 3 · Rà ngoại lệ")} buocXanh={chon.size > 0} vaiTro={<VaiTroToi />}
-        moTa={chon.size ? "Giữ kết quả máy hoặc sửa dịch vụ / sự vụ (có lý do)" : "Tick ca để giữ / sửa hàng loạt · bấm 1 ca để xem cách xử lý đầy đủ"}
-        chinh={chon.size && raSoat ? { label: "Giữ như máy", onClick: () => giu(ids) } : nhap && !viec ? { label: dang ? "Đang chạy…" : "Máy đề xuất", onClick: () => chay(`/ky/${ky}/de-xuat`, "Máy đề xuất") } : null}
-        phu={chon.size && raSoat ? [{ label: "Sửa thành…", onClick: () => setSua(ids) }, { label: "Nhập km…", onClick: () => setKm(ids) }, { label: "Bỏ chọn", onClick: () => setChon(new Set()) }]
+        moTa={chon.size ? viec === "km" ? "Chốt số km đang dùng, hoặc nhập km cho các ca cùng cặp điểm" : "Giữ kết quả máy hoặc sửa dịch vụ / sự vụ (có lý do)" : "Tick ca để giữ / sửa hàng loạt · bấm 1 ca để xem cách xử lý đầy đủ"}
+        chinh={chon.size && raSoat ? viec === "km" ? { label: "Đúng km này", onClick: () => dungKm(rows.filter((r) => chon.has(r.id))) } : { label: "Giữ như máy", onClick: () => giu(ids) } : nhap && !viec ? { label: dang ? "Đang chạy…" : "Máy đề xuất", onClick: () => chay(`/ky/${ky}/de-xuat`, "Máy đề xuất") } : null}
+        phu={chon.size && raSoat ? [...(viec === "km" ? [] : [{ label: "Sửa thành…", onClick: () => setSua(ids) }]), { label: "Nhập km…", onClick: () => setKm(ids) }, { label: "Bỏ chọn", onClick: () => setChon(new Set()) }]
           : nhap && !viec ? [...(cho?.han ? [{ label: "Đổi hạn xác nhận…", onClick: () => setDoiHan(true) }] : []), { label: "Học mô hình từ kỳ này", onClick: () => chay(`/ky/${ky}/hoc-mo-hinh`, "Đã học") }] : []} />}
       {mo && <TamTruot tieuDe={<>{mo.id} · {mo.ktv_id}</>} onClose={() => setMo(null)} rong={720}
         ft={raSoat ? <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end", width: "100%" }}>
@@ -136,12 +150,13 @@ export default function RaSoat({ viec, ten }: { viec?: string; ten?: string }) {
 function TamSua({ ids, ky, luaChon, goiY, onClose, onXong }: { ids: string[]; ky: string; luaChon: { dich_vu: string[]; su_vu: string[] }; goiY: Ca | null;
   onClose: () => void; onXong: () => void }) {
   const toast = useToast();
-  const [pl, setPl] = useState(goiY?.phan_loai ?? "Khảo sát");
-  const [sv, setSv] = useState(goiY?.su_vu_1 ?? "Không");
+  const sau = useSauLuu(ky), dh = !!goiY && laDH(goiY);
+  const [pl, setPl] = useState((dh ? goiY!.phan_loai_tngs : goiY?.phan_loai) ?? "Khảo sát");
+  const [sv, setSv] = useState((dh ? goiY!.su_vu_tngs : goiY?.su_vu_1) ?? "Không");
   const [lyDo, setLyDo] = useState("");
   const ok = async () => {
     if (!lyDo.trim()) return toast("Cần nhập lý do sửa");
-    try { const k = await api.post<{ so_ca: number }>("/ra-soat/sua", { ky, ids, phan_loai: pl, su_vu_1: sv, ly_do: lyDo }); toast(`Đã sửa ${k.so_ca} ca — nhớ Tính lại lương`); onXong(); }
+    try { const k = await api.post<{ so_ca: number; bo_qua: number }>("/ra-soat/sua", { ky, ids, phan_loai: pl, su_vu_1: sv, ly_do: lyDo }); toast(`Đã sửa ${k.so_ca} ca${k.bo_qua ? `, để lại ${k.bo_qua} ca thiếu km` : ""}. ${sau}`); onXong(); }
     catch (e) { toast(loiVN(e)); }
   };
   return (
@@ -151,20 +166,21 @@ function TamSua({ ids, ky, luaChon, goiY, onClose, onXong }: { ids: string[]; ky
         <label>Nhóm sự vụ cấp 1<select value={sv} onChange={(e) => setSv(e.target.value)}>{luaChon.su_vu.map((x) => <option key={x}>{x}</option>)}</select></label>
         <label style={{ gridColumn: "1 / -1" }}>Lý do (bắt buộc)<textarea value={lyDo} onChange={(e) => setLyDo(e.target.value)} placeholder="Vd: ảnh cho thấy chỉ kiểm tra, không thay linh kiện" /></label>
       </div>
-      <p className="ghichu">Giải trình 1 lần. Ghi nhật ký người sửa, giờ, số cũ → số mới. Sau khi rà xong bấm Tính lại lương ở màn Bảng lương.</p>
+      <p className="ghichu">Giải trình 1 lần. Ghi nhật ký người sửa, giờ, số cũ → số mới. {sau}.</p>
     </TamTruot>
   );
 }
 
 function TamKm({ ids, ky, mau, onClose, onXong }: { ids: string[]; ky: string; mau: Ca | null; onClose: () => void; onXong: () => void }) {
   const toast = useToast();
+  const sau = useSauLuu(ky);
   const [km, setKm] = useState(mau?.km != null ? String(mau.km) : "");
   const [lyDo, setLyDo] = useState("");
   const ok = async () => {
     const n = Number(km.replace(",", "."));
     if (!km.trim() || !Number.isFinite(n) || n < 0 || n >= 2000) return toast("Km phải là số từ 0 đến 2.000");
     try { const k = await api.post<{ so_ca: number; cap_diem_luu: number }>("/ra-soat/km", { ky, ids, km: n, ly_do: lyDo || undefined });
-      toast(`Đã nhập km cho ${k.so_ca} ca · lưu ${k.cap_diem_luu} cặp điểm vào bảng Đo KM — nhớ Tính lại lương`); onXong(); }
+      toast(`Đã nhập km cho ${k.so_ca} ca · lưu ${k.cap_diem_luu} cặp điểm vào bảng Đo KM. ${sau}`); onXong(); }
     catch (e) { toast(loiVN(e)); }
   };
   return (

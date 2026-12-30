@@ -119,7 +119,7 @@ export function HangSo() {
       <p className="ghichu" style={{ margin: "0 2px 8px" }}>
         {row && <>Phiên bản hiệu lực từ <b>{kyNhan(row.ky_hieu_luc)}</b> · dùng cho kỳ: {d?.dung_boi.length ? d.dung_boi.map(kyNhan).join(", ") : "chưa kỳ nào"}. </>}
         {d?.khoa_boi ? <b>Đang dùng cho {kyNhan(d.khoa_boi)} đã khoá — chỉ xem; muốn đổi số hãy tạo phiên bản mới.</b>
-          : <>Bấm 1 dòng để sửa (bắt buộc lý do, ghi nhật ký). Sửa xong phải <b>Tính lại lương</b> kỳ dùng phiên bản này. Bảng lớn (đo km, địa điểm…) vẫn nạp bằng file.</>}
+          : <>Bấm 1 dòng để sửa (bắt buộc lý do, ghi nhật ký). Kỳ dùng phiên bản này, nếu đang tự chạy, được máy tính lại sau khoảng 1 phút. Bảng lớn (đo km, địa điểm…) vẫn nạp bằng file.</>}
       </p>
       <BangDemo<DongTs> id="ts-bang" dong={d?.rows ?? []} tieuDe="Hằng số" khoa={(r) => `${r.bang}|${r.khoa}`} soDongTrang={[50, 100, 500]} tenFile={`hang-so-${pb}`}
         bam={duocSua ? (r) => setSua(r) : undefined}
@@ -164,7 +164,7 @@ function TamSuaTs({ pb, dong, ten, onClose, onXong }: { pb: string; dong: DongTs
     const moi = chuanGt(dong.gia_tri, gt);
     if (JSON.stringify(moi).includes("null")) return toast("Có ô số chưa đúng");
     try { const k = await api.post<{ khong_doi?: boolean }>("/tham-so/sua", { pb, bang: dong.bang, khoa: dong.khoa, gia_tri: moi, ly_do: lyDo });
-      toast(k.khong_doi ? "Giá trị không đổi" : "Đã sửa — nhớ Tính lại lương kỳ dùng phiên bản này"); onXong(); } catch (e) { toast(loiVN(e)); }
+      toast(k.khong_doi ? "Giá trị không đổi" : "Đã sửa. Kỳ đang tự chạy sẽ được tính lại sau khoảng 1 phút"); onXong(); } catch (e) { toast(loiVN(e)); }
   };
   return (
     <TamTruot tieuDe={`Sửa ${ten} · ${dong.khoa}`} onClose={onClose} nutOk="Lưu" onOk={ok}>
@@ -212,7 +212,7 @@ export function TamSuaDonGia({ pb, ma, cu, onClose, onXong }: { pb: string; ma: 
       const n = Number(s.replace(/\s/g, "")); if (!Number.isFinite(n) || n < 0) return toast(`${k}: cần số ≥ 0`); don[k] = n;
     }
     if (!Object.keys(don).length) return toast("Chưa đổi ô nào");
-    try { await api.post("/tham-so/ma-dich-vu/sua", { pb, ma, don_gia: don, ly_do: lyDo }); toast("Đã sửa đơn giá — nhớ Tính lại lương"); onXong(); } catch (e) { toast(loiVN(e)); }
+    try { await api.post("/tham-so/ma-dich-vu/sua", { pb, ma, don_gia: don, ly_do: lyDo }); toast("Đã sửa đơn giá. Kỳ đang tự chạy sẽ được tính lại sau khoảng 1 phút"); onXong(); } catch (e) { toast(loiVN(e)); }
   };
   return (
     <TamTruot tieuDe={`Đơn giá mã ${ma}`} onClose={onClose} nutOk="Lưu" onOk={ok} rong={720}>

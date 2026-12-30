@@ -92,7 +92,7 @@ function TamSua({ ds, loai, onClose, onXong }: { ds: Ns[] | null; loai: string[]
     setBan(true);
     try {
       const k = await api.post<{ so_nguoi: number; doi_loai: number; ca_cap_nhat: number }>("/nhan-su/sua", { them: !ds, ly_do: lyDo, dong: nhieu ? ds!.map((z) => ({ id: z.id, loai: f.loai })) : [{ ...f, id: ds ? x!.id : f.id }] });
-      toast(k.ca_cap_nhat ? `Đã lưu ${so(k.so_nguoi)} người, cập nhật ${so(k.ca_cap_nhat)} ca của kỳ chưa khoá. Nhớ Tính lại lương` : `Đã lưu ${so(k.so_nguoi)} người`); onXong();
+      toast(k.ca_cap_nhat ? `Đã lưu ${so(k.so_nguoi)} người, cập nhật ${so(k.ca_cap_nhat)} ca của kỳ chưa khoá. Kỳ đang tự chạy sẽ được tính lại sau khoảng 1 phút` : `Đã lưu ${so(k.so_nguoi)} người`); onXong();
     } catch (e) { toast(loiVN(e)); } finally { setBan(false); }
   };
   return (
@@ -108,7 +108,7 @@ function TamSua({ ds, loai, onClose, onXong }: { ds: Ns[] | null; loai: string[]
         {!nhieu && <><label>Tên<input {...o("ten")} /></label><label>Email nhận lương<input type="email" {...o("email")} /></label><label>Tỉnh<input {...o("tinh")} /></label></>}
         <label style={{ gridColumn: "1 / -1" }}>Lý do (bắt buộc)<input value={lyDo} onChange={(e) => setLyDo(e.target.value)} /></label>
       </div>
-      <p className="ghichu">Đổi loại thì ca của các kỳ chưa khoá được cập nhật theo; kỳ đã khoá giữ nguyên. Sau đó cần Tính lại lương.</p>
+      <p className="ghichu">Đổi loại thì ca của các kỳ chưa khoá được cập nhật theo; kỳ đã khoá giữ nguyên. Kỳ đang tự chạy sẽ được tính lại sau khoảng 1 phút.</p>
     </TamTruot>
   );
 }

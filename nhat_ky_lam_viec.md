@@ -1,5 +1,21 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-30 – TDH-060 · v0.032 · Phần 3/5: xử lý ngay tại chỗ, Đào tạo tự nhập (chưa deploy)
+
+**Yêu cầu nguyên văn:** "Làm tiếp phần 3" (BRD `thiet-ke/viec-theo-vai-tro.html` bản 2)
+**Đã làm:** `components/XuLyCa.tsx` (xử lý trên trang ca), nút nhanh từng dòng ở các nhánh của Giám sát, ô gõ điểm ở nhánh Đào tạo, quyền `kpi_nap`.
+- **Who:** Giám sát, Làm lương, Quản trị chốt km, công ca, trả lời Có / Không; Làm lương xác nhận loại người; Đào tạo nhập bài test và đào tạo. Vai trò khác chỉ xem. **When:** khi mở việc chờ hoặc mở 1 ca. **Where:** trang ca (dưới 8 bước) và ngay trên từng dòng của danh sách việc.
+- **What:** đúng thì bấm 1 nút, sai thì sửa ngay tại đó (công ca bắt buộc lý do); hết việc của ca thì tự sang ca sau. Ca máy đã chốt vẫn bấm Đúng / Sửa được. **Why:** trước đây xem ca một nơi, sửa ở nơi khác rồi phải nhớ bấm Tính lại lương.
+- **How:** ca vướng cả km và công ca thì chốt km trước. Đào tạo gõ 95, 95% hoặc 0,95 rồi Lưu, hoặc tải file mẫu có sẵn tên rồi nạp lại; ô sai viền đỏ và chưa lưu được. Câu báo sau khi lưu nói rõ máy tự tính lại hay kỳ đang tắt tự chạy.
+**Sửa 3 lỗi có sẵn (bản thật v0.029 đang có lỗi 2 và 3):**
+1. Nhập km xong, ca chỉ vướng km nhảy sang nhánh "Công ca máy chưa chắc". Nay rời hẳn danh sách, máy đánh giá lại cũng không hỏi lại km người đã chốt.
+2. "Giữ như máy" với ca thiếu km làm ca rời danh sách trong khi di chuyển vẫn 0đ. Nay chặn, báo nhập km trước; chọn nhiều ca thì để lại đúng ca thiếu.
+3. "Giữ như máy" với ca điều hoà ghi theo quy tắc gốc, khác dịch vụ máy đang dùng tính tiền (30 / 70 ca T11 đem thử). Nay giữ đúng dịch vụ đang tính.
+**Kiểm thử (dữ liệu T11 thật, bản sao ở máy):** 33 / 33 phép thử mới (quyền, khu vực, kỳ khoá, 3 lỗi trên); chạy lại phần 1: 31 / 31, phần 2: 28 / 28; T10 đã chốt tính lại lệch 0đ ở 142 / 142 người, 8.832 / 8.832 ca; sửa xong máy tự tính lại; bấm tay trên giao diện 1440 và 390px; typecheck, build đạt.
+**Đính chính:** mục v0.031 ghi 28 / 28, đúng ra 27 phép có giá trị, 1 phép (chặn ngoài khu vực) viết lỏng nên luôn đạt. Đã viết lại chặt hơn và đạt.
+**Chưa thử:** nạp file Excel từ màn Đào tạo (mới thử đường lưu phía máy chủ và gõ tay).
+**Còn dở:** phần 4 (sao chép + link ở mọi mã còn lại), 5 (khoá có lý do, nút Nhắc, kiểm thử toàn bộ); duyệt trên Mây để lên bản thật.
+
 ## 2026-12-30 – TDH-060 · v0.031 · Phần 2/5: trang ca 8 bước (chưa deploy)
 
 **Yêu cầu nguyên văn:** "Làm tiếp phần 2" (BRD `thiet-ke/viec-theo-vai-tro.html` bản 2, bước 3)

@@ -1,5 +1,13 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## Xử lý tại chỗ, Đào tạo tự nhập (v0.032, TDH-060, 30/12/2026, chưa deploy)
+
+- `components/XuLyCa.tsx`: `duocXuLy(d, bước, quyền)` quyết định bước nào có khung xử lý, `conViec` = còn việc người này làm được (0 thì trang ca sang ca sau). Dùng lại các đường ghi cũ (`/ra-soat/giu|sua|km`, `/ds-ca/ghi`, `/nhan-su/sua`), không có đường ghi riêng. `/ca-tien-do` trả thêm `sua`; `/ra-soat` trả thêm `cho_km`; `/ra-soat/lua-chon` = dịch vụ, sự vụ được chọn.
+- Chốt công ca = chốt cả ca (`trang_thai_ra`), nên `ghiRa` bỏ qua ca CTV / Trạm thiếu km hoặc chưa có dịch vụ (trả `bo_qua`, không còn ca nào thì 409 `CA_THIEU_SO`). Ca từ file đã chốt không áp.
+- `/ra-soat/km` gỡ lý do thuộc km khỏi `can_ra`; `chayDeXuat` không gắn lại lý do km khi `nguon = 'nguoi'` và có km. Ca điều hoà giữ như máy = `dichVuDieuHoa(...)`.
+- Quyền `kpi_nap` (Làm lương, Đào tạo) chỉ cho `/ky/:ky/kpi/nap`; Đào tạo bị giới hạn ở `CUA_DAO_TAO` trong `routes/kpi.ts`, kể cả ghi chú.
+- `useSauLuu(ky)` (`lib/viec.tsx`) = câu báo sau khi lưu, theo kỳ có bật tự chạy hay không. Duyệt / bỏ duyệt Q3 nay cũng kích hoạt tính lại (`buocCanChay`).
+
 ## Trang ca 8 bước (v0.031, TDH-060, 30/12/2026, chưa deploy)
 
 - `lib/tienDoCa.ts` `tienDoCa(db, ky, id)`: trạng thái từng bước (`may`, `tay`, `cho`, `thieu`, `chua`). "Cần xem" lấy từ `DK_CA` của `lib/viecCho.ts`, không viết điều kiện riêng. Người tính riêng (bang_tra `tinh_rieng`) thì KPI và Tiền là `chua`.

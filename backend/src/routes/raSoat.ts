@@ -63,6 +63,8 @@ function capNhat(db: D1Database, ky: string, cot: string[], ds: Record<string, u
   return ds.map((x) => db.prepare(sql).bind(...cot.map((c) => (x[c] === undefined ? null : x[c])), ky, x.id));
 }
 const CO_LOI_LA = "lỗi linh kiện chưa có trong bảng";   // co may hoc thi van doan duoc, khong can nguoi xem rieng vi ly do nay
+/** Ly do can ra thuoc phan km (tach theo " · ") */
+const laLyDoKm = (s: string) => /km|xuất phát/i.test(s);
 const nhanLN = (x: any) => vaoBangLuongLN(x, { tinh_rieng: [] } as any);
 
 /** Hoc mo hinh rui ro + dich vu tu 1 ky da ra (nhan = ket qua cuoi). Goi bang nut, va tu chay khi danh dau "Chi · khoa ky" */
@@ -131,7 +133,7 @@ export async function chayDeXuat(db: D1Database, ky: string, ai: string) {
       y.diem_rui_ro = mh.m ? diem(mh.m, { ...x, phan_loai_may: y.phan_loai_may, su_vu_may: y.su_vu_may }) : null;
       if (bdd && y.km_may === x.km) kmKhop++;
       if (low(mv) === low(x.mang_ve_bh ?? "Không")) mangVeKhop++;
-      y._ln = ln; y._dh = dh; y._co = [...(hv ? d.co.filter((z) => z !== CO_LOI_LA) : d.co), ...(t?.co ?? [])];
+      y._km_nguoi = x.nguon === "nguoi" && x.km != null; y._ln = ln; y._dh = dh; y._co = [...(hv ? d.co.filter((z) => z !== CO_LOI_LA) : d.co), ...(t?.co ?? [])];
       y._can_ra = x.can_ra ?? null; y._doi = COT_DE_XUAT.some((c) => c !== "can_ra" && khacNhau(c, y[c], x[c]));
       kq.push(y);
     }
@@ -149,8 +151,8 @@ export async function chayDeXuat(db: D1Database, ky: string, ai: string) {
     else if (y._ln) {
       if (top.has(y.id)) ly.push(doan ? "Máy học chưa chắc" : `Rủi ro cao (top ${Math.round(h.ra_ty_le * 100)}%)`);
       if (h.ra_su_vu.some((s) => low(s) === low(y.su_vu_may) || low(s) === low(y.su_vu_hoc))) ly.push("Nạp gas");
-      if (y.km == null) ly.push("Thiếu km"); else if (y.km > h.ra_km_nguong) ly.push(`Km > ${h.ra_km_nguong}`);
-      if (y._co.length) ly.push(...y._co);
+      if (y.km == null) ly.push("Thiếu km"); else if (y.km > h.ra_km_nguong && !y._km_nguoi) ly.push(`Km > ${h.ra_km_nguong}`);
+      ly.push(...(y._km_nguoi ? y._co.filter((z: string) => !laLyDoKm(z)) : y._co));      // nguoi da chot km -> khong hoi lai km
     }
     y.can_ra = ly.length ? ly.join(" · ") : null;
   }
@@ -164,6 +166,14 @@ export async function chayDeXuat(db: D1Database, ky: string, ai: string) {
     sau: { so_ca: soCa, khop_ket_qua_hien_co: khopMay, co_ket_qua: coMay, can_ra: soRa, mo_hinh: mh.pb, trong_ky: mh.trong_ky, may_hoc: mdv?.pb ?? null } });
   return { so_ca: soCa, so_dong_ghi: doi.length, km_may_khop_km_hien_co: bdd ? kmKhop : null, mang_ve_may_khop: mangVeKhop, khop_ket_qua_hien_co: khopMay, co_ket_qua: coMay, ca_co_canh_bao: soCo, can_ra: soRa, so_ca_ln: ln.length,
     mo_hinh: mh.pb, mo_hinh_trong_ky: mh.trong_ky, may_hoc: mdv?.pb ?? null, goi_y: goiY, svip: sv.svip };
+}
+
+/** Dich vu / su vu duoc chon khi sua */
+async function luaChon(db: D1Database): Promise<{ dich_vu: string[]; su_vu: string[] }> {
+  const lc = await db.prepare("SELECT DISTINCT json_extract(gia_tri,'$.dich_vu') AS dv, json_extract(gia_tri,'$.su_vu') AS sv FROM bang_tra WHERE bang = 'loi_lk'").all();
+  const dv = [...new Set((lc.results as any[]).map((x) => x.dv).filter(Boolean).concat(["Khảo sát", "Bảo hành tại nhà", "Lắp đặt", "Sửa quầy kệ"]))].sort();
+  const sv = [...new Set((lc.results as any[]).map((x) => x.sv).filter(Boolean).concat(["Không", "Nạp gas", "Thay block + Nạp gas"]))].sort();
+  return { dich_vu: dv, su_vu: sv };
 }
 
 export function dangKyRaSoat(r: Hono<{ Bindings: Env }>, _ghi?: unknown) {
@@ -193,14 +203,13 @@ export function dangKyRaSoat(r: Hono<{ Bindings: Env }>, _ghi?: unknown) {
     const rs = (await c.env.DB.prepare(
       `SELECT id, ktv_id, loai_nguoi, dhkk, loai_tru, san_pham, luu_y_lk, cach_xu_ly, hinh_thuc_bh, dt_lk, phi_dv, km, km_may, diem_di, xa, tinh, huyen, hoan_thanh,
               dmx_thay_loi, vung, khu_vuc, ma_dv,
-              phan_loai_may, su_vu_may, phan_loai_hoc, su_vu_hoc, tin_cay, phan_loai, su_vu_1, phan_loai_tngs, su_vu_tngs, diem_rui_ro, can_ra, trang_thai_ra, ra_boi, ra_luc, ly_do, nguon
+              phan_loai_may, su_vu_may, phan_loai_hoc, su_vu_hoc, tin_cay, phan_loai, su_vu_1, phan_loai_tngs, su_vu_tngs, diem_rui_ro, can_ra, trang_thai_ra, ra_boi, ra_luc, ly_do, nguon, (${DK_CA.km}) AS cho_km
        FROM danh_gia_ca d WHERE d.ky = ?${loc}${dkKv(kvXem(c))} ORDER BY diem_rui_ro DESC`).bind(ky).all()).results as any[];
     const rows = rs.filter((x) => tatCa ? nhanLN(x) || vaoBangLuongDH(x) : true);
-    const lc = await c.env.DB.prepare("SELECT DISTINCT json_extract(gia_tri,'$.dich_vu') AS dv, json_extract(gia_tri,'$.su_vu') AS sv FROM bang_tra WHERE bang = 'loi_lk'").all();
-    const dv = [...new Set((lc.results as any[]).map((x) => x.dv).filter(Boolean).concat(["Khảo sát", "Bảo hành tại nhà", "Lắp đặt", "Sửa quầy kệ"]))].sort();
-    const sv = [...new Set((lc.results as any[]).map((x) => x.sv).filter(Boolean).concat(["Không", "Nạp gas", "Thay block + Nạp gas"]))].sort();
-    return c.json({ rows, lua_chon: { dich_vu: dv, su_vu: sv }, cho: await demCho(c.env.DB, ky) });
+    return c.json({ rows, lua_chon: await luaChon(c.env.DB), cho: await demCho(c.env.DB, ky) });
   });
+
+  r.get("/ra-soat/lua-chon", async (c: C) => c.json(await luaChon(c.env.DB)));
 
   /** Doi han xac nhan (Lam luong). Ca may da tu chot quay lai cho xac nhan */
   r.post("/ky/:ky/han-xac-nhan", async (c: C) => {
@@ -217,24 +226,31 @@ export function dangKyRaSoat(r: Hono<{ Bindings: Env }>, _ghi?: unknown) {
 
   async function ghiRa(c: C, ky: string, ids: string[], gia: (x: any) => Record<string, unknown>, hanhDong: string, lyDo: string | null) {
     const db = c.env.DB;
-    const ds = (await db.prepare("SELECT * FROM danh_gia_ca WHERE ky = ?1 AND id IN (SELECT value FROM json_each(?2))").bind(ky, JSON.stringify(ids)).all()).results as any[];
+    const tat = (await db.prepare("SELECT * FROM danh_gia_ca WHERE ky = ?1 AND id IN (SELECT value FROM json_each(?2))").bind(ky, JSON.stringify(ids)).all()).results as any[];
+    // chot cong ca = chot ca ca: thieu km hoac chua co dich vu thi chua chot duoc (neu khong ca roi khoi viec cho ma di chuyen van 0d)
+    const ds = tat.filter((x) => x.nguon === "excel" || (gia(x).phan_loai && (x.km != null || !(x.loai_nguoi === "2. CTV" || x.loai_nguoi === "3. Trạm"))));
+    if (!ds.length) return { so_ca: 0, bo_qua: tat.length };
     const luc = nowVN(), ai = c.get("user").email;
     // nguoi ra = "TNGS phan hoi": luong dieu hoa va thuong nap gas nhanh doc 2 cot nay
-    const kq = ds.map((x) => { const g = gia(x); return { ...g, id: x.id, phan_loai_tngs: g.phan_loai, su_vu_tngs: g.su_vu_1, ra_boi: ai, ra_luc: luc, ly_do: lyDo ?? x.ly_do }; });
+    const kq = ds.map((x) => { const g = gia(x); return { phan_loai_tngs: g.phan_loai, su_vu_tngs: g.su_vu_1, ...g, id: x.id, ra_boi: ai, ra_luc: luc, ly_do: lyDo ?? x.ly_do }; });
     const st = capNhat(db, ky, ["phan_loai", "su_vu_1", "phan_loai_tngs", "su_vu_tngs", "trang_thai_ra", "nguon", "ra_boi", "ra_luc", "ly_do"], kq);
     for (let i = 0; i < st.length; i += 500) await db.batch(st.slice(i, i + 500));
-    await ghiNhatKy(db, { nguoi: ai, hanh_dong: hanhDong, ky, doi_tuong: ids.length > 5 ? `${ids.length} ca` : ids.join(", "),
+    await ghiNhatKy(db, { nguoi: ai, hanh_dong: hanhDong, ky, doi_tuong: ds.length > 5 ? `${ds.length} ca` : ds.map((x) => x.id).join(", "),
       truoc: ds.slice(0, 50).map((x) => [x.id, x.phan_loai, x.su_vu_1]), sau: kq.slice(0, 50).map((x: any) => [x.id, x.phan_loai, x.su_vu_1]), ly_do: lyDo });
-    return kq.length;
+    return { so_ca: kq.length, bo_qua: tat.length - ds.length };
   }
   /** Giu ket qua may */
   r.post("/ra-soat/giu", async (c: C) => {
     const b = await c.req.json<{ ky: string; ids: string[] }>();
     if (!kyHopLe(b.ky) || !b.ids?.length) return c.json({ error: "THAM_SO_SAI" }, 400);
     if (await caNgoaiKv(c.env.DB, b.ky, b.ids, kvGhi(c))) return c.json({ error: "NGOAI_KHU_VUC" }, 403);
-    const n = await ghiRa(c, b.ky, b.ids, (x) => ({ phan_loai: x.phan_loai_hoc ?? x.phan_loai_may ?? x.phan_loai, su_vu_1: x.su_vu_hoc ?? x.su_vu_may ?? x.su_vu_1, trang_thai_ra: "giu_may", nguon: "nguoi" }),
-      "Rà ngoại lệ: giữ kết quả máy", null);
-    return c.json({ ok: true, so_ca: n });
+    const k = await c.env.DB.prepare("SELECT tham_so_ky FROM ky_luong WHERE ky = ?").bind(b.ky).first<{ tham_so_ky: string | null }>(), h = await hangSo(c.env.DB, k?.tham_so_ky ?? null);
+    const n = await ghiRa(c, b.ky, b.ids, (x) => {
+      // dieu hoa: may dang tinh theo dich vu da doi (dichVuDieuHoa), giu dung so do chu khong ve quy tac goc
+      const dh = low(x.dhkk) === "đhkk", cu = dh ? dichVuDieuHoa(x.phan_loai_may ?? x.phan_loai, x.su_vu_may ?? x.su_vu_1, h) : null;
+      return { phan_loai: x.phan_loai_hoc ?? x.phan_loai_may ?? x.phan_loai, su_vu_1: x.su_vu_hoc ?? x.su_vu_may ?? x.su_vu_1, trang_thai_ra: "giu_may", nguon: "nguoi", ...(cu ? { phan_loai_tngs: cu.dv, su_vu_tngs: cu.sv } : {}) };
+    }, "Rà ngoại lệ: giữ kết quả máy", null);
+    return n.so_ca ? c.json({ ok: true, ...n }) : c.json({ error: "CA_THIEU_SO" }, 409);
   });
   /** Sua dich vu / su vu (bat buoc ly do) */
   r.post("/ra-soat/sua", async (c: C) => {
@@ -244,7 +260,7 @@ export function dangKyRaSoat(r: Hono<{ Bindings: Env }>, _ghi?: unknown) {
     if (await caNgoaiKv(c.env.DB, b.ky, b.ids, kvGhi(c))) return c.json({ error: "NGOAI_KHU_VUC" }, 403);
     const n = await ghiRa(c, b.ky, b.ids, () => ({ phan_loai: b.phan_loai, su_vu_1: b.su_vu_1, trang_thai_ra: "da_sua", nguon: "nguoi" }),
       "Rà ngoại lệ: sửa đánh giá ca", b.ly_do.trim());
-    return c.json({ ok: true, so_ca: n });
+    return n.so_ca ? c.json({ ok: true, ...n }) : c.json({ error: "CA_THIEU_SO" }, 409);
   });
 
   /** Minh Anh nhap km cho ca thieu / sai km -> ghi ca + luu cap diem vao bang "Do KM" cua phien ban (ky sau dung lai) */
@@ -254,9 +270,9 @@ export function dangKyRaSoat(r: Hono<{ Bindings: Env }>, _ghi?: unknown) {
     if (await caNgoaiKv(c.env.DB, b.ky, b.ids, kvGhi(c))) return c.json({ error: "NGOAI_KHU_VUC" }, 403);
     const db = c.env.DB;
     const k = await db.prepare("SELECT tham_so_ky FROM ky_luong WHERE ky = ?").bind(b.ky).first<{ tham_so_ky: string | null }>();
-    const ds = (await db.prepare("SELECT id, km, diem_di, xa, huyen, tinh FROM danh_gia_ca WHERE ky = ?1 AND id IN (SELECT value FROM json_each(?2))").bind(b.ky, JSON.stringify(b.ids)).all()).results as any[];
+    const ds = (await db.prepare("SELECT id, km, diem_di, xa, huyen, tinh, can_ra FROM danh_gia_ca WHERE ky = ?1 AND id IN (SELECT value FROM json_each(?2))").bind(b.ky, JSON.stringify(b.ids)).all()).results as any[];
     const luc = nowVN(), ai = c.get("user").email;
-    const st = capNhat(db, b.ky, ["km", "nguon", "ra_boi", "ra_luc", "ly_do"], ds.map((x) => ({ id: x.id, km: b.km, nguon: "nguoi", ra_boi: ai, ra_luc: luc, ly_do: b.ly_do ?? "Nhập km" })));
+    const st = capNhat(db, b.ky, ["km", "can_ra", "nguon", "ra_boi", "ra_luc", "ly_do"], ds.map((x) => ({ id: x.id, km: b.km, can_ra: String(x.can_ra ?? "").split(" · ").filter((z) => z && !laLyDoKm(z)).join(" · ") || null, nguon: "nguoi", ra_boi: ai, ra_luc: luc, ly_do: b.ly_do ?? "Nhập km" })));
     const cap = [...new Set(ds.filter((x) => x.diem_di).map((x) => low(`${x.diem_di} - ${x.xa ?? ""}, ${x.huyen ?? ""}, ${x.tinh ?? ""}`)))];
     if (k?.tham_so_ky) for (const p of cap) st.push(db.prepare("INSERT OR REPLACE INTO bang_tra (ky_hieu_luc, bang, khoa, gia_tri) VALUES (?, 'do_km', ?, ?)").bind(k.tham_so_ky, p, JSON.stringify(b.km)));
     await db.batch(st);
