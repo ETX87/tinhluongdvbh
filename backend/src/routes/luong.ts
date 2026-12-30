@@ -31,6 +31,7 @@ async function bangTra(db: D1Database, pb: string | null): Promise<BangTra> {
 export async function hangSoKpi(db: D1Database, pb: string | null): Promise<HangSoKpi> {
   const rs = pb ? (await db.prepare("SELECT khoa, gia_tri FROM bang_tra WHERE ky_hieu_luc = ? AND bang = 'hang_so_kpi'").bind(pb).all()).results as any[] : [];
   const h: any = { ...HANG_SO_KPI_MAC_DINH };
+  if (pb && rs.length < Object.keys(HANG_SO_KPI_MAC_DINH).length) await db.batch(Object.entries(HANG_SO_KPI_MAC_DINH).map(([k, v]) => db.prepare("INSERT OR IGNORE INTO bang_tra (ky_hieu_luc, bang, khoa, gia_tri) VALUES (?, 'hang_so_kpi', ?, ?)").bind(pb, k, JSON.stringify(v))));      // phien ban cu: them hang so moi de sua duoc o Tham so
   for (const x of rs) h[x.khoa] = JSON.parse(x.gia_tri);
   return h;
 }
@@ -45,7 +46,7 @@ async function ghiJson(db: D1Database, sqlDau: string, cot: string[], bang: stri
 /** Cot can de tinh (bo cot chu dai: Worker chi co 128 MB, 1 ky ~20.000 ca) */
 const COT_TINH = ["id", "ktv_id", "loai_nguoi", "dhkk", "loai_tru", "loai_tru_goc", "do_uu_tien", "khach_khoa", "loai_yeu_cau", "nhom_yeu_cau", "phan_loai", "su_vu_1", "ma_dv", "km", "dmx_thay_loi", "mang_ve_bh", "sp_mang_ve",
   "cho_may", "di_2_lan", "ho_tro_tt", "phi_dv", "xuat_hd", "thuong", "hoan_thanh", "tiep_nhan", "tinh", "huyen", "san_pham", "phan_loai_tngs", "su_vu_tngs", "vung", "khu_vuc", "tien_gas", "khong_thuong", "gio_tru", "phong_ban",
-  "svip", "ty_le_svip", "khong_thuong_ca", "thuong_bh019", "xep_hang", "dinh_muc", "ve_karofi"].join(", ");
+  "svip", "ty_le_svip", "khong_thuong_ca", "thuong_bh019", "xep_hang", "dinh_muc", "ve_karofi", "nguon"].join(", ");
 /** Tinh lai luong CTV / Tram cua ky (ghi de ket qua cu). Nut bam va luong tu chay deu goi ham nay */
 export async function tinhLuongKy(db: D1Database, ky: string, ai: string) {
   const k = await db.prepare("SELECT tham_so_ky FROM ky_luong WHERE ky = ?").bind(ky).first<{ tham_so_ky: string | null }>();
@@ -53,7 +54,7 @@ export async function tinhLuongKy(db: D1Database, ky: string, ai: string) {
   await tuChot(db, ky);                               // ca cho xac nhan da het han -> tinh theo de xuat, ghi trang thai truoc khi tinh
   await capNhatTrung(db, ky);
   if (k.tham_so_ky) await capNhatSvip(db, ky, k.tham_so_ky);
-  const kpiMay = await ghiKpiTuCa(db, ky);            // chi tieu KPI tinh duoc tu ca: luon theo ca moi nhat (ky nap tu file / da khoa dau vao: khong doi)
+  const kpiMay = await ghiKpiTuCa(db, ky, await hangSoKpi(db, k.tham_so_ky));            // chi tieu KPI tinh duoc tu ca: luon theo ca moi nhat (ky nap tu file / da khoa dau vao: khong doi)
   const [dgRs, kpiRs, khRs, nsRs, kvRs, dpRs] = await db.batch([
     db.prepare(`SELECT ${COT_TINH} FROM danh_gia_ca WHERE ky = ?`).bind(ky),
     db.prepare("SELECT ktv_id, kpi FROM kpi_ky WHERE ky = ?").bind(ky),
@@ -78,7 +79,8 @@ export async function tinhLuongKy(db: D1Database, ky: string, ai: string) {
     for (const x of hs) (hth as any)[x.khoa] = JSON.parse(x.gia_tri);
     const th = tinhThuong((dg as any[]).map((x) => {
       const kr = bdd?.km_rieng_ktv.get(String(x.ktv_id ?? "").toLowerCase());
-      return { ...x, mien_ktv: x.loai_nguoi, thu_viec_xong: kr && kr.tu_ngay ? (x.hoan_thanh ?? "") >= kr.tu_ngay : null };
+      // thuong nap gas nhanh doc cot "TNGS phan hoi": ca may tu chot chua ai phan hoi thi lay su vu cuoi (ky nap file giu dung file)
+      return { ...x, su_vu_tngs: x.su_vu_tngs ?? (x.nguon === "excel" ? null : x.su_vu_1), mien_ktv: x.loai_nguoi, thu_viec_xong: kr && kr.tu_ngay ? (x.hoan_thanh ?? "") >= kr.tu_ngay : null };
     }), bth, hth);
     for (const x of dg as any[]) { const t = th.get(x.id); if (!t) continue; if (Math.abs((x.thuong ?? 0) - t.thuong) >= 0.5) thuongDoi++; x.thuong = t.thuong; }
   }

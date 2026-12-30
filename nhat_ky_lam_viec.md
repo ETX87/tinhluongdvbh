@@ -1,5 +1,20 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-30 – TDH-060 · v0.034 · Bộ KPI mới áp từ kỳ T11, sửa thưởng nạp gas nhanh (chưa deploy)
+
+**Yêu cầu nguyên văn:** "Làm luôn" (bộ KPI theo kỳ và thưởng nạp gas, từ `DOI_CHIEU_LUONG_T11.md`)
+**Đã làm:** `lib/kpi.ts` (bộ 2, cột chỉ tiêu theo kỳ), `lib/kpiNguon.ts` (tính B2B / KRF từ ca), `routes/kpi.ts`, màn KPI, Bảng lương, Việc chờ; `routes/luong.ts` xét thưởng nạp gas cho ca máy tự chốt.
+- **Who:** máy tính; Đào tạo nhập điểm bài test; Làm lương nạp hài lòng khi DVBH thiếu. **When:** kỳ 11/2026 trở đi; kỳ trước giữ bộ cũ. **Where:** Kỳ lương › KPI; Việc chờ › Đào tạo.
+- **What:** 9 chỉ tiêu theo quy định 01/11/2026 (B2B và KRF tách riêng, bỏ RTAT, bỏ mức 24h riêng từng người). Giờ xử lý tính như thưởng ca, không trừ giờ chờ linh kiện. **Why:** dùng bộ cũ làm lương T11 lệch nhiều nhất.
+- **How:** không phải thao tác thêm; Đào tạo chỉ cần nhập cho người từ 50 ca. Mức giao, trọng số, kỳ bắt đầu, cách nhận ca B2B sửa ở Tham số › Hằng số KPI và KPI · chỉ tiêu và loại trừ.
+**Đối chiếu T11 (bản sao dữ liệu thật ở máy):**
+- Chưa nạp gì: 77 / 139 người lệch KPI ≤ 1 điểm. Nạp điểm đào tạo và hài lòng từ file: **126 / 140 người**, KPI lệch trung bình −0,15 điểm.
+- Lương sau KPI + thưởng (133 người, chưa ai rà): tổng lệch −1,08%, nạp đủ thì **−0,19%**; lệch ≤ 2%: 72 người, ≤ 5%: 106 người.
+- Ca lệch thưởng giảm từ 73 còn 57; thưởng ca nạp gas khớp 93 / 97 ca.
+**Kiểm thử:** T10 đã chốt tính lại lệch 0đ ở 142 / 142 người; công thức bộ mới khớp 141 / 141 người của file; quyền Đào tạo, mẫu nhập, số việc chờ (53 người), màn T10 và T11; giao diện 1211 và 375px; typecheck, build đạt.
+**Theo file T11, cần chủ hệ thống xác nhận:** chỉ tiêu KRF đang gộp cả ca B2B (`krf_gom_b2b` = đúng). Quy định ghi riêng "KH KRF".
+**Còn dở:** lên bản thật (đổi cách tính, cần duyệt); nguồn khảo sát hài lòng; các khoản T11; trạm tính riêng.
+
 ## 2026-12-30 – TDH-060 · Đối chiếu lương T11: file làm tay và app tự tính (tài liệu, chưa sửa code)
 
 **Yêu cầu nguyên văn:** "2 file tính lương tháng T11 => kiểm tra và rà soát với file tự động tính => đánh giá vấn đê"

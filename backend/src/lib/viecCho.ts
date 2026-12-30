@@ -82,7 +82,7 @@ export async function demViec(db: D1Database, ky: string, kv: string[]): Promise
       dem(`SELECT COUNT(*) AS n FROM danh_gia_ca d WHERE d.ky = ?1 AND ${DK_CA.doanh_thu}${K}`),
       dem(`SELECT COUNT(*) AS n FROM goi_y_ca g JOIN danh_gia_ca d ON d.ky = g.ky AND d.id = g.id WHERE g.ky = ?1 AND g.tra_loi IS NULL${K}`),
       dem(`SELECT COUNT(*) AS n FROM (${gop})`),
-      dem("SELECT COALESCE(SUM(json_extract(du_lieu,'$.bai_test') IS NULL), 0) AS bai_test, COALESCE(SUM(json_extract(du_lieu,'$.dao_tao') IS NULL), 0) AS dao_tao FROM kpi_dau_vao WHERE ky = ?1 AND nhom = 'LN' AND khoa_luc IS NULL AND nguon LIKE 'Máy tính%'"),
+      dem("SELECT COALESCE(SUM(json_extract(du_lieu,'$.bai_test') IS NULL AND (json_extract(du_lieu,'$.bo') IS NULL OR json_extract(du_lieu,'$.so_ca') >= 50)), 0) AS bai_test, COALESCE(SUM(json_extract(du_lieu,'$.dao_tao') IS NULL AND json_extract(du_lieu,'$.bo') IS NULL), 0) AS dao_tao FROM kpi_dau_vao WHERE ky = ?1 AND nhom = 'LN' AND khoa_luc IS NULL AND nguon LIKE 'Máy tính%'"),
       dem(`SELECT (SELECT COUNT(*) FROM nhan_su n WHERE ${DK_CHO_LOAI}) AS loai_nguoi, (SELECT COUNT(*) FROM tu_dong WHERE ky = ?1 AND bat = 1 AND loi IS NOT NULL) AS loi_may,
         (SELECT COUNT(*) FROM phan_hoi WHERE ky = ?1 AND trang_thai IN ('moi', 'dang_xu_ly') AND loai <> 'dong_y') AS phan_hoi, (SELECT COUNT(*) FROM the_phat WHERE ky = ?1 AND trang_thai IN ('ghi_nhan', 'da_giai_trinh')) AS the_phat,
         (SELECT COUNT(*) FROM do_pha WHERE ky = ?1 AND trang_thai = 'cho_duyet') AS do_pha, (SELECT COUNT(*) FROM q3_duyet WHERE ky = ?1 AND trang_thai = 'cho_duyet') AS q3_duyet,

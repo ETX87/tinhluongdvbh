@@ -127,6 +127,21 @@ Phân loại dịch vụ và sự vụ lấy cột **"TNGS phản hồi"**, khô
 **Nghi vấn trong file (app vẫn làm giống để khớp số đã chi):** trong nhóm cùng khách cùng ngày, chỉ **ca thứ 2** bị mất thưởng (công thức kiểm "đếm = 2"). Ca thứ 3 trở đi vẫn được thưởng. T10 có 7 nhóm như vậy.
 
 ## KPI CTV / Trạm (v0.003 · `backend/src/lib/kpi.ts`)
+**Từ kỳ 11/2026 (bộ mới, v0.034)**, theo quy định áp từ 01/11/2026:
+| Chỉ tiêu | Trọng số | Giao |
+|---|---|---|
+| Hài lòng | 10% | 99% |
+| B2B đúng cam kết · KRF đúng cam kết | 10% · 15% | 71% · 80% |
+| B2B trong 24h · KRF trong 24h | 5% · 15% | 57% · 70% |
+| Đào tạo (điểm bài test) | 5% | 80% |
+| Doanh thu linh kiện, dịch vụ | 20% | theo tỉnh |
+| Hẹn lịch | 10% | 90% |
+| Lỗi lặp | 10% | 1% |
+- Ca B2B: nhóm yêu cầu "Khảo sát Lắp máy Kinh doanh bán lẻ", "Sự cố B2B cho đối tác", hoặc đối tác bắt đầu "B2B-". Chỉ tiêu KRF tính trên mọi ca lọc nước, gồm cả ca B2B, đúng như file T11 (tắt được ở Tham số).
+- Giờ xử lý như thưởng ca: nhận sau 19h tính từ 8h sáng hôm sau; không trừ giờ chờ linh kiện, không xét khách hẹn lại. Áp cả cho tỷ lệ 4 ngày của điều hoà.
+- Đào tạo: từ 50 ca lấy điểm bài test (không thi = 0); dưới 50 ca chỉ tính khi đạt từ 80%; chưa nhập thì bỏ khỏi mẫu số. Dưới 5 ca KPI 100%.
+
+**Kỳ 10/2026 trở về trước (bộ cũ):**
 **KPI lọc nước** gồm 9 chỉ tiêu:
 
 | Chỉ tiêu | Trọng số |
@@ -173,7 +188,8 @@ Từ v0.021, kỳ lấy ca từ DVBH thì tính thẳng từ ca như dưới đ�
 - **Máy tính:** đúng hạn (ngưỡng giờ theo khu vực + nhóm lỗi) · 24h (bỏ ca quá 24h nếu mang về bảo hành, miền núi, quầy kệ; chỉ tiêu riêng từng người nếu có) · RTAT (chỉ tiêu trung bình theo khu vực) · doanh thu (chỉ tiêu cộng theo ca, mức theo tỉnh, có mức riêng theo huyện thì lấy trước; tỉnh không giao thì bỏ chỉ tiêu) · tỷ lệ 4 ngày của điều hoà. Ca trùng vẫn tính vào số ca, đúng như file T10.
 - **Người nạp:** lọc nước: hài lòng, lỗi lặp, bài test, đào tạo, hẹn lịch 120'; điều hoà: Tổng quan KTV, Hài lòng, Đáp ứng 2 giờ, Đúng hẹn, Lỗi lặp. Ô trống giữ số cũ, "-" là xoá.
 - **Bài test (v0.033):** chưa nhập thì bỏ khỏi mẫu số. Từ 50 ca mà không thi (ghi "Không có bài test" hoặc nhập 0) thì 0 điểm; dưới 50 ca chỉ tính khi đạt từ 75%.
-- **Giờ chờ linh kiện (v0.028, `lib/choLinhKien.ts`):** từ lúc đặt đơn tới lúc KTV nhận linh kiện, chỉ phần nằm trong thời gian ca mở; nhiều đơn chồng giờ tính 1 lần; đơn chưa nhận thì không trừ. Tự lấy sau mỗi lần Lấy ca, số nhập tay được giữ.
+- **Thưởng nạp gas nhanh (v0.034):** ca chưa ai phản hồi thì xét theo sự vụ máy chốt; kỳ nạp từ file giữ đúng cột trong file.
+- **Giờ chờ linh kiện (chỉ kỳ trước 11/2026; v0.028, `lib/choLinhKien.ts`):** từ lúc đặt đơn tới lúc KTV nhận linh kiện, chỉ phần nằm trong thời gian ca mở; nhiều đơn chồng giờ tính 1 lần; đơn chưa nhận thì không trừ. Tự lấy sau mỗi lần Lấy ca, số nhập tay được giữ.
 - **Từ DVBH (v0.027):** hài lòng = (hài lòng + rất hài lòng) ÷ ca khảo sát được 5 mức; lỗi lặp = ca đã chốt lỗi lặp (tính cho người bị lỗi) ÷ ca cần rà soát, tách lọc nước và điều hoà; hẹn lịch 120' = (ca tiếp nhận trong tháng − ca nghi ngờ lỗi 120') ÷ ca tiếp nhận. Cổng chưa trả số thì để trống, không coi là 0. Số người nạp luôn thắng.
 - Bấm Tính lương thì phần máy được tính lại trước, phần người nạp giữ nguyên. Đầu vào đã khoá thì không đổi.
 - Mốc **Chốt bộ phận** bị chặn khi còn người thiếu KPI / chỉ tiêu, trừ khi ghi lý do.

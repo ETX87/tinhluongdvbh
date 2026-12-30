@@ -55,6 +55,8 @@ Loại dịch vụ máy chọn đúng 92,3%. 412 / 628 ca sai nằm trong danh s
 
 Mô phỏng dùng điểm đào tạo trong file, chưa gồm sửa mục 2 ở trên. Phần trừ sau thuế chưa mô phỏng.
 
+**Cập nhật 30/12/2026 (v0.034):** đã làm mục 1 và 2 của phần "Vấn đề của app". Nạp đủ điểm đào tạo và hài lòng thì 126 / 140 người lệch KPI ≤ 1 điểm, tổng lương sau KPI + thưởng lệch −0,19% (chưa ai rà ca).
+
 ## Đề xuất thứ tự
 1. Làm bộ KPI theo kỳ (T10 giữ bộ cũ, từ T11 dùng bộ mới) và sửa thưởng nạp gas nhanh. T10 đã chốt phải giữ lệch 0đ.
 2. Nạp T11: khảo sát hài lòng, điểm đào tạo, các khoản. So lại tới khi giải thích hết phần lệch.

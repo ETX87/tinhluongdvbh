@@ -18,7 +18,7 @@ export const BANG_SUA: [string, string, string][] = [
   ["hang_so_kpi", "Hằng số KPI", "Trọng số, ngưỡng, chỉ tiêu mặc định"],
   ["hang_so_kpi_nguon", "KPI · chỉ tiêu và loại trừ", "Chỉ tiêu từng mục, đối tác được tính doanh thu, người không giao chỉ tiêu"],
   ["kpi_sla", "KPI · hạn xử lý (giờ)", "Theo khu vực và nhóm lỗi"],
-  ["kpi_rtat", "KPI · RTAT mục tiêu (giờ)", "Theo khu vực"],
+  ["kpi_rtat", "KPI · RTAT mục tiêu (giờ)", "Theo khu vực; chỉ dùng cho kỳ trước 11/2026"],
   ["kpi_dt_tinh", "KPI · chỉ tiêu doanh thu / ca", "Theo tỉnh; tỉnh không có trong bảng thì không giao chỉ tiêu"],
   ["kpi_24h", "KPI · chỉ tiêu 24h từng người", "Người không có trong bảng dùng mức chung"],
   ["hang_so_thuong", "Thưởng ca", "Mức thưởng, hệ số, ngưỡng giờ"],

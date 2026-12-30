@@ -15,7 +15,7 @@ type Cot = [string, string, string];
 interface Dong { ktv_id: string; ten: string | null; tinh: string | null; mien: string | null; ma_nv: string | null; loai: string | null; tinh_rieng: boolean;
   co_chot: boolean; lech: string[] | null; [k: string]: any }
 const HIEN = new Set(["so_ca", "kpi", "q2", "thuong_som", "tong_truoc_thue", "tncn", "vat", "tong_giam_tru", "thuc_linh", "dh_so_ca", "dh_thuc_linh", "tong_thuc_linh"]);
-const TEN_CT: Record<string, string> = { hai_long: "Hài lòng KH", dung_han: "Đúng hạn", xl24: "Xử lý trong 24h", lap: "Lỗi lặp", dt: "Doanh thu linh kiện",
+const TEN_CT: Record<string, string> = { hai_long: "Hài lòng KH", b2b_sla: "B2B đúng cam kết", krf_sla: "KRF đúng cam kết", b2b_24: "B2B trong 24h", krf_24: "KRF trong 24h", dung_han: "Đúng hạn", xl24: "Xử lý trong 24h", lap: "Lỗi lặp", dt: "Doanh thu linh kiện",
   rtat: "RTAT (giờ xử lý)", bai_test: "Bài test", dao_tao: "Tham gia đào tạo", hen_lich: "Hẹn lịch" };
 const pt = (v: number | null | undefined) => (v == null ? "—" : `${Math.round(v * 10000) / 100}%`);
 
@@ -98,7 +98,7 @@ function ChiTiet({ ktv, ky, ten, onClose }: { ktv: string; ky: string; ten: Reco
           {k.dh_so_ca > 0 && <TheHop tieuDe={`Điều hoà · ${k.dh_so_ca} ca · KPI ${pt(k.kpi_dh)}`} dong={[dong("dh_di_chuyen"), dong("dh_cong_ca"), dong("dh_gas"), dong("dh_thuong"),
             dong("dh_van_chuyen"), dong("dh_truy_linh"), dong("dh_truy_thu"), dong("dh_truoc_thue", undefined, "dam"), dong("dh_tncn"), dong("dh_vat"), dong("dh_phi_dv"),
             dong("dh_thuc_linh", "big grn", true)]} />}
-          {k.kpi_chi_tieu && <TheHop tieuDe={`KPI lọc nước · ${pt(k.kpi)}`} dong={Object.entries(TEN_CT).map(([c, l]) =>
+          {k.kpi_chi_tieu && <TheHop tieuDe={`KPI lọc nước · ${pt(k.kpi)}`} dong={Object.entries(TEN_CT).filter(([c]) => c in k.kpi_chi_tieu).map(([c, l]) =>
             [l, k.kpi_chi_tieu[c] == null ? <span className="muted">không xét</span> : pt(k.kpi_chi_tieu[c]), k.kpi_chi_tieu[c] != null && k.kpi_chi_tieu[c] < 1 ? "cam" : undefined] as [string, React.ReactNode, string?])} />}
         </div>
         <div className="card" style={{ margin: "10px 0", display: "flex", alignItems: "center", gap: 10 }}>
