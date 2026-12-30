@@ -1,5 +1,15 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-30 – TDH-060 · BRD minh bạch từng bước tính lương, bản 1 (chờ chốt, chưa sửa code)
+
+**Yêu cầu nguyên văn:** "1. tôi muốn trên app các bước phải rất rõ ràng và minh bạch luồng tính toán, ấn vào sẽ cho diễn giải đây là bước bao nhiêu trong quy trình tính lương. bước này được tính từ các chỉ số nào, các chỉ số này lấy từ đâu, do ai quyết định. hiện tại số đang hiện là do hệ thống tự tính hay do ai quyết định, thời gian nào, lý do, bước này bị quá hạn hay đúng hạn, ai chịu trách nhiệm. chậm trễ bao lâu. 2. khi ấn vào 1 case sẽ thấy rõ ca này có được tính lương không, các bước tính lương nào đã xong, bước nào còn tồn."
+**Đã làm:** `thiet-ke/minh-bach-tung-buoc.html` (+ `.spec.py`). BRD … ↔ TDH-060.
+- **Who:** mọi vai trò xem; Quản trị, Làm lương giao việc. **When:** suốt kỳ. **Where:** Tiến độ kỳ, trang ca, Bảng lương, KPI.
+- **What:** một bộ số bước chung, một tấm diễn giải chung, 7 kết luận cho mỗi ca, giao tên người chịu trách nhiệm và đo chậm. **Why:** bấm vào mốc chưa ra diễn giải; nửa số ca kỳ T12 không có tiền mà phải mở từng ca mới biết lý do. **How:** xem từng bước trong BRD.
+**Số thật T12 dùng trong BRD:** 17.560 ca = 8.780 có tiền + 9 chưa có loại người + 315 của 1 trạm tính riêng + 13 ca trùng + 8.443 của KTV công ty và B2B.
+**Đã xem:** trang BRD ở 1440 và 390px, không tràn ngang.
+**Còn dở:** chờ chủ hệ thống chốt 5 câu và soát cột "Ai quyết định", "Chịu trách nhiệm" trong Sổ quy trình.
+
 ## 2026-12-30 – TDH-060 · Mở kỳ T12 trên bản thật (thao tác dữ liệu, không sửa code)
 
 **Yêu cầu nguyên văn:** "Mở kỳ T12"
