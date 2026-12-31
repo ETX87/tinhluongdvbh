@@ -122,7 +122,7 @@
 - FE: `components/CoQ3.tsx` (`TamCo`); tab `?tab=co`.
 
 ## v0.016 · Tính Q3 tạm + xem trước ảnh hưởng (25/12/2026, deploy 28/12/2026 cùng v0.018) — phần 3/5
-- `lib/tinhQ3.ts` (hàm thuần): `tachDon`, `trongPhamVi`, `tinhQ3(don, chinhSach, nguoi, bangGia)` → `KqNguoi[]` (giai_doan, moc, thu_viec, con_thieu). Không lưu bảng; phần 5 chụp bản duyệt.
+- `lib/tinhQ3.ts` (hàm thuần): `tachDon`, `trongPhamVi`, `tinhQ3(don, chinhSach, nguoi, bangGia)` → `KqNguoi[]` (giai_doan, moc, thu_viec, con_thieu). Từ 31/12/2026 `thu_viec` là tổng phần thử việc đã nằm trong `giai_doan` (cờ `giai_doan[].thu_viec`), không cộng thêm. Không lưu bảng; phần 5 chụp bản duyệt.
 - GET `/q3-don` trả thêm `nguoi`, `ky_chinh_sach`, `ky_gia`; mỗi đơn có `tinh_cho`, `tach`, `thieu_gia` (~1,4 MB / kỳ, ~0,3 giây).
 - POST `/q3-chinh-sach/xem-truoc` {ky, du_lieu, ky_thu?} — quyền `nhap`, không ghi. Lỗi `CHUA_CO_DON_Q3`, `CHUA_CO_BANG_GIA_Q3`.
 - `maCa` (lib/lada.ts): SC… rồi mới tới mã cũ (`1` + 6 số, `T` + 5 số). `maCaDon` (31/12/2026): cột "ID Truy xuất" trước, rồi "Admin Ghi chú"; "ID Truy xuất" là cột có thì đọc, thiếu không báo `LADA_DOI_COT`.

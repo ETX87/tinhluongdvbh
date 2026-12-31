@@ -57,7 +57,7 @@ export default function ChinhSachQ3() {
             ...v.nguong.map((n, i): [string, string] => [`Bậc ${i + 1} từ`, tien(n)]),
             ...(v.tach_ngay ? [[<b key="t">Từ ngày {v.tach_ngay} xét riêng</b>, ""] as [any, string], ...(v.nguong_2 ?? []).map((n, i): [string, string] => [`Giai đoạn 2 · bậc ${i + 1} từ`, tien(n)])] : [["Tách giai đoạn", "Không"] as [string, string]]),
             ["Gói giá trị cao từ", tien(v.goi_cao_tu)]]} />)}
-          <TheHop tieuDe="Tỷ lệ theo bậc 1 · 2 · 3" dong={[...TEN_LOAI.map(([k, l]): [string, string] => [l, x.ty_le[k].map(pt).join(" · ")]), ["Thử việc (mọi doanh thu)", pt(x.thu_viec)], ["Hệ số nguồn", String(x.he_so_nguon).replace(".", ",")], ["Hệ số năng suất", String(x.he_so_nang_suat).replace(".", ",")]]} />
+          <TheHop tieuDe="Tỷ lệ theo bậc 1 · 2 · 3" dong={[...TEN_LOAI.map(([k, l]): [string, string] => [l, x.ty_le[k].map(pt).join(" · ")]), ["Thử việc (khi chưa đạt ngưỡng)", pt(x.thu_viec)], ["Hệ số nguồn", String(x.he_so_nguon).replace(".", ",")], ["Hệ số năng suất", String(x.he_so_nang_suat).replace(".", ",")]]} />
           {[x.vung.bac, x.vung.nam].map((v) => <TheHop key={"m" + v.ten} tieuDe={`Thưởng mốc · ${v.ten}`} dong={v.moc.length ? v.moc.map((m): [string, string] => [`Từ ${tien(m.tu)}`, m.ty_le_lv2 == null ? pt(m.ty_le) : `${pt(m.ty_le)} (LV2/LV3: ${pt(m.ty_le_lv2)})`]) : [["Không có", ""]]} />)}
           <TheHop tieuDe="Lấy đơn và cảnh báo" dong={[...x.nguon_lead.map((n, i): [string, string] => [`Nguồn đơn ${i + 1}`, n]), ["Cờ sát ngưỡng", `± ${pt(x.canh_bao.sat_nguong)}`], ["Cờ số đơn giảm quá", pt(x.canh_bao.don_giam)]]} />
         </div>
@@ -166,7 +166,7 @@ function TamSua({ ky, cu, tinh, onClose, onXong }: { ky: string | null; cu: Cs |
       {h("Tỷ lệ theo bậc (%)")}
       {TEN_LOAI.map(([l, t]) => <div key={l} style={{ display: "grid", gridTemplateColumns: "minmax(0,1.6fr) repeat(3,minmax(0,1fr))", gap: 8, marginBottom: 6, alignItems: "end" }} className="form-luoi"><span style={{ fontSize: 13.5, paddingBottom: 8 }}>{t}</span>{[0, 1, 2].map((i) => o(`tl_${l}${i}`, l === "thuong" ? `Bậc ${i + 1}` : "", "decimal"))}</div>)}
       {h("Hệ số, nguồn đơn, cảnh báo")}
-      <div className="form-luoi">{o("he_so_nguon", "Hệ số nguồn", "decimal")}{o("he_so_nang_suat", "Hệ số năng suất", "decimal")}{o("thu_viec", "Thử việc (% mọi doanh thu)", "decimal")}{o("cb_nguong", "Cờ sát ngưỡng ± %", "decimal")}{o("cb_giam", "Cờ số đơn giảm quá %", "decimal")}
+      <div className="form-luoi">{o("he_so_nguon", "Hệ số nguồn", "decimal")}{o("he_so_nang_suat", "Hệ số năng suất", "decimal")}{o("thu_viec", "Thử việc (% khi chưa đạt ngưỡng)", "decimal")}{o("cb_nguong", "Cờ sát ngưỡng ± %", "decimal")}{o("cb_giam", "Cờ số đơn giảm quá %", "decimal")}
         <label style={{ gridColumn: "1 / -1" }}>Nguồn đơn Lada được tính (mỗi dòng 1 nguồn)<textarea value={f.nguon_lead ?? ""} onChange={(e) => { setF({ ...f, nguon_lead: e.target.value }); setAh(null); }} /></label></div>
     </TamTruot>
   );

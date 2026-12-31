@@ -17,7 +17,7 @@ export interface ChinhSachQ3 {
   vung: Record<"bac" | "nam", VungQ3>;
   ty_le: Record<LoaiDT, [number, number, number]>;     // theo bac 1 / 2 / 3, ap cho TOAN BO doanh thu loai do
   he_so_nguon: number; he_so_nang_suat: number;
-  thu_viec: number;                                    // thu viec: ty le tren tong doanh thu
+  thu_viec: number;                                    // thu viec: ty le tren doanh thu giai doan CHUA dat nguong; dat thi tinh nhu chinh thuc
   nguon_lead: string[];                                // nguon lead tren Lada duoc tinh
   canh_bao: { sat_nguong: number; don_giam: number };
 }

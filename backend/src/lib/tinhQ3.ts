@@ -2,7 +2,7 @@
  * MAY TINH Q3 - nguon dinh nghia DUY NHAT cua cach tach tien + ra bac + ra tien (BRD thiet-ke/tinh-q3-tu-lada.html buoc 3). Ham thuan: khong doc DB, khong co nguong / ty le trong ma.
  * Q3 = Σ (doanh thu tung loai x ty le cua bac) x he so nguon x he so nang suat + thuong moc (ty le moc x tong doanh thu).
  *  - Ty le cua bac dat duoc ap cho TOAN BO doanh thu loai do (khong luy tien). Vung co tach_ngay: xet bac rieng 2 giai doan; thuong moc xet tren ca thang.
- *  - thu_viec: ty le thu viec x tong doanh thu, khong bac, khong moc. ho_tro: duoi nguong van huong bac 1. loai: khong tinh.
+ *  - thu_viec (chot 31/12/2026, theo van ban 3TE-207529 PL06): dat nguong -> tinh nhu chinh thuc (bac + moc); giai doan duoi nguong -> ty le thu viec x doanh thu giai doan do. ho_tro: duoi nguong van huong bac 1. loai: khong tinh.
  *  - Moi dong tien lam tron toi dong roi moi cong -> bang "vi sao ra so nay" cong lai dung bang tong.
  */
 import { LOAI_DT, type ChinhSachQ3, type LoaiDT, type NguoiQ3 } from "./chinhSachQ3";
@@ -13,10 +13,10 @@ export type TienLoai = Record<LoaiDT, number>;
 export interface DonTinh { id_lada: string; ma_ca: string | null; tai_khoan: string; ktv: string | null; tinh: string; ngay_hen: string; nguon_lead: string | null; san_pham: SanPham[]; tong: number; con: number }
 export type BangGia = Map<string, { loai: LoaiGiaQ3; gia: number | null }>;
 export interface DongTien { loai: LoaiDT; dt: number; ty_le: number; tien: number }
-export interface GiaiDoan { tu: number; den: number | null; dt: number; nguong: [number, number, number]; bac: number; ho_tro: boolean; con_thieu: number | null; dong: DongTien[] }   // bac 0 = duoi nguong; con_thieu = toi bac ke
+export interface GiaiDoan { tu: number; den: number | null; dt: number; nguong: [number, number, number]; bac: number; ho_tro: boolean; thu_viec: boolean; con_thieu: number | null; dong: DongTien[] }   // bac 0 = duoi nguong; con_thieu = toi bac ke
 export interface KqNguoi {
   tai_khoan: string; ktv: string | null; vung: "bac" | "nam"; hang: string; che_do: string; gom: string[]; so_don: number; so_khong_ma: number; so_thieu_gia: number; dt: number; loai: TienLoai;
-  giai_doan: GiaiDoan[]; thu_viec: { ty_le: number; tien: number } | null; moc: { tu: number; ty_le: number; tien: number } | null; moc_ke: { tu: number; con_thieu: number } | null; q3: number;
+  giai_doan: GiaiDoan[]; thu_viec: { ty_le: number; tien: number } | null; /* tong phan thu viec, DA nam trong giai_doan */ moc: { tu: number; ty_le: number; tien: number } | null; moc_ke: { tu: number; con_thieu: number } | null; q3: number;
 }
 const khong = (): TienLoai => ({ thuong: 0, goi_thuong: 0, goi_cao: 0, mang: 0 });
 const cong = (a: TienLoai, b: TienLoai) => { for (const l of LOAI_DT) a[l] += b[l]; };
@@ -60,14 +60,15 @@ export function tinhQ3(ds: DonTinh[], cs: ChinhSachQ3, nguoi: NguoiQ3[], gia: Ba
     const kq: KqNguoi = { tai_khoan: id, ktv: p.ktv, vung, hang, che_do: cheDo, gom: [...p.gom].sort(), so_don: p.don.length, so_khong_ma: p.don.filter((x) => !x.ma).length, so_thieu_gia: p.don.filter((x) => x.thieu).length,
       dt, loai, giai_doan: [], thu_viec: null, moc: null, moc_ke: null, q3: 0 };
     if (cheDo === "loai") return kq;
-    if (cheDo === "thu_viec") { kq.thu_viec = { ty_le: cs.thu_viec, tien: Math.round(dt * cs.thu_viec) }; kq.q3 = kq.thu_viec.tien; return kq; }
     const gd = (tu: number, den: number | null, t: TienLoai, nguong: [number, number, number]) => {
-      const n = cua(t), dat = nguong.filter((x) => n >= x).length, hoTro = dat === 0 && cheDo === "ho_tro" && n > 0, bacTinh = hoTro ? 1 : dat;
-      kq.giai_doan.push({ tu, den, dt: n, nguong, bac: dat, ho_tro: hoTro, con_thieu: dat < 3 ? nguong[dat] - n : null,
-        dong: LOAI_DT.filter((l) => t[l] > 0).map((l) => { const ty = bacTinh ? cs.ty_le[l][bacTinh - 1] : 0; return { loai: l, dt: t[l], ty_le: ty, tien: Math.round(t[l] * ty * cs.he_so_nguon * cs.he_so_nang_suat) }; }) });
+      const n = cua(t), dat = nguong.filter((x) => n >= x).length, hoTro = dat === 0 && cheDo === "ho_tro" && n > 0, thuViec = dat === 0 && cheDo === "thu_viec" && n > 0, bacTinh = hoTro ? 1 : dat;
+      kq.giai_doan.push({ tu, den, dt: n, nguong, bac: dat, ho_tro: hoTro, thu_viec: thuViec, con_thieu: dat < 3 ? nguong[dat] - n : null,
+        dong: LOAI_DT.filter((l) => t[l] > 0).map((l) => { const ty = thuViec ? cs.thu_viec : bacTinh ? cs.ty_le[l][bacTinh - 1] : 0; return { loai: l, dt: t[l], ty_le: ty, tien: Math.round(t[l] * ty * (thuViec ? 1 : cs.he_so_nguon * cs.he_so_nang_suat)) }; }) });
     };
     if (V.tach_ngay === null) gd(1, null, loai, V.nguong);
     else { const mot = khong(); for (const l of LOAI_DT) mot[l] = loai[l] - hai[l]; gd(1, V.tach_ngay - 1, mot, V.nguong); gd(V.tach_ngay, null, hai, V.nguong_2!); }
+    const tv = kq.giai_doan.filter((g) => g.thu_viec);
+    if (tv.length) kq.thu_viec = { ty_le: cs.thu_viec, tien: tv.reduce((s, g) => s + g.dong.reduce((z, x) => z + x.tien, 0), 0) };
     const m = V.moc.filter((x) => dt >= x.tu).at(-1), ke = V.moc.find((x) => dt < x.tu);
     if (m) { const ty = hang !== "LV1" && m.ty_le_lv2 !== null ? m.ty_le_lv2 : m.ty_le; kq.moc = { tu: m.tu, ty_le: ty, tien: Math.round(dt * ty) }; }
     if (ke) kq.moc_ke = { tu: ke.tu, con_thieu: ke.tu - dt };

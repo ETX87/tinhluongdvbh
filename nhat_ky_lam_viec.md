@@ -1,5 +1,16 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-31 – TDH-072 · 3TNV-2601402 · Chốt 13 câu Q3 kỳ 12/2026, sửa cách tính thử việc (chưa deploy)
+
+**Yêu cầu nguyên văn:** "Đồng ý cả 13" (13 câu trong file danh mục Q3 kỳ 12/2026, để ở máy)
+**Đã chốt:** bảng giá T7.2026, tách tiền theo giá Đồng Hành; giữ mức gói giá trị cao đang dùng; tỷ lệ của bậc áp cho toàn bộ doanh thu; thưởng mốc theo % doanh thu; tài khoản thợ trạm tính cho người đứng tên trạm; 3 tài khoản khác gán về tài khoản đang dùng; KTV Kinh doanh không tính; mọi người hạng LV1, không ai thử việc.
+**Đã làm:** `lib/tinhQ3.ts` tính thử việc theo văn bản 3TE-207529 Phụ lục 06; sửa chữ ở `NguoiQ3.tsx`, `ChinhSachQ3.tsx`, `Q3DoanhThu.tsx`. Lập bộ chính sách kỳ 12 ở `seed/` (không commit), chưa nạp lên bản thật.
+- **Who:** người thử việc bị ảnh hưởng; Làm lương, Quản lý duyệt thấy kết quả. **When:** mỗi lần tính Q3. **Where:** Q3 doanh thu › Người; Tham số › Chính sách Q3.
+- **What:** đạt ngưỡng thì tính bậc và mốc như chính thức, chưa đạt thì theo tỷ lệ thử việc; miền Nam xét riêng từng giai đoạn. **Why:** trước đây app luôn tính tỷ lệ thử việc, trái văn bản. **How:** đặt chế độ "Thử việc" cho tài khoản như cũ, không thêm thao tác.
+**Kiểm thử:** kéo đơn 37/37, tính Q3 23/23 (5 phép thử việc mới thay 1 phép cũ), cờ 21/21; Q3 T10, T11, T12 từng người không đổi (không có ai thử việc); typecheck, build đạt. Đối chiếu ca DVBH T10, T11 xác nhận 3 tài khoản được gán đúng người.
+**Chưa kiểm:** mở các màn Q3 sau khi sửa chữ; luồng gửi, duyệt Q3 chưa chạy lại.
+**Còn dở:** deploy, nạp chính sách kỳ 12 và chạy thử (cần chủ hệ thống cho phép) → đối chiếu, báo cáo Giám đốc. Lương T12 vẫn nhập Q3 tay. Còn 1 tài khoản PTDV chưa xếp.
+
 ## 2026-12-31 – TDH-072 · 3TNV-2601402 · Tính Q3 tự động từ Lada: đọc mã ca ở cột "ID Truy xuất" (chưa deploy)
 
 **Yêu cầu nguyên văn:** "Đọc cột mới trước, không có thì dùng ghi chú như cũ. Kiểm tên cột thật bằng file Lada xuất về (chỉ đọc), không đoán. File cũ thiếu cột này vẫn phải đọc được." (Giám đốc duyệt TDH-072 trên Trợ lý Mây 29/12/2026)

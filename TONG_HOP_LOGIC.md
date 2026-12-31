@@ -431,7 +431,7 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 - Tài khoản thợ của trạm (chốt 28/12/2026): doanh thu tính cho người đứng tên trạm; bậc và thưởng mốc xét trên tổng đã gộp.
 - Bậc xét trên tổng doanh thu; tỷ lệ của bậc áp cho **toàn bộ** doanh thu từng loại, nhân hệ số nguồn và hệ số năng suất. Vùng có ngày tách: xét bậc riêng 2 giai đoạn bằng 2 bộ ngưỡng.
 - Thưởng mốc = tỷ lệ mốc cao nhất đạt được × tổng doanh thu cả tháng (LV2 / LV3 dùng tỷ lệ riêng nếu có); không nhân hệ số.
-- Thử việc: tỷ lệ thử việc × doanh thu, không bậc, không mốc. Hỗ trợ tối thiểu: dưới ngưỡng vẫn hưởng bậc 1. Không tính Q3: 0đ.
+- Thử việc (chốt 31/12/2026, theo văn bản): đạt ngưỡng thì tính như chính thức, gồm cả thưởng mốc; giai đoạn chưa đạt ngưỡng thì tỷ lệ thử việc × doanh thu giai đoạn đó (miền Nam xét riêng từng giai đoạn), không nhân hệ số. Hỗ trợ tối thiểu: dưới ngưỡng vẫn hưởng bậc 1. Không tính Q3: 0đ.
 - Mỗi dòng tiền làm tròn tới đồng rồi mới cộng.
 - **Xem trước ảnh hưởng** (form Chính sách Q3): tính thử bản đang sửa trên 1 kỳ đã có đơn, so với bản đang lưu; không ghi gì. Thêm tỉnh / nguồn đơn mới thì phải lưu rồi kéo lại mới có số đủ.
 

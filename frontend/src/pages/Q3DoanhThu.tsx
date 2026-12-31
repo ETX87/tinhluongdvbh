@@ -98,7 +98,7 @@ export default function Q3DoanhThu() {
           { k: "q3", l: "Q3 tạm", t: "num", al: "r", m: "amt", r: (r) => <b>{tien(r.q3)}</b> },
           { k: "tt", l: "Trạng thái", t: "set", m: "badge", v: (r) => trangThaiQ3(r)[0], r: (r) => <span className={`badge ${trangThaiQ3(r)[1]}`}>{trangThaiQ3(r)[0]}</span> },
           { k: "co", l: "Cờ chặn", t: "num", al: "r", v: (r) => cm.nguoi.get(r.tai_khoan) ?? 0, r: (r) => (cm.nguoi.get(r.tai_khoan) ? <span className="badge b-err">{cm.nguoi.get(r.tai_khoan)}</span> : "—") },
-          { k: "bac", l: "Bậc", t: "set", v: (r) => (r.giai_doan.length ? r.giai_doan.map((g) => (g.ho_tro ? "1 (hỗ trợ)" : g.bac || "—")).join(" · ") : "—") },
+          { k: "bac", l: "Bậc", t: "set", v: (r) => (r.giai_doan.length ? r.giai_doan.map((g) => (g.thu_viec ? "thử việc" : g.ho_tro ? "1 (hỗ trợ)" : g.bac || "—")).join(" · ") : "—") },
           ...LOAI_Q3.map(([l, t]) => ({ k: `l_${l}`, l: t, t: "num" as const, al: "r" as const, v: (r: NguoiQ3) => r.loai[l], r: (r: NguoiQ3) => (r.loai[l] ? tien(r.loai[l]) : "—") })),
           { k: "moc", l: "Thưởng mốc", t: "num", al: "r", v: (r) => r.moc?.tien ?? 0, r: (r) => (r.moc ? tien(r.moc.tien) : "—") },
           { k: "so_don", l: "Số đơn", t: "num", al: "r" },
