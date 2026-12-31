@@ -66,7 +66,7 @@ python scripts/nap_t10_luong.py   # file lương CTV/Trạm T10 ĐÃ CHỐT (.xl
 | **Cổng CTV / Trạm** (link ký HMAC, không đăng nhập) · phản hồi · thẻ phạt (KSNB) | `lib/congMa.ts` · `routes/cong.ts` · `routes/phanHoi.ts` · `routes/thePhat.ts` |
 | Q3: bảng giá linh kiện · chính sách (ngưỡng, tỷ lệ — số chỉ ở DB, không ghi vào mã) theo kỳ | `lib/giaQ3.ts` · `lib/chinhSachQ3.ts` |
 | Q3: đọc đơn Lada (không lưu thông tin khách) · kéo + so + lịch 06:15 | `lib/lada.ts` · `lib/keoQ3.ts` · `routes/q3Don.ts` |
-| **Tính Q3**: tách tiền 4 loại, bậc, thưởng mốc (hàm thuần, không số trong mã) | `lib/tinhQ3.ts` |
+| **Tính Q3**: tách tiền 4 loại, bậc, thưởng mốc (hàm thuần, không số trong mã) · giải thích | `lib/tinhQ3.ts` · `lib/giaiThichQ3.ts` |
 | Q3: 7 loại cờ, cờ nào chặn duyệt, cách xử lý · Q3 + cờ của 1 kỳ (`tinhKyQ3`) | `lib/coQ3.ts` · `routes/q3Don.ts` |
 | Q3: gửi / duyệt / trả lại, ghi khoản, chênh sang kỳ sau · tắt nhập tay (`q3TuDong`) | `lib/duyetQ3.ts` · `routes/duyetQ3.ts` |
 | **Luồng tự chạy** (cron): 4 bước, sửa gì thì chạy lại từ đâu | `lib/tuDong.ts` (`buocCanChay`) |

@@ -121,3 +121,4 @@ Mọi vai trò đã duyệt đều xem được các màn (gồm bảng lương)
 - Trách nhiệm ghi tên người; chậm đếm theo ngày lịch; máy chốt thay vẫn ghi quá hạn; mọi vai trò nội bộ thấy, CTV / Trạm không thấy.
 - Mở 1 ca thấy ngay có được tính lương không (7 kết luận), bước còn tồn (vì sao, ai giữ, hạn, chậm), bước đã xong (do ai, lúc nào, lý do). Ca của kỳ lọc được theo kết luận và bước tồn; ca bị bỏ tìm được kèm lý do, không lưu thông tin khách (đã làm v0.036).
 - Chưa làm: giao việc theo người và khu vực, bấm số ra phép tính.
+- Q3 (chốt 31/12/2026, làm ở v0.037): bấm vào số Q3 nào cũng ra phép tính bằng số thật, lý do, nguồn; quyền xem như quyền xem số đó.

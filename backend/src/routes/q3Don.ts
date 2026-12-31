@@ -5,7 +5,8 @@ import { kyCong, kyHopLe, kyKhoa, nowVN } from "../lib/ky";
 import { keoQ3 } from "../lib/keoQ3";
 import { gonChinhSach, kiemChinhSach, napChinhSach } from "../lib/chinhSachQ3";
 import { kyGiaQ3, napGiaQ3 } from "../lib/giaQ3";
-import { tachDon, tinhQ3, trongPhamVi, type BangGia } from "../lib/tinhQ3";
+import { lyDoNgoai, mucGoiCao, tachDon, tinhQ3, trongPhamVi, type BangGia, type KqNguoi } from "../lib/tinhQ3";
+import { giaiThichQ3, phepDon, VI_LOAI, type DonGT } from "../lib/giaiThichQ3";
 import { CACH_CO, apXuLy, donTinh, taoCo, type DonKiem, type XuLy } from "../lib/coQ3";
 
 type C = Context<{ Bindings: Env }>;
@@ -39,11 +40,41 @@ export async function tinhKyQ3(db: D1Database, ky: string) {
   const ten = await tenNguoi(db, [...new Set([...kq.map((x) => x.tai_khoan), ...ds.map((x) => x.tai_khoan)])]);
   const cho = new Map((cs?.nguoi ?? []).filter((x) => x.tinh_cho && x.che_do !== "loai").map((x) => [x.tai_khoan.toLowerCase(), x.tinh_cho!.toLowerCase()]));
   const rows = ap.map((d) => {
-    const v = cs && G && trongPhamVi(d, cs.du_lieu) ? tachDon(d, G, (cs.du_lieu.vung.bac.tinh.includes(d.tinh) ? cs.du_lieu.vung.bac : cs.du_lieu.vung.nam).goi_cao_tu) : null;
+    const v = cs && G && trongPhamVi(d, cs.du_lieu) ? tachDon(d, G, mucGoiCao(cs.du_lieu, d.tinh)) : null;
     return { ...d, tinh_cho: cho.get(d.tai_khoan) ?? d.tai_khoan, tach: d.bo ? null : v?.loai ?? null, thieu_gia: d.bo ? [] : v?.thieu_gia ?? [] };
   });
   const co = cs && G ? taoCo(ds, cs.du_lieu, cs.nguoi, kq, new Map(rows.filter((x) => x.thieu_gia.length).map((x) => [x.id_lada, x.thieu_gia])), new Set(ten.keys()), xl) : [];
   return { rows, nguoi: kq.map((x) => ({ ...x, ten: ten.get(x.tai_khoan) ?? null })), co, cs, gia };
+}
+/** Don kem phep tach tien va ly do khong tinh; cung ham tachDon / lyDoNgoai voi may tinh nen khong lech nhau */
+function donGiaiThich(k: Awaited<ReturnType<typeof tinhKyQ3>>): DonGT[] {
+  if (!k.cs || !k.gia) return [];
+  const G = bangGia(k.gia), cs = k.cs.du_lieu, bo = new Set(k.cs.nguoi.filter((x) => x.che_do === "loai").map((x) => x.tai_khoan.toLowerCase()));
+  return k.rows.map((d) => {
+    const vi = d.bo ? "bo" : lyDoNgoai(d, cs) ?? (bo.has(d.tai_khoan.toLowerCase()) || bo.has(d.tinh_cho) ? "tk_loai" : null), t = tachDon(d, G, mucGoiCao(cs, d.tinh));
+    return { id_lada: d.id_lada, ma_ca: d.ma_ca, tai_khoan: d.tai_khoan, tinh: d.tinh, ngay_hen: d.ngay_hen, tong: d.tong, tong_lada: d.tong_lada, loai: vi && vi !== "tk_loai" ? null : t.loai, phep: vi && vi !== "tk_loai" ? [] : phepDon(t.buoc, d.tong, t.loai), loai_vi: vi ? VI_LOAI[vi] : null, tinh_cho: d.tinh_cho } as DonGT & { tinh_cho: string };
+  });
+}
+/** Giai thich Q3 cua 1 nguoi (nguoi = tai khoan nhan), hoac ca ky khi khong truyen nguoi. duyet = dung ban chup luc duyet */
+export async function giaiThichKy(db: D1Database, ky: string, nguoi: string | null, duyet: boolean) {
+  const [k, keo, us] = await Promise.all([tinhKyQ3(db, ky), db.prepare("SELECT MAX(xong_luc) AS luc FROM q3_lan_keo WHERE ky = ? AND trang_thai = 'ok'").bind(ky).first<{ luc: string | null }>(), db.prepare("SELECT email, ten FROM users").all()]);
+  const T = new Map((us.results as { email: string; ten: string | null }[]).map((x) => [x.email.toLowerCase(), x.ten])), ten = (e: string) => T.get(e.toLowerCase()) || e;
+  const don = donGiaiThich(k) as (DonGT & { tinh_cho: string })[], canCu = { cs: k.cs, gia: k.gia, keo_luc: keo?.luc ?? null, co: k.co, ten };
+  if (!nguoi) {
+    const nhom = new Map<string, { so_don: number; tien: number }>();
+    for (const d of don) if (d.loai_vi) { const z = nhom.get(d.loai_vi) ?? { so_don: 0, tien: 0 }; z.so_don++; z.tien += d.tong; nhom.set(d.loai_vi, z); }
+    const tong = k.nguoi.reduce((s, x) => s + x.q3, 0), tinh = don.filter((d) => !d.loai_vi);
+    const gt = k.nguoi.map((x) => giaiThichQ3(x, don.filter((d) => d.tinh_cho === x.tai_khoan && d.loai), [], canCu));
+    return { ky, tong, so_don: tinh.length, dt: tinh.reduce((s, d) => s + Math.max(0, d.tong), 0), nguoi: k.nguoi.filter((x) => x.q3).map((x) => ({ tai_khoan: x.tai_khoan, ten: x.ten ?? x.ktv, q3: x.q3 })), khong_tinh: [...nhom].map(([l, z]) => ({ l, ...z })), lech: gt.filter((x) => !x.khop).map((x) => x.tai_khoan) };
+  }
+  if (duyet) {
+    const r = await db.prepare("SELECT du_lieu, gui_boi, gui_luc, xu_boi, xu_luc FROM q3_duyet WHERE ky = ? AND tai_khoan = ? AND trang_thai = 'da_duyet'").bind(ky, nguoi).first<{ du_lieu: string; gui_boi: string; gui_luc: string; xu_boi: string | null; xu_luc: string | null }>(), b = r && (JSON.parse(r.du_lieu) as { nguoi: KqNguoi | null; don: Record<string, number> });
+    if (!b?.nguoi) return null;
+    const D = new Map(don.map((d) => [d.id_lada, d])), ds = Object.entries(b.don).map(([id, tong]): DonGT => { const d = D.get(id); return { id_lada: id, ma_ca: d?.ma_ca ?? null, tai_khoan: d?.tai_khoan ?? "", tinh: d?.tinh ?? "", ngay_hen: d?.ngay_hen ?? "", tong, tong_lada: d?.tong_lada ?? tong, loai: null, phep: [], loai_vi: null }; });
+    return { ky, duyet: true, ...giaiThichQ3(b.nguoi, ds, [], canCu, r) };
+  }
+  const x = k.nguoi.find((z) => z.tai_khoan === nguoi);
+  return x ? { ky, duyet: false, ...giaiThichQ3(x, don.filter((d) => d.tinh_cho === nguoi && d.loai), don.filter((d) => d.tinh_cho === nguoi && !d.loai), canCu) } : null;
 }
 const tongQ3 = (k: { nguoi: { q3: number }[] }) => k.nguoi.reduce((s, x) => s + x.q3, 0);
 
@@ -54,6 +85,13 @@ export function dangKyQ3Don(r: Hono<{ Bindings: Env }>, ghiNhatKy: (db: D1Databa
     // tinh truc tiep moi lan mo (doi gia / chinh sach / xu ly co la doi ngay); ban da duyet chup rieng o phan 5
     const [k, lan, khoa] = await Promise.all([tinhKyQ3(db, ky), db.prepare("SELECT * FROM q3_lan_keo WHERE ky = ? ORDER BY id DESC LIMIT 20").bind(ky).all(), kyKhoa(db, ky)]);
     return c.json({ rows: k.rows, nguoi: k.nguoi, co: k.co, lan_keo: lan.results, khoa, co_khoa_lada: !!c.env.CENTER3T_API_TOKEN, co_chinh_sach: !!k.cs, ky_chinh_sach: k.cs?.ky ?? null, ky_gia: k.gia?.ky ?? null });
+  });
+  /** Vi sao ra so nay: ca ky hoac 1 nguoi. Quyen nhu /q3-don (ai xem duoc so Q3 thi xem duoc phep tinh) */
+  r.get("/q3-giai-thich", async (c: C) => {
+    const ky = c.req.query("ky") ?? "", ng = (c.req.query("nguoi") ?? "").trim().toLowerCase();
+    if (!kyHopLe(ky)) return c.json({ error: "KY_SAI" }, 400);
+    const x = await giaiThichKy(c.env.DB, ky, ng || null, c.req.query("ban") === "duyet");
+    return x ? c.json(x) : c.json({ error: "KHONG_TIM_THAY" }, 404);
   });
   /** Dong co (1 hoac nhieu co cung luc). Chi nhan co dang mo va cach xu ly hop le; van tay lay tu so HIEN TAI, khong tin so FE gui. */
   r.post("/q3-co/xu-ly", async (c: C) => {

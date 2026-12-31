@@ -1,5 +1,9 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { api, loiVN } from "../api/client";
 import { TamTruot } from "../gd/ThanhTren";
-import { tien } from "../lib/ky";
+import { kyNhan, ngayDu, tien } from "../lib/ky";
 
 /** Kieu du lieu + tam "Vi sao ra so nay" cua 1 nguoi (khop backend lib/tinhQ3.ts) */
 export type LoaiQ3 = "thuong" | "goi_thuong" | "goi_cao" | "mang";
@@ -12,27 +16,56 @@ export interface NguoiQ3 {
 export const LOAI_Q3: [LoaiQ3, string][] = [["thuong", "Hàng thường"], ["mang", "Màng RO · Korihome"], ["goi_thuong", "Gói thường"], ["goi_cao", "Gói giá trị cao"]];
 export const CHE_DO: Record<string, string> = { chinh_thuc: "Chính thức", thu_viec: "Thử việc", ho_tro: "Hỗ trợ mức tối thiểu", loai: "Không tính Q3" };
 export const trangThaiQ3 = (r: NguoiQ3): [string, string] => (r.che_do === "loai" ? ["Không tính", ""] : r.q3 > 0 ? ["Đạt", "b-ok"] : ["Dưới ngưỡng", "b-warn"]);
-const pt = (n: number) => `${(Math.round(n * 10000) / 100).toLocaleString("vi-VN")}%`;
-const TEN = Object.fromEntries(LOAI_Q3) as Record<LoaiQ3, string>;
-const O = { padding: "6px 4px", borderBottom: "1px solid #f0f0f3" } as const, P = { ...O, textAlign: "right", whiteSpace: "nowrap" } as const;
+const so = (n: number) => n.toLocaleString("vi-VN");
 
-export function TamNguoiQ3({ x, onClose, onDon }: { x: NguoiQ3; onClose: () => void; onDon?: () => void }) {
-  const tach = x.giai_doan.length > 1;
+interface DongGT { l: string; phep: string | null; tien: number | null; ghi?: string | null }
+interface BuocGT { k: string; l: string; ket: string; vi_sao: string; dong: DongGT[]; nguon: string }
+interface DonGT { id_lada: string; ma_ca: string | null; tai_khoan: string; tinh: string; ngay_hen: string; tong: number; tong_lada: number; phep: DongGT[]; loai_vi: string | null }
+interface GiaiThich { duyet: boolean; q3: number; khop: boolean; kiem: { l: string; a: number; b: number; khop: boolean }[]; buoc: BuocGT[]; don: DonGT[]; don_loai: DonGT[] }
+interface GiaiThichKy { tong: number; so_don: number; dt: number; nguoi: { tai_khoan: string; ten: string | null; q3: number }[]; khong_tinh: { l: string; so_don: number; tien: number }[]; lech: string[] }
+
+const Dong = ({ d }: { d: DongGT }) => <div className="gt-d"><div><b>{d.l}</b>{d.phep && <span className="phep">{d.phep}</span>}{d.ghi && <span className="ghi">{d.ghi}</span>}</div>{d.tien != null && <b className="tnum">{/[×−]/.test(d.phep ?? "") ? "= " : ""}{tien(d.tien)}</b>}</div>;
+const Kiem = ({ khop, kiem }: { khop: boolean; kiem: GiaiThich["kiem"] }) => khop ? <p className="gt-kiem ok">✓ Đã đối chiếu {so(kiem.length)} phép cộng, các dòng cộng lại đúng bằng số đang hiện.</p>
+  : <div className="gt-kiem sai"><b>Các dòng giải thích không cộng ra số đang hiện. Chưa nên dùng số này, báo Quản trị.</b>{kiem.filter((x) => !x.khop).map((x) => <div key={x.l}>{x.l}: {tien(x.a)} khác {tien(x.b)}</div>)}</div>;
+
+function DonMo({ d }: { d: DonGT }) {
+  const [mo, setMo] = useState(false);
+  return <div className="gt-don"><button onClick={() => setMo(!mo)} aria-expanded={mo}><span><b>{d.ma_ca ?? d.id_lada}</b> <span className="muted">{ngayDu(d.ngay_hen)} · {d.tinh}</span></span><b className="tnum">{tien(d.tong)} {mo ? "▴" : "▾"}</b></button>
+    {mo && <div className="trong">{d.loai_vi && <p className="so-duong">Không tính: {d.loai_vi}</p>}{d.tong !== d.tong_lada && <p className="muted">Lada ghi {tien(d.tong_lada)}, đã chọn dùng tiền ca DVBH.</p>}{d.phep.map((x, i) => <Dong key={i} d={x} />)}<p className="muted">Đơn Lada {d.id_lada} · {d.tai_khoan}</p></div>}</div>;
+}
+function DsDon({ ten, ds }: { ten: string; ds: DonGT[] }) {
+  const [n, setN] = useState(0), sx = [...ds].sort((a, b) => b.tong - a.tong);
+  if (!ds.length) return null;
+  return <><button className="lnk" onClick={() => setN(n ? 0 : 30)}>{n ? "▴ Thu gọn" : "▾"} {ten} ({so(ds.length)})</button>{n > 0 && <div>{sx.slice(0, n).map((d) => <DonMo key={d.id_lada} d={d} />)}{ds.length > n && <button className="btn sm" style={{ marginTop: 8 }} onClick={() => setN(n + 100)}>Xem thêm {so(Math.min(100, ds.length - n))} đơn</button>}</div>}</>;
+}
+
+/** "Vi sao ra so nay" cua 1 nguoi: tung buoc, tung don. Loi giai thich do backend lib/giaiThichQ3.ts viet tu ket qua cua may tinh, FE chi hien. moc = mo san 1 buoc (bam tu o Bac, Thuong moc...) */
+export function TamNguoiQ3({ x, ky, duyet, moc, onClose, onDon }: { x: NguoiQ3; ky: string; duyet?: boolean; moc?: string; onClose: () => void; onDon?: () => void }) {
+  const nav = useNavigate(), q = useQuery({ queryKey: ["q3-don", "giai-thich", ky, x.tai_khoan, !!duyet], queryFn: () => api.get<GiaiThich>(`/q3-giai-thich?ky=${ky}&nguoi=${encodeURIComponent(x.tai_khoan)}${duyet ? "&ban=duyet" : ""}`) }), g = q.data;
   return (
-    <TamTruot tieuDe={`${x.ten ?? x.ktv ?? x.tai_khoan} · Q3 tạm`} onClose={onClose} nutOk={onDon ? `Xem ${x.so_don.toLocaleString("vi-VN")} đơn` : undefined} onOk={onDon} rong={600}>
-      <p style={{ margin: "0 0 4px", fontSize: 24, fontWeight: 700 }}>{tien(x.q3)} đ</p>
-      <p className="ghichu" style={{ marginTop: 0 }}>{x.tai_khoan} · {x.vung === "bac" ? "Miền Bắc" : "Miền Nam"} · {x.hang} · {CHE_DO[x.che_do] ?? x.che_do} · doanh thu {tien(x.dt)} đ
-        {(x.gom.length > 1 || x.gom[0] !== x.tai_khoan) && <> · gộp từ {x.gom.join(", ")}</>}</p>
-      {x.che_do === "loai" && <p>Tài khoản này nằm trong danh sách <b>Không tính Q3</b> (Tham số › Chính sách Q3 › Người xử lý riêng).</p>}
-      {x.thu_viec && <p>Thử việc: phần chưa đạt ngưỡng tính {pt(x.thu_viec.ty_le)} doanh thu = <b>{tien(x.thu_viec.tien)}</b>. Đạt ngưỡng thì tính như chính thức.</p>}
-      {x.giai_doan.map((g) => <div key={g.tu}>
-        <h4 style={{ margin: "14px 0 2px", fontSize: 14 }}>{tach ? (g.den ? `Ngày ${g.tu}–${g.den}` : `Từ ngày ${g.tu}`) : "Cả tháng"} · {tien(g.dt)} đ · {g.bac ? `bậc ${g.bac}` : g.thu_viec ? "dưới ngưỡng, tính theo thử việc" : g.ho_tro ? "dưới ngưỡng, hỗ trợ theo bậc 1" : "dưới ngưỡng"}</h4>
-        <p className="ghichu" style={{ margin: "0 0 4px" }}>Bậc 1 · 2 · 3 từ {g.nguong.map(tien).join(" · ")}{g.con_thieu != null && `. Còn thiếu ${tien(g.con_thieu)} để lên bậc ${g.bac + 1}`}</p>
-        {g.dong.length > 0 && <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13.5 }}><thead><tr className="ghichu"><td style={O}>Loại</td><td style={P}>Doanh thu</td><td style={P}>Tỷ lệ</td><td style={P}>Tiền</td></tr></thead>
-          <tbody>{g.dong.map((l) => <tr key={l.loai}><td style={O}>{TEN[l.loai]}</td><td style={P}>{tien(l.dt)}</td><td style={P}>{l.ty_le ? pt(l.ty_le) : "—"}</td><td style={P}><b>{tien(l.tien)}</b></td></tr>)}</tbody></table>}
-      </div>)}
-      {x.giai_doan.length > 0 && <p style={{ margin: "14px 0 4px" }}><b>Thưởng mốc:</b> {x.moc ? <>đạt mốc {tien(x.moc.tu)}: {tien(x.dt)} × {pt(x.moc.ty_le)} = <b>{tien(x.moc.tien)}</b></> : "chưa đạt mốc nào"}{x.moc_ke && <span className="ghichu"> · còn thiếu {tien(x.moc_ke.con_thieu)} tới mốc {tien(x.moc_ke.tu)}</span>}</p>}
-      <p className="ghichu">{x.so_don.toLocaleString("vi-VN")} đơn · {x.so_khong_ma.toLocaleString("vi-VN")} đơn không có mã ca{x.so_thieu_gia ? <> · <b className="so-duong">{x.so_thieu_gia} đơn có mã chưa có giá, đang tính như hàng thường / gói</b></> : ""}.</p>
+    <TamTruot tieuDe={`${x.ten ?? x.ktv ?? x.tai_khoan} · Q3 ${duyet ? "đã duyệt" : "tạm"}`} onClose={onClose} nutOk={onDon ? `Xem ${so(x.so_don)} đơn` : undefined} onOk={onDon} rong={680}
+      chan={<button className="btn" onClick={() => { onClose(); nav(`/tham-so/chinh-sach-q3?ky=${ky}`); }}>Chính sách Q3</button>}>
+      <div className="gt">
+        <p className="gt-so">{tien(x.q3)} đ</p>
+        <p className="muted" style={{ margin: "0 0 10px" }}>{x.tai_khoan} · {kyNhan(ky)} · doanh thu {tien(x.dt)} đ</p>
+        {!g ? <p className="muted">{q.isError ? loiVN(q.error) : "Đang tải…"}</p> : <>
+          <Kiem khop={g.khop} kiem={g.kiem} />
+          {g.buoc.map((b) => <section key={b.k} className={moc === b.k ? "moc" : ""} ref={moc === b.k ? (e) => { e?.scrollIntoView({ block: "nearest" }); } : undefined}>
+            <h4><span>{b.k}</span>{b.l}<b>{b.ket}</b></h4><p>{b.vi_sao}</p>{b.dong.map((d, i) => <Dong key={i} d={d} />)}
+            {b.k === "2" && <><DsDon ten="Từng đơn được tính" ds={g.don} /><DsDon ten="Đơn không tính" ds={g.don_loai} /></>}
+            <p className="nguon">Nguồn: {b.nguon}</p></section>)}</>}
+      </div>
     </TamTruot>
   );
+}
+
+/** Tong Q3 ca ky: cong tung nguoi + don khong tinh va ly do */
+export function TamTongQ3({ ky, onClose, onNguoi }: { ky: string; onClose: () => void; onNguoi: (tk: string) => void }) {
+  const q = useQuery({ queryKey: ["q3-don", "giai-thich", ky], queryFn: () => api.get<GiaiThichKy>(`/q3-giai-thich?ky=${ky}`) }), g = q.data, tong = g?.nguoi.reduce((s, x) => s + x.q3, 0) ?? 0;
+  return <TamTruot tieuDe={`Q3 cả kỳ · ${kyNhan(ky)}`} onClose={onClose} rong={600}><div className="gt">{!g ? <p className="muted">{q.isError ? loiVN(q.error) : "Đang tải…"}</p> : <>
+    <p className="gt-so">{tien(g.tong)} đ</p>
+    {tong === g.tong && !g.lech.length ? <p className="gt-kiem ok">✓ Cộng {so(g.nguoi.length)} người đúng bằng tổng, phép tính của từng người đều khớp.</p> : <p className="gt-kiem sai"><b>Có số chưa khớp:</b> {g.lech.join(", ") || `cộng từng người ra ${tien(tong)}`}. Báo Quản trị.</p>}
+    <section><h4><span>1</span>Đơn được tính<b>{so(g.so_don)} đơn</b></h4><p>Doanh thu {tien(g.dt)} đ. App chỉ kéo đơn Thành công, ngày hẹn trong kỳ, thuộc các tỉnh và nguồn đơn ghi ở Chính sách Q3.</p>
+      {g.khong_tinh.map((x) => <Dong key={x.l} d={{ l: `Không tính: ${x.l}`, phep: `${so(x.so_don)} đơn, ${tien(x.tien)} đ`, tien: null }} />)}</section>
+    <section><h4><span>2</span>Cộng từng người<b>{tien(g.tong)} đ</b></h4><p>Bấm một người để xem từng bước.</p>{g.nguoi.map((x) => <button key={x.tai_khoan} className="gt-ng" onClick={() => onNguoi(x.tai_khoan)}><span><b>{x.tai_khoan}</b> <span className="muted">{x.ten ?? ""}</span></span><b className="tnum">{tien(x.q3)} ›</b></button>)}{!g.nguoi.length && <p className="muted">Chưa ai đạt Q3.</p>}</section></>}</div></TamTruot>;
 }

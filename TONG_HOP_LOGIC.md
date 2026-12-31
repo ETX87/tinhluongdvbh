@@ -545,3 +545,10 @@ Mỗi ca rơi vào đúng 1 kết luận, xét theo thứ tự:
 - **Chậm:** đếm ngày lịch từ hạn tới lúc xong (chưa xong thì tới hiện tại); chưa đủ 1 ngày thì ghi giờ. Máy chốt thay khi hết hạn vẫn là quá hạn. Kỳ nạp từ file không xét chậm.
 - **Do ai:** còn việc chưa rà thì số đang dùng là của máy, kèm số ca người đã xem.
 - **Hạn mốc Rà ngoại lệ** theo hạn xác nhận ca đang áp dụng, không theo ngày 4 khi hạn đã đổi.
+
+## Giải thích Q3 (v0.037)
+
+Mỗi số Q3 bấm vào ra 6 hoặc 7 bước: người nhận → doanh thu theo nhóm hàng (tới từng đơn) → vùng và bậc → tiền theo bậc → thưởng mốc → Q3 → cờ. Mỗi bước có lý do và nguồn (đơn Lada, bảng giá, chính sách, người khai).
+- Lời giải thích lấy từ kết quả của hàm tính. Máy cộng lại các dòng, lệch thì báo đỏ.
+- Đơn không tính có 5 lý do: không còn trên Lada, sai tỉnh, sai nguồn, đã bỏ ở tab Cờ, tài khoản không tính Q3.
+- Người đã duyệt: giải thích theo bản lưu lúc duyệt.

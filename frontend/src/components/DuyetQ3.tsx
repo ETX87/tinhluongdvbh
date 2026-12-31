@@ -87,13 +87,13 @@ export function TabDuyet({ ky, coDon, onTab }: { ky: string; coDon: boolean; onT
         : <div className="form-luoi" style={{ marginTop: 10 }}><label style={{ gridColumn: "1 / -1" }}>Lý do (bắt buộc)<input value={lyDo} onChange={(e) => setLyDo(e.target.value)} /></label></div>}
       {tam === "bo" && <p className="ghichu">Khoản Q3 của những người này bị gỡ khỏi kỳ lương; Làm lương sửa rồi gửi lại.</p>}
     </TamTruot>}
-    {xem && (xem.nguoi && !xem.chi_tiet_chenh && !xem.sau_duyet ? <TamNguoiQ3 x={{ ...xem.nguoi, ten: xem.ten }} onClose={() => setXem(null)} /> : <TamChenh x={xem} onClose={() => setXem(null)} />)}
+    {xem && (xem.nguoi && !xem.chi_tiet_chenh && !xem.sau_duyet ? <TamNguoiQ3 ky={ky} duyet={xem.trang_thai === "da_duyet"} x={{ ...xem.nguoi, ten: xem.ten }} onClose={() => setXem(null)} /> : <TamChenh ky={ky} x={xem} onClose={() => setXem(null)} />)}
   </>;
 }
 
-function TamChenh({ x, onClose }: { x: Dong; onClose: () => void }) {
+function TamChenh({ x, ky, onClose }: { x: Dong; ky: string; onClose: () => void }) {
   const [vi, setVi] = useState(false), c = x.chi_tiet_chenh, D = { display: "flex", justifyContent: "space-between", gap: 10, padding: "6px 0", borderBottom: "1px solid #f0f0f3", fontSize: 13.5 } as const;
-  if (vi && x.nguoi) return <TamNguoiQ3 x={{ ...x.nguoi, ten: x.ten }} onClose={() => setVi(false)} />;
+  if (vi && x.nguoi) return <TamNguoiQ3 ky={ky} duyet={x.trang_thai === "da_duyet"} x={{ ...x.nguoi, ten: x.ten }} onClose={() => setVi(false)} />;
   return <TamTruot tieuDe={`${x.ten ?? x.tai_khoan} · Q3 đề nghị`} onClose={onClose} rong={560} nutOk={x.nguoi ? "Vì sao ra số kỳ này" : undefined} onOk={x.nguoi ? () => setVi(true) : undefined}>
     <div style={D}><span>Q3 kỳ này</span><b>{tien(x.q3)} đ</b></div>
     {c && <div style={D}><span>Chênh lệch {kyNhan(c.ky).toLowerCase()}<br /><span className="ghichu">đã duyệt {tien(c.da_duyet)}, tính lại {tien(c.tinh_lai)}</span></span><b>{dau(x.chenh)} đ</b></div>}

@@ -1,5 +1,11 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## Giải thích Q3 (v0.037, TDH-072, 31/12/2026, chưa deploy)
+
+- `lib/giaiThichQ3.ts` `giaiThichQ3(kq, don, donLoai, canCu, chup?)`: hàm thuần, chỉ diễn `KqNguoi` và `tachDon().buoc` thành chữ, không tính tiền lại. `kiem[]` = các phép cộng đối chiếu, `khop` = mọi phép khớp. Thêm chỉ số Q3 mới thì trả căn cứ từ `tinhQ3`, không viết công thức ở giao diện.
+- `KqNguoi` thêm `tk`, `don_vung`, `dong[].he_so`, `moc.lv2` (tuỳ chọn, bản duyệt cũ không có vẫn đọc được). `lyDoNgoai` = vì sao đơn không tính, `trongPhamVi` gọi lại hàm này.
+- `GET /q3-giai-thich?ky=` (cả kỳ) · `&nguoi=` (1 người) · `&ban=duyet` (bản lưu lúc duyệt; nguồn dẫn người gửi, người duyệt).
+
 ## Kết luận từng ca, ca bị bỏ (v0.036, TDH-060, 31/12/2026, chưa deploy)
 
 - `lib/ketLuanCa.ts`: `COT_CO` + `FROM_CO` (SQL lấy cờ của ca) → `buocTon(x)` → `ketLuan(x, chot, soTon)`. Trang ca và bảng dùng chung; `tienDoCa` lấy trạng thái `cho` / `thieu` từ `buocTon`, không viết điều kiện riêng. "Có" = có dòng `luong_ca`, không suy lại công thức.

@@ -1,5 +1,17 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-31 – TDH-072 · 3TNV-2601402 · v0.037 · Giải thích cách tính từng chỉ số Q3 trên web (chưa deploy)
+
+**Yêu cầu nguyên văn (phiên điều phối chuyển lời chủ hệ thống 31/12/2026):** "chốt 13 điểm. tuy nhiên, khi tính toán cần minh bạch giải thích cách tính cho từng chỉ số trên web"
+**Đã làm:** `lib/giaiThichQ3.ts` (mới), `lib/tinhQ3.ts` (trả thêm căn cứ, không đổi cách tính), `routes/q3Don.ts` (`GET /q3-giai-thich`), `components/NguoiQ3.tsx`, `DuyetQ3.tsx`, `pages/Q3DoanhThu.tsx`.
+- **Who:** ai đang xem được số Q3 thì xem được phép tính, quyền không đổi. **When:** suốt kỳ, cả sau khi duyệt. **Where:** Kỳ lương › Q3 doanh thu, tab Người và tab Duyệt.
+- **What:** bấm vào doanh thu, nhóm hàng, bậc, thưởng mốc, Q3 hoặc tổng cả kỳ ra phép tính bằng số thật: người nhận, đơn được tính và không tính, tách từng đơn, vùng và bậc, tiền theo bậc, thưởng mốc, cờ; mỗi bước có lý do và nguồn. **Why:** người duyệt phải tự kiểm được từng số.
+- **How:** bấm số có gạch chân chấm; ở bước 2 mở "Từng đơn được tính" để xem từng đơn.
+**Không lệch số:** lời giải thích viết từ chính kết quả của hàm tính, máy tự cộng lại các dòng; lệch thì hiện khung đỏ, không giấu. Người đã duyệt thì giải thích theo bản lưu lúc duyệt, không theo chính sách hiện tại.
+**Kiểm thử:** 31 / 31 phép thử trên đơn thật T10, T11, T12 (T12 chưa hết tháng): tiền từng người trước và sau giống hệt ở mọi chế độ; mọi đơn có mặt đúng 1 lần; mọi phép cộng khớp; cố ý làm lệch 1đ thì báo. Tính Q3 23 / 23. Giao diện 1440 và 390px, tab Duyệt với bản duyệt giả lập; quyền Xem, HCNS, chưa đăng nhập (401); typecheck, build đạt.
+**Chưa kiểm:** luồng gửi, duyệt Q3 bấm từ đầu tới cuối; bản thật.
+**Còn dở:** deploy và nạp chính sách kỳ 12 (cần chủ hệ thống cho phép); còn 1 tài khoản PTDV chưa xếp. Các chỉ số khác của bảng lương làm ở TDH-060 phần 4.
+
 ## 2026-12-31 – TDH-060 · 3TNV-2601356 · v0.036 · Phần 2/4 minh bạch từng bước: kết luận từng ca, bước xong và tồn, lưu ca bị bỏ (chưa deploy)
 
 **Yêu cầu nguyên văn:** "khi ấn vào 1 case sẽ thấy rõ ca này có được tính lương không, các bước tính lương nào đã xong, bước nào còn tồn." (BRD `thiet-ke/minh-bach-tung-buoc.html` bản 2, bước 4)

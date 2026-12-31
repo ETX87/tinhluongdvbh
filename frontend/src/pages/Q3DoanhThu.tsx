@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiLoi, loiVN } from "../api/client";
@@ -10,7 +10,7 @@ import { VaiTroToi, useQuyen } from "../lib/quyen";
 import { gioDu, kyNhan, ngayDu, tien, useKy } from "../lib/ky";
 import { TabDuyet, useDuyetQ3 } from "../components/DuyetQ3";
 import { TamCo, TEN_CO, coXuLyDuoc, trangThaiCo, type Co } from "../components/CoQ3";
-import { CHE_DO, LOAI_Q3, TamNguoiQ3, trangThaiQ3, type NguoiQ3, type TienLoai } from "../components/NguoiQ3";
+import { CHE_DO, LOAI_Q3, TamNguoiQ3, TamTongQ3, trangThaiQ3, type NguoiQ3, type TienLoai } from "../components/NguoiQ3";
 
 interface Sp { ma: string | null; ten: string; sl: number; duoi: string | null }
 interface Don { id_lada: string; ma_ca: string | null; tai_khoan: string; ktv: string; tinh: string; ngay_hen: string; ngay_chot: string | null; nguon_lead: string; loai_lead: string | null; san_pham: Sp[]; tong: number; con: number; them_luc: string; doi_luc: string | null; tong_dvbh: number | null; kiem: string; tinh_cho: string; tach: TienLoai | null; thieu_gia: string[]; tong_lada: number; bo: boolean }
@@ -38,7 +38,9 @@ export default function Q3DoanhThu() {
   const toast = useToast();
   const [sp, setSp] = useSearchParams(), tab = ["don", "co", "duyet"].includes(sp.get("tab") ?? "") ? sp.get("tab")! : "nguoi", locNguoi = sp.get("nguoi");
   const datSp = (t: string, ng?: string) => { const n = new URLSearchParams(sp); n.set("tab", t); if (ng) n.set("nguoi", ng); else n.delete("nguoi"); setSp(n, { replace: true }); };
-  const [xemNg, setXemNg] = useState<NguoiQ3 | null>(null);
+  const [xemNg, setXemNg] = useState<NguoiQ3 | null>(null), [mocNg, setMocNg] = useState<string | undefined>(), [xemTong, setXemTong] = useState(false);
+  /** o so bam duoc: mo dung buoc giai thich cua so do */
+  const oSo = (r: NguoiQ3, k: string, nd: ReactNode) => <button className="so-bam" title="Bấm để xem phép tính" onClick={(e) => { e.stopPropagation(); setMocNg(k); setXemNg(r); }}>{nd}</button>;
   const [chonCo, setChonCo] = useState<Set<string | number>>(new Set()), [xemCo, setXemCo] = useState<Co[] | null>(null);
   const [ban, setBan] = useState(false), [xem, setXem] = useState<Don | null>(null), [tam, setTam] = useState<null | "lich_su" | "giam">(null);
   const q = useQuery({ queryKey: ["q3-don", ky], queryFn: () => api.get<Dl>(`/q3-don?ky=${ky}`), enabled: !!ky });
@@ -72,7 +74,7 @@ export default function Q3DoanhThu() {
     <div className="gd-p">
       {tab === "duyet" && ky ? <TabDuyet ky={ky} coDon={rows.some((x) => x.con)} onTab={datSp} /> : <>
       {tab === "nguoi" ? <div className="g5" style={{ marginBottom: 10 }}>
-        <Kpi l="Q3 tạm tính" v={tien(n.tong)} s={`${so(n.dat)} người đạt · tạm tính`} cls={n.dat ? "ok" : ""} />
+        <Kpi l="Q3 tạm tính" v={tien(n.tong)} s={`${so(n.dat)} người đạt · bấm xem cách tính`} cls={n.dat ? "ok" : ""} onClick={() => setXemTong(true)} />
         <Kpi l="Dưới ngưỡng" v={so(n.sat)} s="bấm từng người xem còn thiếu bao nhiêu" />
         <Kpi l="Đơn thiếu giá" v={so(n.thieuGia)} s="mã màng / Korihome chưa có trong bảng giá" cls={n.thieuGia ? "cam" : ""} onClick={() => datSp("don")} />
         <Kpi l="Đang dùng" v={d?.ky_chinh_sach ? `Chính sách ${d.ky_chinh_sach.slice(4)}/${d.ky_chinh_sach.slice(0, 4)}` : "Chưa có chính sách"} s={d?.ky_gia ? `Bảng giá Q3 ${d.ky_gia.slice(4)}/${d.ky_gia.slice(0, 4)}` : "Chưa có bảng giá Q3 — chưa tính được"} cls={d && (!d.ky_gia || !d.ky_chinh_sach) ? "cam" : ""} />
@@ -89,18 +91,18 @@ export default function Q3DoanhThu() {
       </div>}
       {cuoi?.trang_thai === "loi" && <p className="so-duong" style={{ margin: "0 2px 8px" }}><b>Lần kéo {gioDu(cuoi.bat_dau)} bị lỗi:</b> {loiLan(cuoi.chi_tiet)} Bảng dưới vẫn là số của lần kéo đủ trước đó.</p>}
       {choXn && <p className="so-duong" style={{ margin: "0 2px 8px" }}><b>Số đơn giảm bất thường nên chưa ghi.</b> {cuoi!.chi_tiet}. Kiểm Lada rồi kéo lại, hoặc xác nhận để ghi.</p>}
-      {tab === "nguoi" ? <><p className="ghichu" style={{ margin: "0 2px 8px" }}>Số tạm, tính lại ngay khi có đơn mới, đổi giá hoặc đổi chính sách. Chỉ vào bảng lương sau khi duyệt ở tab Duyệt. Bấm 1 người để xem vì sao ra số này.</p>
-      <BangDemo<NguoiQ3> id="q3-nguoi-tinh" dong={ng} tieuDe="Q3 theo người" khoa={(r) => r.tai_khoan} bam={(r) => setXemNg(r)} soDongTrang={[50, 100]} tenFile={`q3-nguoi-${ky ?? ""}`}
+      {tab === "nguoi" ? <><p className="ghichu" style={{ margin: "0 2px 8px" }}>Số tạm, tính lại ngay khi có đơn mới, đổi giá hoặc đổi chính sách. Chỉ vào bảng lương sau khi duyệt ở tab Duyệt. Bấm vào số nào cũng ra phép tính của số đó.</p>
+      <BangDemo<NguoiQ3> id="q3-nguoi-tinh" dong={ng} tieuDe="Q3 theo người" khoa={(r) => r.tai_khoan} bam={(r) => { setMocNg(undefined); setXemNg(r); }} soDongTrang={[50, 100]} tenFile={`q3-nguoi-${ky ?? ""}`}
         cot={[
           { k: "tai_khoan", l: "Người", t: "text", m: "title", v: (r) => `${r.tai_khoan} ${r.ten ?? r.ktv ?? ""}`, r: (r) => <span className="o-gon" title={r.ten ?? r.ktv ?? ""}><b>{r.tai_khoan}</b> <span className="ghichu">{r.ten ?? r.ktv ?? ""}</span></span> },
           { k: "vung", l: "Vùng", t: "set", m: "meta", v: (r) => (r.vung === "bac" ? "Miền Bắc" : "Miền Nam") },
-          { k: "dt", l: "Doanh thu", t: "num", al: "r", m: "meta", r: (r) => tien(r.dt) },
-          { k: "q3", l: "Q3 tạm", t: "num", al: "r", m: "amt", r: (r) => <b>{tien(r.q3)}</b> },
+          { k: "dt", l: "Doanh thu", t: "num", al: "r", m: "meta", r: (r) => oSo(r, "2", tien(r.dt)) },
+          { k: "q3", l: "Q3 tạm", t: "num", al: "r", m: "amt", r: (r) => oSo(r, "6", <b>{tien(r.q3)}</b>) },
           { k: "tt", l: "Trạng thái", t: "set", m: "badge", v: (r) => trangThaiQ3(r)[0], r: (r) => <span className={`badge ${trangThaiQ3(r)[1]}`}>{trangThaiQ3(r)[0]}</span> },
           { k: "co", l: "Cờ chặn", t: "num", al: "r", v: (r) => cm.nguoi.get(r.tai_khoan) ?? 0, r: (r) => (cm.nguoi.get(r.tai_khoan) ? <span className="badge b-err">{cm.nguoi.get(r.tai_khoan)}</span> : "—") },
-          { k: "bac", l: "Bậc", t: "set", v: (r) => (r.giai_doan.length ? r.giai_doan.map((g) => (g.thu_viec ? "thử việc" : g.ho_tro ? "1 (hỗ trợ)" : g.bac || "—")).join(" · ") : "—") },
-          ...LOAI_Q3.map(([l, t]) => ({ k: `l_${l}`, l: t, t: "num" as const, al: "r" as const, v: (r: NguoiQ3) => r.loai[l], r: (r: NguoiQ3) => (r.loai[l] ? tien(r.loai[l]) : "—") })),
-          { k: "moc", l: "Thưởng mốc", t: "num", al: "r", v: (r) => r.moc?.tien ?? 0, r: (r) => (r.moc ? tien(r.moc.tien) : "—") },
+          { k: "bac", l: "Bậc", t: "set", v: (r) => (r.giai_doan.length ? r.giai_doan.map((g) => (g.thu_viec ? "thử việc" : g.ho_tro ? "1 (hỗ trợ)" : g.bac || "—")).join(" · ") : "—"), r: (r) => (r.giai_doan.length ? oSo(r, "3", r.giai_doan.map((g) => (g.thu_viec ? "thử việc" : g.ho_tro ? "1 (hỗ trợ)" : g.bac || "—")).join(" · ")) : "—") },
+          ...LOAI_Q3.map(([l, t]) => ({ k: `l_${l}`, l: t, t: "num" as const, al: "r" as const, v: (r: NguoiQ3) => r.loai[l], r: (r: NguoiQ3) => (r.loai[l] ? oSo(r, "2", tien(r.loai[l])) : "—") })),
+          { k: "moc", l: "Thưởng mốc", t: "num", al: "r", v: (r) => r.moc?.tien ?? 0, r: (r) => (r.moc ? oSo(r, "5", tien(r.moc.tien)) : "—") },
           { k: "so_don", l: "Số đơn", t: "num", al: "r" },
           { k: "so_khong_ma", l: "Đơn không mã ca", t: "num", al: "r" },
           { k: "so_thieu_gia", l: "Đơn thiếu giá", t: "num", al: "r" },
@@ -150,7 +152,8 @@ export default function Q3DoanhThu() {
         chinh={choXn && !chan ? { label: "Ghi dù số đơn giảm…", onClick: () => setTam("giam"), tat: ban } : { label: ban ? "Đang kéo…" : rows.length ? "Kéo lại từ Lada" : "Kéo từ Lada", onClick: () => keo(), tat: ban || !!chan }}
         phu={[...(choXn && !chan && !ban ? [{ label: "Kéo lại từ Lada", onClick: () => keo() }] : []), { label: "Lịch sử kéo", onClick: () => setTam("lich_su") }]} />}
       </>}
-      {xemNg && <TamNguoiQ3 x={xemNg} onClose={() => setXemNg(null)} onDon={() => { const t = xemNg.tai_khoan; setXemNg(null); datSp("don", t); }} />}
+      {xemTong && ky && <TamTongQ3 ky={ky} onClose={() => setXemTong(false)} onNguoi={(u) => { const r = ng.find((x) => x.tai_khoan === u); if (r) { setXemTong(false); setMocNg(undefined); setXemNg(r); } }} />}
+      {xemNg && ky && <TamNguoiQ3 key={xemNg.tai_khoan} ky={ky} moc={mocNg} x={xemNg} onClose={() => setXemNg(null)} onDon={() => { const t = xemNg.tai_khoan; setXemNg(null); datSp("don", t); }} />}
       {xemCo && ky && <TamCo ds={xemCo} dung={{ ky, kyCs: d?.ky_chinh_sach ?? null, kyGia: d?.ky_gia ?? null, sua: nhap && !d?.khoa, goiY: ng.filter((x) => !co.some((z) => z.loai === "tk_la" && z.khoa === x.tai_khoan)).map((x) => ({ id: x.tai_khoan, ten: x.ten ?? x.ktv })) }}
         onClose={() => setXemCo(null)} onXong={() => { setXemCo(null); setChonCo(new Set()); qc.invalidateQueries({ queryKey: ["q3-don"] }); qc.invalidateQueries({ queryKey: ["q3-duyet"] }); }} onDon={(u) => { setXemCo(null); datSp("don", u); }} />}
       {xem && <TamDon x={xem} onClose={() => setXem(null)} />}

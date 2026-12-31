@@ -70,3 +70,27 @@
 .gd-p .qt .vao>.d>span:last-child{text-align:right}
 .gd-p .qt dl{grid-template-columns:1fr;gap:1px}.gd-p .qt dd{margin-bottom:7px}
 }
+/* Giai thich cach tinh Q3 (components/NguoiQ3.tsx) */
+.gd-p .so-bam{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;border-bottom:1px dashed #b9b8ee}
+.gd-p .so-bam:hover{color:#5856d6}
+.gd-p .gt{font-size:13.5px;line-height:1.5}
+.gd-p .gt-so{margin:0;font-size:26px;font-weight:700}
+.gd-p .gt section{background:#f7f7fa;border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.gd-p .gt section.moc{box-shadow:0 0 0 2px #5856d6}
+.gd-p .gt h4{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:14px}
+.gd-p .gt h4 span{flex:none;width:22px;height:22px;border-radius:50%;background:#5856d6;color:#fff;font-size:12px;display:grid;place-items:center}
+.gd-p .gt h4 b{margin-left:auto;text-align:right}
+.gd-p .gt section>p{margin:0 0 6px}
+.gd-p .gt .nguon{color:#6e6e73;font-size:12px;margin:8px 0 0}
+.gd-p .gt-d,.gd-p .gt-ng,.gd-p .gt-don>button{display:flex;justify-content:space-between;gap:12px;width:100%;padding:7px 0;border:0;border-top:1px solid #e8e8ed;background:none;font:inherit;color:inherit;text-align:left}
+.gd-p .gt-d>b,.gd-p .gt-ng>b,.gd-p .gt-don>button>b{white-space:nowrap}
+.gd-p .gt-d>div,.gd-p .gt-ng>span,.gd-p .gt-don>button>span{min-width:0;overflow-wrap:anywhere}
+.gd-p .gt-d .phep,.gd-p .gt-d .ghi{display:block}
+.gd-p .gt-d .ghi{color:#6e6e73;font-size:12.5px}
+.gd-p .gt-ng,.gd-p .gt-don>button{cursor:pointer}
+.gd-p .gt .lnk{padding:6px 0}
+.gd-p .gt-don .trong{background:#fff;border-radius:10px;padding:6px 12px;margin-bottom:6px}
+.gd-p .gt-don .trong p{margin:6px 0;font-size:12.5px}
+.gd-p .gt-kiem{border-radius:12px;padding:8px 12px;margin:0 0 10px}
+.gd-p .gt-kiem.ok{background:#e2f6e7;color:#1d6b32}
+.gd-p .gt-kiem.sai{background:#ffe7e5;color:#a3000f}
