@@ -16,6 +16,8 @@
 
 Q3, doanh thu từng người ở cả 3 kỳ bằng nhau trước và sau; đơn T10, T11 không lệch tiền, tài khoản, sản phẩm so với bản lưu 25/12. T12 có 1.828 / 1.867 đơn (97,9%) thấy ca trong DVBH.
 **Phép thử:** kéo đơn 37/37 (31 cũ, 6 mới: ưu tiên cột, ô trống hoặc không phải mã, cột ở vị trí khác, tên cột Unicode tách dấu, file cũ không có cột, thiếu ghi chú vẫn báo đổi cột) · tính Q3 19/19 · cờ 21/21 · typecheck, build đạt.
+**So Q3 T10 đã trả (tính trên doanh thu ca DVBH, loại linh kiện lấy từ Lada):** 3 / 4 người lệch −0,4% đến +3,0%; người thứ tư từ +13,1% thành +13,8% vì nối được thêm đơn có gói dịch vụ, màng RO. Vẫn cần file Q3 T10 để kết luận.
+**Gom danh mục chờ chốt (tài liệu, để ở máy):** bảng giá, chính sách, người nhận cho kỳ 12/2026, kèm nguồn và 13 câu cần chốt. Đối chiếu với văn bản chính sách thu nhập áp dụng từ 12/3/2026: ngưỡng, tỷ lệ, thưởng mốc khớp; văn bản đã bỏ hệ số nguồn và hệ số năng suất, đúng như đã chốt là 1. Còn lệch cách hiểu ở mức gói giá trị cao, cách tính thử việc, chữ "luỹ tiến" và "mức thưởng cố định".
 **Lưu ý:** nối được nhiều ca hơn nên có thêm cờ chặn duyệt cần xử lý. T12 có 1 đơn mà hai cột ghi hai mã ca khác nhau, máy theo "ID Truy xuất". Nếu Lada đổi tên cột này thì máy không báo lỗi, chỉ thấy qua số "không có mã ca" tăng.
 **Chưa kiểm:** kéo đơn trong Worker trên bản thật; các màn trên app sau thay đổi (không sửa giao diện); luồng duyệt Q3 chưa chạy lại.
 **Còn dở:** chủ hệ thống chốt bảng giá, chính sách, người nhận cho kỳ 12/2026 (file soát để ở máy, không commit) → deploy → nạp và chạy thử → đối chiếu, báo cáo Giám đốc. Lương T12 vẫn nhập Q3 tay cho tới khi số khớp.
