@@ -1,5 +1,16 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-31 – TDH-060 · TDH-072 · v0.037 · Lên bản thật v0.035 đến v0.037
+
+**Yêu cầu nguyên văn:** "Đồng ý deploy" (chưa có mã MAY để ghi)
+**Đã làm:** sao lưu `.tmp/sao_luu/truoc_v0037_20261231.sql` (192 MB, 12 bảng trùng số dòng với bản thật, đã khôi phục thử, kèm mốc khôi phục Cloudflare) → migration `0024_ca_bo_qua` (chỉ thêm bảng) → deploy commit `01bfcbd` từ bản sạch, sau 17:03, Version `e5a02d67`.
+- **Who:** mọi vai trò. **When:** từ 31/12/2026. **Where:** Tiến độ kỳ, trang ca, Ca của kỳ, Q3 doanh thu. **What:** diễn giải từng bước (v0.035), kết luận từng ca và ca bị bỏ (v0.036), đọc mã ca Lada ở cột mới, thử việc theo văn bản, giải thích Q3 (v0.037). **Why:** minh bạch cách tính trước khi chi T12. **How:** xem các mục bên dưới.
+**Đã kiểm:** file web trùng bản dựng, đúng v0.037; đường API chưa đăng nhập trả 401, dev-login 404; T10, T11, T12 không đổi số ca, số người, tổng lương.
+**Chưa kiểm:** các màn sau khi đăng nhập trên bản thật; bước lấy ca mới (có lưu ca bị bỏ) với DVBH thật. Bước này chạy lần đầu lúc 05:00 ngày 01/01/2027, hoặc sớm hơn nếu bấm "Chạy lại từ đầu". Lỗi thì máy giữ số cũ và báo ở Tiến độ kỳ.
+**Ghi nhận:** lấy ca lúc 05:00 sáng 31/12 ra đúng số cũ (17.560 ca, thêm 0). Chiều 31/12 DVBH có ca mới nhất lúc 15:01, nên có vẻ DVBH nhận ca mới mỗi ngày một lần khoảng 15:00 (chưa xác nhận với bên DVBH). Nếu đúng vậy, ca hoàn thành sau 15:00 ngày 31/12 phải tới lần lấy sáng 02/01/2027 mới vào app.
+**Chưa nạp:** chính sách và bảng giá Q3 kỳ 12, chờ chủ hệ thống cho phép riêng.
+**Lùi lại nếu cần:** Version trước `b4cbfb47` (v0.034); bảng mới để nguyên không ảnh hưởng.
+
 ## 2026-12-31 – TDH-072 · 3TNV-2601402 · v0.037 · Giải thích cách tính từng chỉ số Q3 trên web (chưa deploy)
 
 **Yêu cầu nguyên văn (phiên điều phối chuyển lời chủ hệ thống 31/12/2026):** "chốt 13 điểm. tuy nhiên, khi tính toán cần minh bạch giải thích cách tính cho từng chỉ số trên web"
