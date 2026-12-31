@@ -418,7 +418,7 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 
 **Đơn Q3 từ Lada (v0.015, `lib/lada.ts`, `lib/keoQ3.ts`, màn Kỳ lương › Q3 doanh thu):**
 - Đơn thuộc kỳ theo **ngày hẹn**. Lấy đơn trạng thái Thành công, tỉnh và nguồn đơn theo chính sách Q3 của kỳ. Tên tỉnh bỏ tiền tố "Thành phố / Tỉnh" trước khi so.
-- Mã ca = `SC…` trong "Admin Ghi chú"; không có thì nhận mã cũ (7 số đầu 1, hoặc T + 5 số). Tài khoản = phần trong ngoặc của tên thợ; không có ngoặc thì tên bỏ dấu, nối gạch.
+- Mã ca: đọc cột "ID Truy xuất" trước; cột trống, không có trong file, hoặc không chứa mã ca (vd `B…`, `BL…`) thì đọc "Admin Ghi chú". Trong mỗi ô nhận `SC…`, không có thì nhận mã cũ (7 số đầu 1, hoặc T + 5 số). Từ ngày hẹn 12/12/2026 Lada chỉ còn ghi mã ở "ID Truy xuất". Tài khoản = phần trong ngoặc của tên thợ; không có ngoặc thì tên bỏ dấu, nối gạch.
 - Máy kéo 06:15–06:59 (giờ VN), mỗi kỳ 1 lần / ngày, lỗi thử lại tối đa 3 lượt: tháng này, thêm tháng trước tới ngày 15. Làm lương / Quản trị kéo tay lúc nào cũng được; 1 kỳ chỉ 1 lượt cùng lúc.
 - Chỉ ghi khi kéo đủ cả kỳ. Đơn không còn trên Lada → giữ dòng, `con = 0`, không tính. Số đơn giảm quá "Cờ số đơn giảm" của chính sách → không ghi, chờ xác nhận có lý do. Kỳ đã khoá / chưa có chính sách → không kéo.
 - So với DVBH: cộng mọi đơn cùng mã ca rồi so với tiền sản phẩm + linh kiện + dịch vụ của ca (kỳ này và 2 kỳ liền kề): khớp · lệch · không có mã ca · không thấy ca · chưa có ca của kỳ.

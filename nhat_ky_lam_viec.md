@@ -1,5 +1,25 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-31 – TDH-072 · 3TNV-2601402 · Tính Q3 tự động từ Lada: đọc mã ca ở cột "ID Truy xuất" (chưa deploy)
+
+**Yêu cầu nguyên văn:** "Đọc cột mới trước, không có thì dùng ghi chú như cũ. Kiểm tên cột thật bằng file Lada xuất về (chỉ đọc), không đoán. File cũ thiếu cột này vẫn phải đọc được." (Giám đốc duyệt TDH-072 trên Trợ lý Mây 29/12/2026)
+**Đã làm:** `backend/src/lib/lada.ts` thêm `maCaDon`: "ID Truy xuất" trước, "Admin Ghi chú" sau. Chưa tăng số phiên bản vì chưa deploy.
+- **Who:** Làm lương xem và xử lý cờ Q3; mọi vai trò xem. **When:** mỗi lần kéo đơn Lada. **Where:** Kỳ lương › Q3 doanh thu, cột Mã ca và "So với DVBH".
+- **What:** đơn Q3 nối lại được với ca DVBH. Không đổi doanh thu, bậc, tiền Q3. **Why:** từ ngày hẹn 12/12/2026 Lada để trống ghi chú nên không đơn nào có mã ca, không so được tiền. **How:** không có thao tác mới; bấm Kéo lại như cũ.
+**Kiểm trên Lada thật (chỉ đọc, cùng một lượt tải, đọc bằng code cũ và code mới):**
+
+| Kỳ | Đơn | Có mã ca trước | Có mã ca sau | Khớp tiền DVBH trước → sau | Cờ "Tiền Lada khác DVBH" trước → sau |
+|---|---|---|---|---|---|
+| T10 | 1.624 | 1.137 (70,0%) | 1.597 (98,3%) | 1.117 → 1.552 | 19 → 34 |
+| T11 | 1.859 | 1.402 (75,4%) | 1.832 (98,5%) | 1.362 → 1.775 | 39 → 52 |
+| T12 (tới 31/12, chưa hết tháng) | 1.867 | 327 (17,5%) | 1.838 (98,4%) | 316 → 1.810 | 9 → 17 |
+
+Q3, doanh thu từng người ở cả 3 kỳ bằng nhau trước và sau; đơn T10, T11 không lệch tiền, tài khoản, sản phẩm so với bản lưu 25/12. T12 có 1.828 / 1.867 đơn (97,9%) thấy ca trong DVBH.
+**Phép thử:** kéo đơn 37/37 (31 cũ, 6 mới: ưu tiên cột, ô trống hoặc không phải mã, cột ở vị trí khác, tên cột Unicode tách dấu, file cũ không có cột, thiếu ghi chú vẫn báo đổi cột) · tính Q3 19/19 · cờ 21/21 · typecheck, build đạt.
+**Lưu ý:** nối được nhiều ca hơn nên có thêm cờ chặn duyệt cần xử lý. T12 có 1 đơn mà hai cột ghi hai mã ca khác nhau, máy theo "ID Truy xuất". Nếu Lada đổi tên cột này thì máy không báo lỗi, chỉ thấy qua số "không có mã ca" tăng.
+**Chưa kiểm:** kéo đơn trong Worker trên bản thật; các màn trên app sau thay đổi (không sửa giao diện); luồng duyệt Q3 chưa chạy lại.
+**Còn dở:** chủ hệ thống chốt bảng giá, chính sách, người nhận cho kỳ 12/2026 (file soát để ở máy, không commit) → deploy → nạp và chạy thử → đối chiếu, báo cáo Giám đốc. Lương T12 vẫn nhập Q3 tay cho tới khi số khớp.
+
 ## 2026-12-30 – TDH-060 · v0.035 · Phần 1/4 minh bạch từng bước: sổ quy trình, tấm diễn giải, Tiến độ kỳ (chưa deploy)
 
 **Yêu cầu nguyên văn:** "Đồng ý cả 5 câu B" (BRD `thiet-ke/minh-bach-tung-buoc.html`, nay là bản 2 đã chốt)

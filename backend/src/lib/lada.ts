@@ -11,6 +11,8 @@ export const SO_NGAY_LAT = 4;
 const API = "/api/v1/export-excel-order-hidden-phone";
 const MA_TINH: Record<string, string> = { "Hà Nội": "01", "Hồ Chí Minh": "79", "Bình Dương": "74", "Đồng Nai": "75" };
 const COT = { id: "ID LADA", ktv: "Kỹ Thuật Viên", tinh: "Tỉnh/Thành", hen: "Ngày hẹn", chot: "Ngày Chốt Đơn", nguon: "Nguồn lead", loai: "Loại lead BTBD", tt: "Trạng thái", ghi: "Admin Ghi chú", sp: "Các sản phẩm", tong: "Tổng giá trị sản phẩm" } as const;
+/** Cot co thi doc, thieu van chay: tu giua T12/2026 Lada ghi ma ca o day, "Admin Ghi chú" de trong; don cu / file cu dung ghi chu */
+const COT_TRUY = "ID Truy xuất";
 
 /** Lay 1 tep trong .zip theo muc luc cuoi file (central directory) */
 async function moZip(buf: ArrayBuffer, ten: string): Promise<string> {
@@ -50,8 +52,10 @@ function* dongXml(xml: string): Generator<Map<string, string>> {
 }
 const chuan = (s: unknown) => String(s ?? "").normalize("NFC").trim();
 const ngay = (s: string) => { const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : null; };
-/** Ma ca trong ghi chu: SC… ; ca tiep nhan truoc giua T10/2026 dung ma cu (7 so dau 1, hoac T + 5 so) */
+/** Ma ca trong 1 o Lada: SC… ; ca tiep nhan truoc giua T10/2026 dung ma cu (7 so dau 1, hoac T + 5 so) */
 export const maCa = (ghi: string) => ghi.match(/SC\d{5,}/)?.[0] ?? ghi.match(/(?<![\dA-Za-z])(?:1\d{6}|T\d{5})(?![\dA-Za-z])/)?.[0] ?? null;
+/** Ma ca cua don: cot "ID Truy xuất" truoc; trong hoac khong phai ma ca (vd "B…", "BL…") -> ghi chu */
+export const maCaDon = (truy: string, ghi: string) => maCa(truy) ?? maCa(ghi);
 /** Lada (va app khac) ghi ten tinh 2 kieu: "Hà Nội" / "Thành phố Hà Nội" -> bo tien to */
 const tenTinh = (s: string) => s.replace(/^(Thành phố|Tỉnh|TP\.?)\s+/i, "");
 /** "DVBH-(ten.mb1) KTV …" -> "ten.mb1"; tai khoan khong co ID trong ngoac -> ten bo dau noi gach (vd "bh-tram-…-101058") */
@@ -69,19 +73,20 @@ export function tachSanPham(s: string): SanPham[] {
 export async function docFileLada(buf: ArrayBuffer): Promise<DonLada[]> {
   const xml = await moZip(buf, "xl/worksheets/sheet1.xml");
   const ra: DonLada[] = [];
-  let c: Record<keyof typeof COT, string> | null = null;
+  let c: Record<keyof typeof COT, string> | null = null, cTruy: string | undefined;
   for (const d of dongXml(xml)) {
     if (!c) {
       const nguoc = new Map([...d].map(([k, v]) => [chuan(v), k])), thieu = Object.values(COT).filter((x) => !nguoc.has(x));
       if (thieu.length) throw new Error(`LADA_DOI_COT: ${thieu.join(", ")}`);
       c = Object.fromEntries(Object.entries(COT).map(([k, v]) => [k, nguoc.get(v)!])) as Record<keyof typeof COT, string>;
+      cTruy = nguoc.get(COT_TRUY);
       continue;
     }
     const g = (k: keyof typeof COT) => chuan(d.get(c![k]));
     const id = g("id"), hen = ngay(g("hen"));
     if (!id || !hen) continue;
     const t = g("tong").replace(/[^\d-]/g, "");
-    ra.push({ id_lada: id, ma_ca: maCa(g("ghi")), ktv: g("ktv").slice(0, 150), tai_khoan: idTaiKhoan(g("ktv")) || "khong-ro", tinh: tenTinh(g("tinh")), ngay_hen: hen, ngay_chot: ngay(g("chot")),
+    ra.push({ id_lada: id, ma_ca: maCaDon(cTruy ? chuan(d.get(cTruy)) : "", g("ghi")), ktv: g("ktv").slice(0, 150), tai_khoan: idTaiKhoan(g("ktv")) || "khong-ro", tinh: tenTinh(g("tinh")), ngay_hen: hen, ngay_chot: ngay(g("chot")),
       nguon_lead: g("nguon"), loai_lead: g("loai") || null, trang_thai: g("tt"), san_pham: tachSanPham(g("sp")), tong: t ? Number(t) : 0 });
   }
   if (!c) throw new Error("LADA_FILE_HONG");

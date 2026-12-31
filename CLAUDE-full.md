@@ -125,7 +125,7 @@
 - `lib/tinhQ3.ts` (hàm thuần): `tachDon`, `trongPhamVi`, `tinhQ3(don, chinhSach, nguoi, bangGia)` → `KqNguoi[]` (giai_doan, moc, thu_viec, con_thieu). Không lưu bảng; phần 5 chụp bản duyệt.
 - GET `/q3-don` trả thêm `nguoi`, `ky_chinh_sach`, `ky_gia`; mỗi đơn có `tinh_cho`, `tach`, `thieu_gia` (~1,4 MB / kỳ, ~0,3 giây).
 - POST `/q3-chinh-sach/xem-truoc` {ky, du_lieu, ky_thu?} — quyền `nhap`, không ghi. Lỗi `CHUA_CO_DON_Q3`, `CHUA_CO_BANG_GIA_Q3`.
-- `maCa` (lib/lada.ts): SC… rồi mới tới mã cũ (`1` + 6 số, `T` + 5 số).
+- `maCa` (lib/lada.ts): SC… rồi mới tới mã cũ (`1` + 6 số, `T` + 5 số). `maCaDon` (31/12/2026): cột "ID Truy xuất" trước, rồi "Admin Ghi chú"; "ID Truy xuất" là cột có thì đọc, thiếu không báo `LADA_DOI_COT`.
 - FE: `components/NguoiQ3.tsx`; màn Q3 dùng `?tab=nguoi|don&nguoi=`. `theme.css`: tab trên thanh trên không bị ép mất chỗ.
 - Mốc kiểm khi sửa cách tính: script và số thật ở `.tmp/` + `seed/PHAN_TICH_Q3.md` (không commit).
 
