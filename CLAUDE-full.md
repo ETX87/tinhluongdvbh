@@ -1,5 +1,13 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## Kết luận từng ca, ca bị bỏ (v0.036, TDH-060, 31/12/2026, chưa deploy)
+
+- `lib/ketLuanCa.ts`: `COT_CO` + `FROM_CO` (SQL lấy cờ của ca) → `buocTon(x)` → `ketLuan(x, chot, soTon)`. Trang ca và bảng dùng chung; `tienDoCa` lấy trạng thái `cho` / `thieu` từ `buocTon`, không viết điều kiện riêng. "Có" = có dòng `luong_ca`, không suy lại công thức.
+- `GET /ca-ket-luan?ky=` (gọn, khoảng 1 MB một kỳ): `rows [mã, kết luận, "3.1,3.2"]`, `dem`, `nhan`, `buoc`, `bo`, `nhan_bo`. Không có số tiền.
+- `GET /ca-tien-do`: thêm `ket_luan`, `ton[]`, mỗi bước có `so`, `cham`. Ca bị bỏ trả 200 với `bo` + `ket_luan.k = "bo"`; không thấy thì 404 kèm `ky_co`, `ky_bo`.
+- `ca_bo_qua` (migration 0024): `keoCaKy` ghi trong cùng giao dịch với `ca_ky`. `luc` = lần đầu bị bỏ vì lý do đó, kéo lại không ghi đè; chỉ ghi dòng có đổi. `khong_con` được giữ tới khi ca quay lại. Migration phải chạy TRƯỚC khi deploy.
+- `/tim-nhanh` trả cả ca bị bỏ (`bo: 1`).
+
 ## Sổ quy trình, tấm diễn giải (v0.035, TDH-060, 30/12/2026, chưa deploy)
 
 - `lib/quyTrinh.ts`: `SO_BUOC` = nội dung gốc 18 bước (chỉ số, nguồn, ai quyết, vai trò, hành động nhật ký `nk`). `quyTrinhKy(db, ky)` suy trạng thái (`xong`, `dang`, `qua`, `chua`), `kieu` (may / nguoi / tep / chua), hạn, chậm. Việc còn lấy từ `demViec` + `DK_CA`. Không trả số tiền.

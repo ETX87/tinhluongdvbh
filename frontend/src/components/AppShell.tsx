@@ -143,7 +143,7 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
                           <div key={i} role="button" onMouseDown={() => moKq(n.l, x)} style={{ padding: "6px 8px", borderRadius: 8, cursor: "pointer", fontSize: 13 }}
                             onMouseEnter={(e) => (e.currentTarget.style.background = "var(--brand-soft)")} onMouseLeave={(e) => (e.currentTarget.style.background = "")}>
                             {n.l === "Nhân sự" ? <><b>{x.id}</b> · {x.ten ?? ""} <span className="muted">{x.loai ?? ""} · {x.tinh ?? ""}</span></>
-                              : n.l === "Ca" ? <><b>{x.id}</b> · {x.ktv_id ?? ""} <span className="muted">kỳ {x.ky}</span></>
+                              : n.l === "Ca" ? <><b>{x.id}</b> · {x.ktv_id ?? ""} <span className="muted">kỳ {x.ky}{x.bo ? " · không vào kỳ" : ""}</span></>
                               : <><b>{x.ma}</b> · {x.thiet_bi ?? ""} <span className="muted">{x.dich_vu ?? ""}</span></>}
                           </div>))}
                       </div>))}

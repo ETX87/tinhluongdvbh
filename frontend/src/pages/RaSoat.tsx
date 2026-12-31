@@ -52,7 +52,7 @@ export default function RaSoat({ viec, ten }: { viec?: string; ten?: string }) {
     truoc: viec ? undefined : <span className="seg" style={{ flex: "none" }}>{([["can", "Cần rà"], ["tat", "Tất cả"]] as const).map(([k, l]) =>
       <button key={k} className={tab === k ? "on" : ""} onClick={() => doiTab(k)}>{l}</button>)}</span> }, [tab, ky, viec, ten]);
   const lyDoDs = useMemo(() => [...new Set(rows.flatMap((r) => (r.can_ra ?? "").split(" · ").filter(Boolean)))], [rows]);
-  const lamMoi = () => { setChon(new Set()); qc.invalidateQueries({ queryKey: ["ra-soat"] }); qc.invalidateQueries({ queryKey: ["ky"] }); qc.invalidateQueries({ queryKey: ["viec-cho"] }); qc.invalidateQueries({ queryKey: ["ca-tien-do"] }); };
+  const lamMoi = () => { setChon(new Set()); qc.invalidateQueries({ queryKey: ["ra-soat"] }); qc.invalidateQueries({ queryKey: ["ky"] }); qc.invalidateQueries({ queryKey: ["viec-cho"] }); qc.invalidateQueries({ queryKey: ["ca-tien-do"] }); qc.invalidateQueries({ queryKey: ["ca-ket-luan"] }); };
   const giu = async (tatCa: string[]) => {
     // ca con cho km: chot cong ca se chot luon km uoc -> de lai, xem km truoc
     const choKm = new Set(viec ? rows.filter((r) => r.cho_km).map((r) => r.id) : []), ids = tatCa.filter((x) => !choKm.has(x)), bo = tatCa.length - ids.length;

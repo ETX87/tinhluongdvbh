@@ -1,5 +1,27 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-31 – TDH-060 · 3TNV-2601356 · v0.036 · Phần 2/4 minh bạch từng bước: kết luận từng ca, bước xong và tồn, lưu ca bị bỏ (chưa deploy)
+
+**Yêu cầu nguyên văn:** "khi ấn vào 1 case sẽ thấy rõ ca này có được tính lương không, các bước tính lương nào đã xong, bước nào còn tồn." (BRD `thiet-ke/minh-bach-tung-buoc.html` bản 2, bước 4)
+**Đã làm:** `lib/ketLuanCa.ts` (mới), `lib/tienDoCa.ts`, `lib/keoCa.ts`, `routes/viecCho.ts`, `routes/api.ts` (tìm nhanh), migration `0024_ca_bo_qua.sql`; giao diện `TrangCa.tsx`, `CaKy.tsx`.
+- **Who:** mọi vai trò xem; người có quyền rà xử lý ngay tại đó. **When:** suốt kỳ, kể cả kỳ đã khoá. **Where:** bấm mã ca ở mọi màn hoặc gõ mã ở ô tìm; Kỳ lương › Ca của kỳ.
+- **What:** dòng đầu trang ca là 1 trong 7 kết luận kèm lý do và số tiền; "Còn lại N bước" (vì sao, ai giữ, hạn, chậm bao lâu, nút xử lý); "Đã xong N bước" (kết quả, do ai, lúc nào, lý do). Ca của kỳ thêm 2 cột lọc được "Được tính lương?", "Bước còn tồn" và tab "Không vào kỳ".
+- **Why:** nửa số ca của kỳ không có tiền vì nhiều lý do, trước đây phải mở từng ca; ca bị bỏ lúc lấy dữ liệu thì tìm không thấy gì.
+- **How:** bấm mã ca, đọc dòng đầu, bấm nút ở dòng còn tồn. "Bước này tính từ đâu" mở tấm diễn giải của phần 1.
+**Ca bị bỏ:** lưu mã, lý do, chữ DVBH đang ghi, ngày hoàn thành, lần đầu bị bỏ; không lưu thông tin khách. Ngoài 2 lý do trong BRD còn lưu ca từng nằm trong kỳ rồi DVBH không trả về nữa.
+**Số ca theo kết luận (bản sao dữ liệu thật ở máy):**
+
+| Kỳ | Có tiền, đủ bước | Có tiền, còn tạm | Chưa tính được | Tính riêng | Ca trùng | Không thuộc bảng | Cộng |
+|---|---|---|---|---|---|---|---|
+| T11 | 6.622 | 1.644 | 62 | 304 | 18 | 8.027 | 16.677 |
+| T10 máy tính | 5.570 | 3.272 | 47 | 348 | 18 | 9.285 | 18.540 |
+| T10 file đã chốt | 8.832 | 0 | 0 | 348 | 28 | 8.548 | 17.756 |
+
+**Kiểm thử:** 42 / 42 phép thử: cộng các kết luận bằng đúng số ca, số ca có tiền bằng bảng lương; trang ca khớp bảng ở 826 ca chọn mẫu đủ mọi kiểu; giám sát theo khu vực, quá hạn, máy chốt thay, xem muộn, kỳ khoá; kéo ca (chưa xong thành xong, xong thành chưa xong, mất khỏi DVBH, quay lại, số ca giảm bất thường). T10 đã chốt tính lại lệch 0đ ở 142 / 142 người. T10, T11 tính bằng mã mới và mã cũ giống hệt từng người, từng ca. Giao diện 1440 và 390px; typecheck, build đạt.
+**Chưa kiểm:** kéo ca từ DVBH thật (thử bằng DVBH giả lập); dữ liệu T12; bản thật.
+**Khi deploy:** chạy migration 0024 TRƯỚC khi deploy, nếu không bước lấy ca báo lỗi. Danh sách ca bị bỏ của T12, T11 tự có sau lần lấy ca 05:00 kế tiếp; T10 đã quá 45 ngày nên phải bấm Lấy lại ca mới có.
+**Còn dở:** phần 3 giao việc theo tên người, đo chậm theo người; phần 4 bấm số ra phép tính, kiểm thử toàn bộ.
+
 ## 2026-12-31 – TDH-072 · 3TNV-2601402 · Chốt 13 câu Q3 kỳ 12/2026, sửa cách tính thử việc (chưa deploy)
 
 **Yêu cầu nguyên văn:** "Đồng ý cả 13" (13 câu trong file danh mục Q3 kỳ 12/2026, để ở máy)

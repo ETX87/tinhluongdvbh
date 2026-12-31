@@ -209,12 +209,13 @@ r.get("/tim-nhanh", async (c) => {
   if (q.length < 2) return c.json({ nhom: [] });
   const like = `%${q.replace(/[!%_]/g, (m) => "!" + m)}%`;
   const db = c.env.DB;
-  const [ns, ca, ma] = await db.batch([
+  const [ns, ca, ma, bo] = await db.batch([
     db.prepare("SELECT id, ten, loai, tinh FROM nhan_su WHERE id LIKE ?1 ESCAPE '!' OR ten LIKE ?1 ESCAPE '!' OR ma_nv LIKE ?1 ESCAPE '!' LIMIT 6").bind(like),
     db.prepare("SELECT ky, id, ktv_id, san_pham FROM ca_ky WHERE id LIKE ?1 ESCAPE '!' ORDER BY ky DESC LIMIT 6").bind(like),
     db.prepare("SELECT ky_hieu_luc, ma, thiet_bi, dich_vu FROM ma_dich_vu WHERE ma LIKE ?1 ESCAPE '!' OR ma_3t LIKE ?1 ESCAPE '!' OR thiet_bi LIKE ?1 ESCAPE '!' ORDER BY ky_hieu_luc DESC LIMIT 6").bind(like),
+    db.prepare("SELECT ky, id, 1 AS bo FROM ca_bo_qua WHERE id LIKE ?1 ESCAPE '!' ORDER BY ky DESC LIMIT 6").bind(like),      // ca khong vao ky: van tim thay, mo ra co ly do
   ]);
-  return c.json({ nhom: [{ l: "Nhân sự", ds: ns.results }, { l: "Ca", ds: ca.results }, { l: "Mã dịch vụ", ds: ma.results }] });
+  return c.json({ nhom: [{ l: "Nhân sự", ds: ns.results }, { l: "Ca", ds: [...ca.results, ...bo.results].slice(0, 8) }, { l: "Mã dịch vụ", ds: ma.results }] });
 });
 
 // ---------- Tai khoan (chi Admin - session.ts) ----------

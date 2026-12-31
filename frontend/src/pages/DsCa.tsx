@@ -35,7 +35,7 @@ export default function DsCa({ nghiTruoc, ten }: { nghiTruoc?: boolean; ten?: st
   useThanhTren({ tieuDe: ten ?? "Danh sách theo ca", phu: ky ? kyNhan(ky) + (d?.khoa ? " · đã khoá" : "") : undefined,
     truoc: <span className="seg" style={{ flex: "none" }}>{([["co", "Đang có"], ["nghi", `Máy nghi ngờ (${nghi.length})`]] as const).map(([k, l]) =>
       <button key={k} className={tab === k ? "on" : ""} onClick={() => doiTab(k)}>{l}</button>)}</span> }, [ky, d?.khoa, tab, nghi.length, ten]);
-  const lamMoi = () => { setChon(new Set()); qc.invalidateQueries({ queryKey: ["ds-ca"] }); qc.invalidateQueries({ queryKey: ["viec-cho"] }); qc.invalidateQueries({ queryKey: ["ca-tien-do"] }); };
+  const lamMoi = () => { setChon(new Set()); qc.invalidateQueries({ queryKey: ["ds-ca"] }); qc.invalidateQueries({ queryKey: ["viec-cho"] }); qc.invalidateQueries({ queryKey: ["ca-tien-do"] }); qc.invalidateQueries({ queryKey: ["ca-ket-luan"] }); };
   const ghi = async (dong: unknown[], nguon: string) => {
     try { const k = await api.post<{ so_dong: number; so_ca: number }>("/ds-ca/ghi", { ky, nguon, dong });
       toast(`Đã ghi ${k.so_dong} dòng (${k.so_ca} ca). ${sau}`); setLoi(null); lamMoi(); return true; }

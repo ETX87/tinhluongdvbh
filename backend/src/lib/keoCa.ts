@@ -2,6 +2,7 @@
  * KEO CA DVBH -> ca_ky -> danh_gia_ca. Nguon dinh nghia DUY NHAT cua: ca nao lay, ai la nguoi lam, cot nao cua danh_gia_ca lay tu DVBH.
  *  - Quy tac nam trong bang_tra 'nguon_dvbh' cua phien ban tham so (sua tren man Tham so), KHONG viet ma nguoi vao day (kho cong khai).
  *  - Keo lai: chi doi cot NGUON (COT_NGUON); ket qua ra soat + danh sach nhap tay cua ca giu nguyen. Ca khong con tren DVBH -> bo khoi ky.
+ *  - Ca bi bo luc lay (chua hoan thanh, goi dien tu van) hoac tung co roi mat khoi DVBH: luu ma + ly do vao ca_bo_qua (lib/ketLuanCa.ts doc).
  *  - Chi ghi khi keo DU moi trang; so ca giam qua nguong -> khong ghi, cho nguoi xac nhan (giong keo don Q3).
  */
 import type { Env } from "../types";
@@ -67,15 +68,16 @@ export async function keoCaKy(env: Env, ky: string, choGiam = false): Promise<Kq
   const [hen, nsRs, loiRs] = await Promise.all([keoHenLich(env, tu.slice(0, 7)), db.prepare("SELECT id, loai, cho_xac_nhan FROM nhan_su").all(), db.prepare("SELECT khoa FROM bang_tra WHERE ky_hieu_luc = ? AND bang = 'loi_lk'").bind(k.tham_so_ky).all()]);
   const ns = new Map((nsRs.results as { id: string; loai: string | null; cho_xac_nhan: number }[]).map((x) => [low(x.id), x])), bang = new Set((loiRs.results as { khoa: string }[]).map((x) => low(x.khoa)));
   const la = new Map<string, number>(), cxn = new Map<string, number>(), dem = { goc: 0, xong: 0, lay: 0, thieu_nguoi: 0, thieu_xa: 0, la_loi: 0, hai_long: 0, co_lap: false, lap: 0 };
+  const bo = new Map<string, { id: string; l: "tien_do" | "hinh_thuc"; g: string | null; h: string | null }>();      // ca bo ngay luc lay: luu ma + ly do (bang ca_bo_qua), khong luu thong tin khach
   await db.prepare("DELETE FROM ca_tam WHERE luot < ?").bind(new Date(Date.now() + 6 * 3600_000).toISOString().slice(0, 19).replace("T", " ")).run();     // luot dut giua chung qua 1 gio
   try {
     await duyetCaDvbh(env, tu, den, async (rows) => {
       const ghi: { id: string; v: string }[] = [];
       for (const x of rows) {
         dem.goc++;
-        if (!q.tien_do_tinh.some((t) => low(t) === low(x.tien_do_hoan_thanh))) continue;
+        if (!q.tien_do_tinh.some((t) => low(t) === low(x.tien_do_hoan_thanh))) { bo.set(x.id, { id: x.id, l: "tien_do", g: x.tien_do_hoan_thanh || null, h: x.thoi_gian_hoan_thanh }); continue; }
         dem.xong++;
-        if (q.hinh_thuc_khong_tinh.some((t) => low(t) === low(x.hinh_thuc_bao_hanh))) continue;
+        if (q.hinh_thuc_khong_tinh.some((t) => low(t) === low(x.hinh_thuc_bao_hanh))) { bo.set(x.id, { id: x.id, l: "hinh_thuc", g: x.hinh_thuc_bao_hanh, h: x.thoi_gian_hoan_thanh }); continue; }
         dem.lay++;
         const id = nguoiLam(x, q), n = ns.get(low(id));
         if (id && !n) la.set(id, (la.get(id) ?? 0) + 1);
@@ -103,17 +105,27 @@ export async function keoCaKy(env: Env, ky: string, choGiam = false): Promise<Kq
     const COT = ["ky", "id", ...COT_NGUON], tam = COT.map((c) => `json_extract(t.du_lieu,'$.d.${c}')`), MAT = "ky = ?1 AND id NOT IN (SELECT id FROM ca_tam WHERE luot = ?2)";
     const so = (await db.prepare(`SELECT (SELECT COUNT(*) FROM ca_tam t WHERE luot = ?2 AND NOT EXISTS (SELECT 1 FROM danh_gia_ca d WHERE d.ky = ?1 AND d.id = t.id)) AS them, (SELECT COUNT(*) FROM danh_gia_ca WHERE ${MAT}) AS bo`).bind(ky, luot).first<{ them: number; bo: number }>())!;
     const boRa = so.bo ? ((await db.prepare(`SELECT id FROM danh_gia_ca WHERE ${MAT} AND ((trang_thai_ra IS NOT NULL AND trang_thai_ra <> 'tu_chot') OR sua_luc IS NOT NULL) LIMIT 200`).bind(ky, luot).all()).results as { id: string }[]).map((x) => x.id) : [];
+    const dsBo = [...bo.values()], maBo = JSON.stringify(dsBo.map((x) => x.id)), ghiBo: D1PreparedStatement[] = [];
+    for (let i = 0; i < dsBo.length; i += 1000) ghiBo.push(db.prepare(`INSERT INTO ca_bo_qua (ky, id, ly_do, gia_tri, hoan_thanh, luc) SELECT ?1, json_extract(value,'$.id'), json_extract(value,'$.l'), json_extract(value,'$.g'), json_extract(value,'$.h'), ?2 FROM json_each(?3) j
+      WHERE NOT EXISTS (SELECT 1 FROM ca_ky c WHERE c.ky = ?1 AND c.id = json_extract(j.value,'$.id'))
+      ON CONFLICT (ky, id) DO UPDATE SET luc = CASE WHEN ly_do = excluded.ly_do THEN luc ELSE excluded.luc END, ly_do = excluded.ly_do, gia_tri = excluded.gia_tri, hoan_thanh = excluded.hoan_thanh
+        WHERE ly_do <> excluded.ly_do OR gia_tri IS NOT excluded.gia_tri OR hoan_thanh IS NOT excluded.hoan_thanh`).bind(ky, luc, JSON.stringify(dsBo.slice(i, i + 1000))));
     const st = [
+      // ca tung co trong ky ma DVBH khong con tra ve: ghi lai truoc khi xoa khoi ky
+      db.prepare(`INSERT INTO ca_bo_qua (ky, id, ly_do, hoan_thanh, luc) SELECT ky, id, 'khong_con', hoan_thanh, ?3 FROM danh_gia_ca WHERE ${MAT} AND id NOT IN (SELECT value FROM json_each(?4)) ON CONFLICT (ky, id) DO NOTHING`).bind(ky, luot, luc, maBo),
       db.prepare(`DELETE FROM danh_gia_ca WHERE ${MAT}`).bind(ky, luot),
       // ca da co: chi doi cot NGUON, va chi khi khac; ket qua nguoi da ra giu nguyen
       db.prepare(`INSERT INTO danh_gia_ca (${COT.join(", ")}, loai_tru, loai_tru_goc, nguon) SELECT ${tam.join(", ")}, 'Không', 'Không', 'may' FROM ca_tam t WHERE t.luot = ?
         ON CONFLICT (ky, id) DO UPDATE SET ${COT_NGUON.map((c) => `${c} = excluded.${c}`).join(", ")} WHERE ${COT_NGUON.map((c) => `danh_gia_ca.${c} IS NOT excluded.${c}`).join(" OR ")}`).bind(luot),
       ...cauGhiCa(db, ky, luot),
+      // danh sach ca bo: ca da vao ky hoac khong con ly do bo -> go
+      db.prepare("DELETE FROM ca_bo_qua WHERE ky = ?1 AND (id IN (SELECT id FROM ca_ky WHERE ky = ?1) OR (ly_do <> 'khong_con' AND id NOT IN (SELECT value FROM json_each(?2))))").bind(ky, maBo),
+      ...ghiBo,
       ...(hen ? [db.prepare("DELETE FROM hen_lich_ky WHERE ky = ?").bind(ky), db.prepare("INSERT INTO hen_lich_ky (ky, ktv_id, tiep_nhan, nghi_ngo, goi_duoc) SELECT ?1, json_extract(value,'$.u'), json_extract(value,'$.t'), json_extract(value,'$.n'), json_extract(value,'$.g') FROM json_each(?2)").bind(ky, JSON.stringify([...hl.values()]))] : []),
     ];
     const kq = await db.batch(st);                                                      // 1 giao dich: ca_ky va danh_gia_ca luon khop nhau
     const xep = (m: Map<string, number>) => [...m].map(([id, so_ca]) => ({ id, so_ca })).sort((a, b) => b.so_ca - a.so_ca).slice(0, 50);
-    return { trang_thai: "ok", so_ca: dem.lay, cu: k.cu, them: so.them, doi: Math.max(0, (kq[1].meta.changes ?? 0) - so.them), bo: so.bo, bo_da_ra: boRa, bo_qua_tien_do: dem.goc - dem.xong, bo_qua_hinh_thuc: dem.xong - dem.lay,
+    return { trang_thai: "ok", so_ca: dem.lay, cu: k.cu, them: so.them, doi: Math.max(0, (kq[2].meta.changes ?? 0) - so.them), bo: so.bo, bo_da_ra: boRa, bo_qua_tien_do: dem.goc - dem.xong, bo_qua_hinh_thuc: dem.xong - dem.lay,
       thieu_nguoi: dem.thieu_nguoi, khong_co_danh_ba: xep(la), cho_xac_nhan_loai: xep(cxn), thieu_xa: dem.thieu_xa, la_loi: dem.la_loi, kpi_dvbh: { hai_long: dem.hai_long, lap: dem.co_lap ? dem.lap : null, hen_lich: hen ? hl.size : null } };
   } finally { await db.prepare("DELETE FROM ca_tam WHERE luot = ?").bind(luot).run().catch(() => {}); }
 }

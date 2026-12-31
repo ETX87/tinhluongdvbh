@@ -11,7 +11,7 @@ export const docKm = (s: string) => { const n = Number(s.trim().replace(",", "."
 /** Moi noi doc so cua ca: tai lai sau khi luu */
 export function useLamMoiCa() {
   const qc = useQueryClient();
-  return () => Promise.all(["ca-tien-do", "viec-cho", "ra-soat", "ds-ca", "nhan-su", "tu-dong"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+  return () => Promise.all(["ca-tien-do", "ca-ket-luan", "viec-cho", "ra-soat", "ds-ca", "nhan-su", "tu-dong"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
 }
 type Quyen = { raSoat: boolean; nhap: boolean };
 /** Buoc nguoi nay xu ly duoc ngay tren trang ca */

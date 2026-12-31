@@ -72,6 +72,7 @@ python scripts/nap_t10_luong.py   # file lương CTV/Trạm T10 ĐÃ CHỐT (.xl
 | **Luồng tự chạy** (cron): 4 bước, sửa gì thì chạy lại từ đâu | `lib/tuDong.ts` (`buocCanChay`) |
 | **Việc chờ** theo vai trò: nhánh, cách đếm, khu vực giám sát | `lib/viecCho.ts` |
 | **Tiến độ 1 ca** (8 bước, máy / người chốt) | `lib/tienDoCa.ts` |
+| **Kết luận ca** (có tính lương không, bước tồn, ca bị bỏ) | `lib/ketLuanCa.ts` |
 | **Sổ quy trình** 18 bước, đúng hạn / chậm | `lib/quyTrinh.ts` |
 | Cổng DVBH + bảng trường cần / có | `backend/src/lib/dvbh.ts` (`TRUONG_CAN`, `keoCaDvbh`) |
 | **Ca DVBH → bảng đánh giá ca**: lấy ca nào, ai làm, quy đổi lỗi, giữ phần đã rà (quy tắc: bang_tra `nguon_dvbh`) | `backend/src/lib/keoCa.ts` |

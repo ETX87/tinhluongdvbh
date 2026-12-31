@@ -524,6 +524,20 @@ theo loại linh kiện; dữ liệu lấy từ Lada (DVBH không tách tiền t
 - Loại người: chỉ Làm lương, Quản trị xác nhận; áp cho mọi ca của người đó ở kỳ chưa khoá.
 - Duyệt hoặc bỏ duyệt Q3 xong máy cũng tự tính lại.
 
+## Kết luận từng ca (v0.036)
+
+Mỗi ca rơi vào đúng 1 kết luận, xét theo thứ tự:
+1. **Có:** ca có dòng tiền trong bảng lương và không còn bước tồn. Kỳ đã khoá hoặc nạp từ file đã chốt thì luôn là "Có".
+2. **Có, số còn tạm:** có tiền nhưng còn bước cần người xem hoặc thiếu số.
+3. **Chưa tính được:** chưa có người làm, người làm chưa có loại, hoặc chưa có trong lần tính gần nhất.
+4. **Không thuộc bảng này:** người làm không phải CTV / Trạm.
+5. **Không, ca trùng:** ca bị loại trừ. 6. **Không, tính riêng:** người thuộc diện tính riêng, ca lọc nước.
+7. **Không vào kỳ:** bị bỏ lúc lấy dữ liệu vì chưa hoàn thành, chỉ gọi điện tư vấn, hoặc DVBH không còn trả về.
+
+- **Bước tồn:** 1.2 người làm, 3.2 km, 3.1 công ca, 3.3 gợi ý, 2.4 KPI, 2.5 tiền. Cùng điều kiện với menu Việc chờ. Người giữ = tài khoản của vai trò chịu trách nhiệm; giám sát lọc theo khu vực của người làm.
+- **Chậm:** so hạn của bước với hiện tại; bước người đã làm thì so với lúc làm. Hết hạn máy chốt thay vẫn ghi quá hạn. Kỳ khoá hoặc nạp file không báo chậm.
+- **Ca bị bỏ** xét lại mỗi lần lấy dữ liệu: hoàn thành rồi thì vào kỳ và ra khỏi danh sách; số ca giảm bất thường thì không đổi gì.
+
 ## Sổ quy trình (v0.035)
 
 8 mốc chia thành 18 bước: 1.1–1.2, 2.1–2.5, 3.1–3.3, 4.1–4.4, 5, 6, 7, 8. Mỗi bước có chỉ số đầu vào, nguồn, người quyết định, vai trò chịu trách nhiệm, hạn.

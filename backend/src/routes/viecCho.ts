@@ -2,7 +2,8 @@
 import type { Hono, Context } from "hono";
 import type { Env } from "../types";
 import { kyHopLe } from "../lib/ky";
-import { kyCuaCa, tienDoCa } from "../lib/tienDoCa";
+import { kyBoCa, kyCuaCa, tienDoCa } from "../lib/tienDoCa";
+import { caBoQua, giaiThichBo, KET_LUAN, ketLuanKy, LY_DO_BO } from "../lib/ketLuanCa";
 import { lichSuBuoc, quyTrinhKy } from "../lib/quyTrinh";
 import { caNgoaiKv, demViec, KHU_VUC, nguoiChoLoai, nguoiLa, tachKv } from "../lib/viecCho";
 
@@ -35,12 +36,21 @@ export function dangKyViecCho(r: Hono<{ Bindings: Env }>) {
     const x = await lichSuBuoc(c.env.DB, ky, c.req.param("buoc") ?? "");
     return x ? c.json({ lich_su: x }) : c.json({ error: "THAM_SO_SAI" }, 400);
   });
-  /** Tien do 1 ca (8 buoc). ky khong co ca nay -> tra ky dang co ca de giao dien chuyen sang */
+  /** Moi ca cua ky co duoc tinh luong khong, buoc nao con ton + ca bi bo kem ly do (lib/ketLuanCa.ts). Khong co so tien */
+  r.get("/ca-ket-luan", async (c: C) => {
+    const ky = c.req.query("ky");
+    return kyHopLe(ky) ? c.json(await ketLuanKy(c.env.DB, ky)) : c.json({ error: "KY_SAI" }, 400);
+  });
+  /** Tien do 1 ca (8 buoc + ket luan). Ca bi bo luc lay du lieu -> ket luan "khong vao ky". Khong thay -> tra ky dang co / da bo ca de giao dien chuyen sang */
   r.get("/ca-tien-do", async (c: C) => {
     const ky = c.req.query("ky"), id = (c.req.query("id") ?? "").trim();
     if (!kyHopLe(ky) || !id || id.length > 60) return c.json({ error: "THAM_SO_SAI" }, 400);
     const x = await tienDoCa(c.env.DB, ky, id);
-    if (!x) return c.json({ error: "KHONG_THAY_CA", ky_co: await kyCuaCa(c.env.DB, id) }, 404);
+    if (!x) {
+      const [b, ky_co, ky_bo] = await Promise.all([caBoQua(c.env.DB, ky, id), kyCuaCa(c.env.DB, id), kyBoCa(c.env.DB, id)]);
+      if (!b) return c.json({ error: "KHONG_THAY_CA", ky_co, ky_bo }, 404);
+      return c.json({ ky, id, bo: { ...b, ten_ly_do: LY_DO_BO[b.ly_do] }, ky_co, ket_luan: { k: "bo", dau: KET_LUAN.bo.dau, chu: giaiThichBo(b), ghi_chu: null }, dvbh: `${c.env.DVBH_API_BASE}/?ca=${encodeURIComponent(id)}` });
+    }
     if (await caNgoaiKv(c.env.DB, ky, [id], kvGhi(c))) return c.json({ error: "NGOAI_KHU_VUC" }, 403);
     return c.json({ ...x, dvbh: `${c.env.DVBH_API_BASE}/?ca=${encodeURIComponent(id)}` });
   });

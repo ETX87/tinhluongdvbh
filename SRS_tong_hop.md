@@ -119,4 +119,5 @@ Mọi vai trò đã duyệt đều xem được các màn (gồm bảng lương)
 
 - Bấm vào mốc hoặc bước ở Tiến độ kỳ thấy diễn giải đầy đủ: bước số mấy, tính từ đâu, ai quyết định, máy hay người, lúc nào, lý do, ai chịu trách nhiệm, hạn, chậm bao lâu (đã làm v0.035).
 - Trách nhiệm ghi tên người; chậm đếm theo ngày lịch; máy chốt thay vẫn ghi quá hạn; mọi vai trò nội bộ thấy, CTV / Trạm không thấy.
-- Chưa làm: kết luận ca có được tính lương không, lưu mã ca bị bỏ kèm lý do, giao việc theo người và khu vực, bấm số ra phép tính.
+- Mở 1 ca thấy ngay có được tính lương không (7 kết luận), bước còn tồn (vì sao, ai giữ, hạn, chậm), bước đã xong (do ai, lúc nào, lý do). Ca của kỳ lọc được theo kết luận và bước tồn; ca bị bỏ tìm được kèm lý do, không lưu thông tin khách (đã làm v0.036).
+- Chưa làm: giao việc theo người và khu vực, bấm số ra phép tính.
