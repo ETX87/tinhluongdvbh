@@ -1,5 +1,16 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2026-12-31 – TDH-072 · 3TNV-2601402 · Nạp chính sách, bảng giá, người nhận Q3 kỳ 12 lên bản thật (dữ liệu, không sửa code)
+
+**Yêu cầu nguyên văn:** "Đồng ý nạp"
+**Đã làm:** nạp cho kỳ 202612: bảng giá T7.2026 (2.540 mã, tách tiền theo giá Đồng Hành), bộ chính sách theo 13 câu đã chốt, 10 tài khoản khai riêng kèm căn cứ. Nạp bằng file `seed/nap-q3-202612.sql` (không commit); người nạp ghi là "Claude (chủ hệ thống duyệt)", có 1 dòng nhật ký.
+- **Who:** Làm lương xử lý cờ và gửi; Quản lý duyệt duyệt. **When:** máy kéo đơn Lada 06:15 mỗi ngày, bắt đầu 01/01/2027. **Where:** Kỳ lương › Q3 doanh thu; sửa ở Tham số › Chính sách Q3, Bảng giá Q3. **What:** Q3 kỳ 12 do máy tính, phải duyệt mới vào lương, hết nhập tay được. **Why:** chạy thử và đối chiếu trước khi chi 15/01. **How:** xử lý cờ, gửi duyệt sau khi kéo đơn lần đầu của tháng 1.
+**Phạm vi:** T10, T11 không đổi. Các kỳ sau dùng lại bộ này cho tới khi có bản mới.
+**Đã kiểm:** thử trên bản sao trước (chính sách hợp lệ, giải thích khớp mọi người, 1.861 đơn tính, 6 đơn không tính); sau khi nạp so từng dòng bản thật với bản sao: trùng cả 4 bảng; giá trùng file Excel 2.540 / 2.540 mã.
+**Chưa kiểm:** kéo đơn Lada trên bản thật (chưa có đơn nào).
+**Còn dở:** 1 tài khoản PTDV có tiền chưa xếp, đang bật cờ chặn duyệt; đối chiếu Q3 kỳ 12 với file tay rồi báo cáo.
+**Lùi lại nếu cần:** xoá dòng kỳ 202612 ở `q3_chinh_sach`, `q3_nguoi`, `gia_q3`, `gia_q3_ky` thì về nhập tay như cũ (trước nạp các bảng này trống).
+
 ## 2026-12-31 – TDH-060 · TDH-072 · v0.037 · Lên bản thật v0.035 đến v0.037
 
 **Yêu cầu nguyên văn:** "Đồng ý deploy" (chưa có mã MAY để ghi)
