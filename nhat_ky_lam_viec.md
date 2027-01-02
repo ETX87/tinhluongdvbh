@@ -1,5 +1,18 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2027-01-02 – TDH-072 · 3TNV-2601402 · Xếp nốt 1 tài khoản PTDV không tính Q3, kiểm máy tự chạy trên bản thật (dữ liệu, không sửa code)
+
+**Yêu cầu nguyên văn:** "Không tính Q3"
+**Đã làm:** thêm 1 tài khoản vào diện không tính Q3 kỳ 202612, kèm căn cứ và 1 dòng nhật ký (người ghi "Claude (chủ hệ thống duyệt)").
+- **Who:** KTV Kinh doanh. **When:** từ kỳ 12. **Where:** Tham số › Chính sách Q3 › Người xử lý riêng. **What:** đơn của tài khoản này không tính Q3. **Why:** cùng diện 3 tài khoản đã chốt 31/12, đang chặn duyệt. **How:** sửa được ở màn đó trước khi duyệt.
+**Kiểm bản thật (02/01/2027, phần còn chưa kiểm của v0.037):**
+- Lấy ca chạy lúc 05:00 hai ngày liền, không lỗi. T12 có 18.489 ca, ca cuối 23:58 ngày 31/12; lưu 5.335 ca bị bỏ kèm lý do. Ca cuối tháng vào đủ sáng 02/01 như dự kiến.
+- Kéo đơn Lada chạy lúc 06:15 hai ngày liền, không lỗi: 1.934 đơn, 1.905 đơn có mã ca, 1.878 đơn khớp tiền DVBH.
+- Tính Q3 bằng mã v0.037 trên số liệu bản thật: 3 người đạt, mọi phép giải thích khớp, 7 đơn không tính.
+**Còn chặn duyệt Q3:** 21 cờ (19 ca lệch tiền Lada với DVBH, 2 người sát ngưỡng).
+**Còn tồn ở T12:** 1.746 ca chờ rà, 242 gợi ý, hạn 23:59 ngày 04/01/2027, chưa ai rà; 20 ca CTV / Trạm thiếu km; khảo sát hài lòng mới có ở 5 / 141 người; chưa có điểm bài test, chưa nhập khoản nào; mới có 2 tài khoản Quản trị.
+**Chưa kiểm:** các màn sau khi đăng nhập trên bản thật.
+
 ## 2026-12-31 – TDH-072 · 3TNV-2601402 · Nạp chính sách, bảng giá, người nhận Q3 kỳ 12 lên bản thật (dữ liệu, không sửa code)
 
 **Yêu cầu nguyên văn:** "Đồng ý nạp"
