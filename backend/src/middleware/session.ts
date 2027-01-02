@@ -2,6 +2,7 @@ import type { Context, Next } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import { verifySession, signSession } from "../lib/jwt";
 import type { AppUser, Env } from "../types";
+import { docXemNhu } from "../lib/xemNhu";
 
 export const SESSION_COOKIE = "tinhluong_session";
 export const SESSION_TTL_SECONDS = 72 * 60 * 60;
@@ -74,6 +75,13 @@ export async function daDuyet(c: Context<{ Bindings: Env }>, next: Next) {
     await c.env.DB.prepare("INSERT INTO users (email, vai_tro, trang_thai_duyet) VALUES (?, ?, ?)")
       .bind(email, boot ? "Admin" : null, boot ? "Da duyet" : "Cho duyet").run();
     row = { email, ten: null, vai_tro: boot ? "Admin" : null, trang_thai_duyet: boot ? "Da duyet" : "Cho duyet", khu_vuc: null };
+  }
+  // Quan tri dang xem nhu nguoi khac: tu day tro di dung vai tro + khu vuc cua nguoi do, va khong ghi duoc gi
+  const nhu = await docXemNhu(c, row, VAI_TRO);
+  if (nhu === "SAI") return c.json({ error: "XEM_NHU_SAI" }, 400);
+  if (nhu) {
+    if (c.req.method !== "GET" && c.req.method !== "HEAD") return c.json({ error: "DANG_XEM_NHU" }, 403);
+    row = nhu;
   }
   if (row.trang_thai_duyet !== "Da duyet" || !VAI_TRO.includes(row.vai_tro as any)) return c.json({ error: "CHUA_DUOC_CAP_QUYEN" }, 403);
   c.set("user", row);

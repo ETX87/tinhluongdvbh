@@ -1,5 +1,14 @@
 # Nhật ký làm việc – Tính lương BO Bảo hành
 
+## 2027-01-02 – TDH-060 · v0.038 · Quản trị xem app như từng người, từng vai trò (chỉ xem, chưa deploy)
+
+**Yêu cầu nguyên văn:** "thêm chức năng cho phép admin test theo vai trò của từng vị trí trong hệ thống" · "test chỉ xem, không thay đổi nên ko vi phạm phân quyền" · "admin cần biết màn hình thực tế cho các vai trò => ví dụ chọn Nguyễn Văn A => vai trò GS => sẽ xem đc thực tế Nguyễn Văn A đang nhìn như thế nào"
+**Đã làm:** `backend/src/lib/xemNhu.ts`, `middleware/session.ts`, `routes/auth.ts`; `frontend/src/lib/xemNhu.ts`, `components/XemNhu.tsx`, `api/client.ts`, `App.tsx`, `AppShell.tsx`, `TaiKhoan.tsx`. Không đổi quyền của vai trò nào, không đổi cơ sở dữ liệu.
+- **Who:** chỉ Quản trị. **When:** bất kỳ lúc nào. **Where:** bấm tên mình › Xem như người khác; hoặc Hệ thống › Tài khoản › nút Xem như. **What:** app hiện đúng menu, nút, khu vực, số việc của người hoặc vai trò đã chọn; không ghi được gì. **Why:** Quản trị làm được mọi việc nên không thấy được người khác đang nhìn thấy gì.
+- **How:** chọn người, hoặc chọn vai trò (Giám sát chọn thêm khu vực) khi chưa có tài khoản. Dải đen trên cùng ghi đang xem như ai, có nút Đổi, Thoát xem. Theo từng tab trình duyệt.
+**Kiểm thử:** 642 / 642: 8 vai trò × 9 màn đọc giống tài khoản thật của vai trò đó; giám sát chỉ thấy ca khu vực mình; 55 đường ghi × 10 kiểu xem đều bị chặn, dữ liệu trước và sau trùng mọi bảng so (trừ bảng trạng thái máy tự chạy); vai trò khác giả làm Quản trị không được; người chưa duyệt, đã khoá hiện đúng màn chờ. Giao diện 1440 và 390px; typecheck, build đạt.
+**Giới hạn:** bộ lọc, cột bảng đã lưu là của trình duyệt Quản trị, không phải của người kia. Trang CTV / Trạm (link riêng) chưa nằm trong danh sách chọn.
+
 ## 2027-01-02 – TDH-072 · 3TNV-2601402 · Xếp nốt 1 tài khoản PTDV không tính Q3, kiểm máy tự chạy trên bản thật (dữ liệu, không sửa code)
 
 **Yêu cầu nguyên văn:** "Không tính Q3"

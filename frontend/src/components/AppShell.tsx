@@ -1,3 +1,5 @@
+import { TamXemNhu } from "./XemNhu";
+import { docXemNhu } from "../lib/xemNhu";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -58,7 +60,7 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
   const [toastTxt, setToastTxt] = useState<string | null>(null);
   const toastT = useRef<number>();
   const toast = useCallback((s: string) => { setToastTxt(s); clearTimeout(toastT.current); toastT.current = window.setTimeout(() => setToastTxt(null), 2600); }, []);
-  const [tam, setTam] = useState<null | "taikhoan" | "luoi" | "giaithich">(null);
+  const [tam, setTam] = useState<null | "taikhoan" | "luoi" | "giaithich" | "xemnhu">(null);
   const [c2An, setC2An] = useState(() => localStorage.getItem("c2-an") === "1");
   const [tnMo, setTnMo] = useState(false);
   const loc = useLocation();
@@ -165,9 +167,11 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
         {tam === "taikhoan" && (
           <TamTruot tieuDe="Tài khoản" onClose={() => setTam(null)} nutOk="Đăng xuất" okCls="warn" onOk={() => api.post("/auth/logout").then(() => (location.href = "/"))}>
             <b style={{ fontSize: 16 }}>{ten}</b><div className="muted">{me.email} · {TEN_VAI_TRO[me.vai_tro ?? ""] ?? me.vai_tro}</div>
+            {me.vai_tro === "Admin" && !docXemNhu() && <button className="btn" style={{ marginTop: 14 }} onClick={() => setTam("xemnhu")}>Xem như người khác…</button>}
             <div className="muted" style={{ marginTop: 14, fontSize: 12.5 }}>Phiên bản v{APP_VERSION}</div>
           </TamTruot>
         )}
+        {tam === "xemnhu" && <TamXemNhu onClose={() => setTam(null)} />}
         {tam === "giaithich" && <GiaiThich onClose={() => setTam(null)} />}
         <div className={`toast${toastTxt ? " show" : ""}`}>{toastTxt}</div>
       </div>

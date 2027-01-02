@@ -26,6 +26,8 @@ import NguonDuLieu from "./pages/NguonDuLieu";
 import NhatKy from "./pages/NhatKy";
 import TaiKhoan from "./pages/TaiKhoan";
 import Cong from "./pages/Cong";
+import { DaiXemNhu } from "./components/XemNhu";
+import { docXemNhu, thoatXemNhu } from "./lib/xemNhu";
 import { MeCtx, VAI_TRO, TEN_TRANG_THAI, useQuyen } from "./lib/quyen";
 
 import type { Me } from "./lib/quyen";
@@ -37,8 +39,10 @@ export default function App() {
 }
 
 function AppChinh() {
-  const me = useQuery({ queryKey: ["me"], queryFn: () => api.get<{ user: Me }>("/auth/me"), retry: false });
+  const me = useQuery({ queryKey: ["me"], queryFn: () => api.get<{ user: Me; that?: { email: string; ten: string | null } }>("/auth/me"), retry: false });
   if (me.isLoading) return <div className="dang-nhap"><div className="the">Đang tải…</div></div>;
+  // nguoi dang xem nhu vua bi xoa / da het quyen Quan tri -> ve lai tai khoan that, khong ket o man loi
+  if (docXemNhu() && ((me.error instanceof ApiLoi && me.error.ma === "XEM_NHU_SAI") || (me.data && !me.data.that))) { thoatXemNhu(); return null; }
   if (me.error instanceof ApiLoi && me.error.status === 401 || !me.data) {
     return (
       <div className="dang-nhap"><div className="the">
@@ -51,12 +55,12 @@ function AppChinh() {
   }
   const u = me.data.user;
   if (u.trang_thai_duyet !== "Da duyet" || !VAI_TRO.includes(u.vai_tro as any)) {
-    return <div className="dang-nhap"><div className="the"><h3>{u.trang_thai_duyet === "Khoa" ? "Tài khoản đã bị khoá" : "Đang chờ Quản trị duyệt"}</h3>
+    return <>{me.data.that && <DaiXemNhu me={u} />}<div className="dang-nhap"><div className="the"><h3>{u.trang_thai_duyet === "Khoa" ? "Tài khoản đã bị khoá" : "Đang chờ Quản trị duyệt"}</h3>
       <div style={{ color: "#6e6e73" }}>{u.email} — {TEN_TRANG_THAI[u.trang_thai_duyet] ?? u.trang_thai_duyet}. Báo Quản trị app vào Hệ thống › Tài khoản để cấp vai trò.</div>
-      <a href="#" onClick={(e) => { e.preventDefault(); api.post("/auth/logout").then(() => location.reload()); }}>Đăng xuất</a></div></div>;
+      <a href="#" onClick={(e) => { e.preventDefault(); api.post("/auth/logout").then(() => location.reload()); }}>Đăng xuất</a></div></div></>;
   }
   return (
-    <MeCtx.Provider value={u}><AppShell me={u}>
+    <MeCtx.Provider value={u}>{me.data.that && <DaiXemNhu me={u} />}<AppShell me={u}>
       <Routes>
         <Route path="/" element={<VeViecCho />} />
         <Route path="/viec" element={<ViecTong />} />

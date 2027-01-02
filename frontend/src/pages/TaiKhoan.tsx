@@ -5,6 +5,7 @@ import { BangDemo } from "../gd/Bang";
 import { TamTruot, useThanhTren, useToast } from "../gd/ThanhTren";
 import { ThanhViec } from "../components/ThanhViec";
 import { ngayDu } from "../lib/ky";
+import { docXemNhu, xemNhu } from "../lib/xemNhu";
 import { ChonNhieu } from "../components/ChonNhieu";
 import { TEN_TRANG_THAI, TEN_VAI_TRO, VAI_TRO, useQuyen, VaiTroToi } from "../lib/quyen";
 
@@ -50,6 +51,7 @@ export default function TaiKhoan() {
           { k: "so_lan", l: "Số lần đăng nhập", t: "num", al: "r" },
           { k: "duyet_boi", l: "Duyệt bởi", t: "set", v: (r) => r.duyet_boi ?? "" },
           { k: "duyet_luc", l: "Duyệt lúc", t: "date", r: (r) => gio(r.duyet_luc) },
+          { k: "xem", l: "", r: (r) => (r.email !== me?.email && !docXemNhu() ? <button className="btn sm" title="Thấy đúng màn hình của người này, chỉ xem" onClick={(e) => { e.stopPropagation(); xemNhu(`nguoi:${r.email}`); }}>Xem như</button> : null) },
           { k: "x", l: "", r: (r) => (r.trang_thai_duyet === "Cho duyet" ? <span style={{ display: "flex", gap: 6 }} onClick={(e) => e.stopPropagation()}>
             <button className="btn sm" onClick={() => duyetNhanh(r, "Xem")}>Duyệt · Chỉ xem</button>
             <button className="btn sm" onClick={() => duyetNhanh(r, "Lam luong")}>Duyệt · Làm lương</button></span> : null) },

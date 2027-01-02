@@ -122,3 +122,7 @@ Mọi vai trò đã duyệt đều xem được các màn (gồm bảng lương)
 - Mở 1 ca thấy ngay có được tính lương không (7 kết luận), bước còn tồn (vì sao, ai giữ, hạn, chậm), bước đã xong (do ai, lúc nào, lý do). Ca của kỳ lọc được theo kết luận và bước tồn; ca bị bỏ tìm được kèm lý do, không lưu thông tin khách (đã làm v0.036).
 - Chưa làm: giao việc theo người và khu vực, bấm số ra phép tính.
 - Q3 (chốt 31/12/2026, làm ở v0.037): bấm vào số Q3 nào cũng ra phép tính bằng số thật, lý do, nguồn; quyền xem như quyền xem số đó.
+
+## Xem như người khác (chốt 02/01/2027, v0.038)
+
+- Quản trị chọn một người (vd một giám sát) hoặc một vai trò, thấy đúng màn hình thực tế của họ; chỉ xem, không ghi; luôn có dải báo đang xem như ai và nút thoát.

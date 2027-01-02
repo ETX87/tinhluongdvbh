@@ -1,7 +1,8 @@
 import { Hono } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
-import type { Env } from "../types";
+import type { AppUser, Env } from "../types";
 import { signSession } from "../lib/jwt";
+import { docXemNhu } from "../lib/xemNhu";
 import { verifySessionMiddleware, SESSION_COOKIE, SESSION_TTL_SECONDS, cookieOpts, VAI_TRO } from "../middleware/session";
 
 const app = new Hono<{ Bindings: Env }>();
@@ -54,7 +55,10 @@ app.get("/dev-login", async (c) => {
 app.post("/logout", (c) => { deleteCookie(c, SESSION_COOKIE, { path: "/" }); return c.json({ ok: true }); });
 
 app.get("/me", verifySessionMiddleware, async (c) => {
-  const u = await c.env.DB.prepare("SELECT email, ten, vai_tro, trang_thai_duyet, khu_vuc FROM users WHERE email = ?").bind(c.get("email")).first();
+  const u = await c.env.DB.prepare("SELECT email, ten, vai_tro, trang_thai_duyet, khu_vuc FROM users WHERE email = ?").bind(c.get("email")).first<AppUser>();
+  const nhu = await docXemNhu(c, u, VAI_TRO);
+  if (nhu === "SAI") return c.json({ error: "XEM_NHU_SAI" }, 400);
+  if (nhu) return c.json({ user: nhu, that: { email: u!.email, ten: u!.ten } });
   return c.json({ user: u ?? { email: c.get("email"), ten: null, vai_tro: null, trang_thai_duyet: "Cho duyet" } });
 });
 

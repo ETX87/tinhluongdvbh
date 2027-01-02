@@ -552,3 +552,7 @@ Mỗi số Q3 bấm vào ra 6 hoặc 7 bước: người nhận → doanh thu th
 - Lời giải thích lấy từ kết quả của hàm tính. Máy cộng lại các dòng, lệch thì báo đỏ.
 - Đơn không tính có 5 lý do: không còn trên Lada, sai tỉnh, sai nguồn, đã bỏ ở tab Cờ, tài khoản không tính Q3.
 - Người đã duyệt: giải thích theo bản lưu lúc duyệt.
+
+## Xem như người khác (v0.038)
+
+Quản trị chọn 1 người hoặc 1 vai trò thì máy chủ dùng đúng vai trò, khu vực, trạng thái tài khoản của người đó cho mọi lần đọc, và chặn mọi thao tác ghi. Tài khoản khác gửi yêu cầu này thì bị bỏ qua. Không đổi vai trò thật của ai.

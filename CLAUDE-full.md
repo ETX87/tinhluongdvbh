@@ -1,5 +1,10 @@
 # CLAUDE-full.md — App Tính lương BO Bảo hành (chi tiết kỹ thuật)
 
+## Xem như người khác (v0.038, TDH-060, 02/01/2027, chưa deploy)
+
+- Header `X-Xem-Nhu` = `nguoi:<email>` hoặc `vai:<vai trò>:<MB1,MB2>` (encodeURIComponent), lưu ở `sessionStorage` theo tab. `docXemNhu` (`lib/xemNhu.ts`) chỉ nhận khi tài khoản thật là Quản trị; `daDuyet` thay `user` bằng người được xem và trả 403 `DANG_XEM_NHU` cho mọi phương thức khác GET. Header hỏng → 400 `XEM_NHU_SAI`, không lùi về quyền Quản trị.
+- Vì vậy **GET không được ghi dữ liệu**. `/auth/me` trả thêm `that` khi đang xem. `api.docThat` = đọc bằng tài khoản thật (danh sách chọn người).
+
 ## Giải thích Q3 (v0.037, TDH-072, 31/12/2026, đã lên bản thật)
 
 - `lib/giaiThichQ3.ts` `giaiThichQ3(kq, don, donLoai, canCu, chup?)`: hàm thuần, chỉ diễn `KqNguoi` và `tachDon().buoc` thành chữ, không tính tiền lại. `kiem[]` = các phép cộng đối chiếu, `khop` = mọi phép khớp. Thêm chỉ số Q3 mới thì trả căn cứ từ `tinhQ3`, không viết công thức ở giao diện.

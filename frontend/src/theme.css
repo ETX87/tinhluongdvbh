@@ -94,3 +94,22 @@
 .gd-p .gt-kiem{border-radius:12px;padding:8px 12px;margin:0 0 10px}
 .gd-p .gt-kiem.ok{background:#e2f6e7;color:#1d6b32}
 .gd-p .gt-kiem.sai{background:#ffe7e5;color:#a3000f}
+/* Xem nhu nguoi khac (components/XemNhu.tsx): dai co dinh 40px, khung app lui xuong */
+.dai-xem{position:fixed;top:0;left:0;right:0;height:calc(40px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0;z-index:38;display:flex;align-items:center;gap:8px;background:#1d1d1f;color:#fff;font:13.5px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.dai-xem .chu{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dai-xem button{flex:none;border:0;border-radius:999px;padding:5px 12px;font:inherit;font-size:12.5px;background:rgba(255,255,255,.18);color:#fff;cursor:pointer}
+.dai-xem button.ra{background:#fff;color:#1d1d1f;font-weight:600}
+html.dang-xem-nhu body{padding-top:calc(40px + env(safe-area-inset-top));box-sizing:border-box}
+html.dang-xem-nhu .gd .app,html.dang-xem-nhu .gd .main{height:calc(100dvh - 40px)}
+@media (max-width:979px){
+html.dang-xem-nhu .gd .app,html.dang-xem-nhu .gd .main{height:auto}
+html.dang-xem-nhu .gd .top{top:calc(40px + env(safe-area-inset-top))}
+.dai-xem .dt{display:none}
+}
+.gd-p .xem-nhu h4{margin:14px 0 6px;font-size:14px}
+.gd-p .xem-nhu .tim{width:100%;box-sizing:border-box;margin-bottom:8px;padding:10px 14px;border:0;border-radius:12px;background:#f0f0f3;font:inherit}
+.gd-p .xem-nhu .nguoi{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:10px 14px;margin-bottom:6px;border:0;border-radius:12px;background:#f5f5f7;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.gd-p .xem-nhu .nguoi.on{box-shadow:0 0 0 2px #5856d6;background:#fff}
+.gd-p .xem-nhu .nguoi small{display:block;color:#6e6e73}
+.gd-p .xem-nhu .nguoi>span:first-child{min-width:0;overflow-wrap:anywhere}
+.gd-p .xem-nhu .ph{color:#6e6e73;font-size:13px;text-align:right}

@@ -1,3 +1,4 @@
+import { boXemNhu, docXemNhu, HEADER_XEM_NHU } from "../lib/xemNhu";
 export class ApiLoi extends Error {
   constructor(public status: number, public ma: string, public chiTiet?: unknown) { super(ma); }
 }
@@ -71,6 +72,8 @@ const THONG_DIEP: Record<string, string> = {
   NGOAI_KHU_VUC: "Có ca không thuộc khu vực của bạn. Quản trị đổi khu vực ở màn Tài khoản.",
   SO_CA_GIAM: "Số ca DVBH trả về giảm bất thường nên máy giữ dữ liệu cũ. Kiểm DVBH rồi bấm Lấy lại ca.",
   MAT_KET_NOI: "Mất kết nối giữa chừng, tải lại trang để xem số mới nhất.",
+  DANG_XEM_NHU: "Đang xem như người khác nên không ghi được. Thoát xem rồi làm.",
+  XEM_NHU_SAI: "Không còn tài khoản này, bấm Thoát xem.",
   LOI_HE_THONG: "Máy gặp lỗi ở bước này.",
   LADA_LOI: "Kéo từ Lada bị lỗi — chưa ghi gì.",
 };
@@ -79,10 +82,14 @@ export const loiVN = (e: unknown) => {
   return String((e as Error)?.message ?? e);
 };
 
-async function goi<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function goi<T>(method: string, path: string, body?: unknown, that = false): Promise<T> {
+  // xem nhu nguoi khac: chan ghi ngay tai day (ke ca cong /p/ khong qua dang nhap), may chu chan them 1 lop
+  const nhu = that ? null : docXemNhu();
+  if (nhu && method !== "GET" && path !== "/auth/logout") throw new ApiLoi(403, "DANG_XEM_NHU");
+  if (path === "/auth/logout") boXemNhu();
   const res = await fetch(`/api${path}`, {
     method, credentials: "include",
-    headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
+    headers: { ...(body !== undefined ? { "Content-Type": "application/json" } : {}), ...(nhu ? { [HEADER_XEM_NHU]: encodeURIComponent(nhu) } : {}) },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const j = await res.json().catch(() => null);
@@ -93,6 +100,8 @@ async function goi<T>(method: string, path: string, body?: unknown): Promise<T> 
 }
 export const api = {
   get: <T>(p: string) => goi<T>("GET", p),
+  /** doc bang tai khoan that, ke ca khi dang xem nhu nguoi khac (chon nguoi khac de xem) */
+  docThat: <T>(p: string) => goi<T>("GET", p, undefined, true),
   post: <T>(p: string, b?: unknown) => goi<T>("POST", p, b ?? {}),
   put: <T>(p: string, b?: unknown) => goi<T>("PUT", p, b ?? {}),
   del: <T>(p: string) => goi<T>("DELETE", p),
